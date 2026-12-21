@@ -1765,7 +1765,12 @@ html.verrou #porte{display:grid}
   installer('lien-wintem', 'wt-choix', 'wintem');
   installer('lien-fronts', 'fr-choix', 'fronts');
 }
-if ('serviceWorker' in navigator) { addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); }
+if ('serviceWorker' in navigator) {
+  /* sw.js toujours redemandé au serveur ; quand une nouvelle version prend la main, la page se recharge une fois */
+  const avant = !!navigator.serviceWorker.controller; let recharge = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (avant && !recharge) { recharge = true; location.reload(); } });
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { r.update().catch(() => {}); }).catch(() => {}));
+}
 </script>
 <script>
 /* ---------- Carte de France : METAR (sans heure de décollage) ou TAF (avec heure) ---------- */

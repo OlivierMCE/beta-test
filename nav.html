@@ -615,15 +615,40 @@ const zoneSuivante = () => { if (zoneI < infoZ.length - 1) choisirZone(zoneI + 1
 const zonePrecedente = () => { if (zoneI > 0) choisirZone(zoneI - 1, 'descend'); };
 $('info-haut').addEventListener('click', zoneSuivante);
 $('info-bas').addEventListener('click', zonePrecedente);
-{ /* glissement horizontal sur la fiche : vers la gauche = zone du dessus, vers la droite = zone du dessous ; le défilement vertical sert à lire */
-  const el = $('info'); let x0 = null, y0 = 0, t0 = 0;
-  el.addEventListener('touchstart', e => { if (e.touches.length !== 1) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); }, { passive: true });
-  el.addEventListener('touchend', e => {
-    if (x0 == null || infoZ.length < 2) return;
-    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
-    if (Math.abs(dx) < 45 || Math.abs(dy) > Math.abs(dx) * 0.7 || Date.now() - t0 > 800) return;
+{ /* glissement horizontal sur la fiche (doigt, souris ou trackpad) : vers la gauche = zone du dessus, vers la droite = zone du dessous ;
+     le défilement vertical sert à lire. La fiche suit le geste. */
+  const el = $('info'); let x0 = null, y0 = 0, t0 = 0, horiz = false, roue = 0, roueT = 0;
+  const carte = () => el.querySelector('.zc');
+  const debut = (x, y) => { if (infoZ.length < 2 || !$('info-ad').hidden) return; x0 = x; y0 = y; t0 = Date.now(); horiz = false; };
+  const suivre = (x, y) => {
+    if (x0 == null) return; const dx = x - x0, dy = y - y0;
+    if (!horiz && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) horiz = true;
+    if (horiz && carte()) { carte().style.transition = 'none'; carte().style.transform = `translateX(${dx * 0.6}px)`; carte().style.opacity = 1 - Math.min(.5, Math.abs(dx) / 400); }
+  };
+  const fin = (x, y) => {
+    if (x0 == null) return; const dx = x - x0, dy = y - y0; x0 = null;
+    const c = carte(); if (c) { c.style.transition = 'transform .2s, opacity .2s'; c.style.transform = ''; c.style.opacity = ''; }
+    if (Math.abs(dx) < 45 || Math.abs(dy) > Math.abs(dx) * 0.7 || Date.now() - t0 > 1200) return;
     dx < 0 ? zoneSuivante() : zonePrecedente();
-  }, { passive: true });
+  };
+  el.addEventListener('touchstart', e => { e.touches.length === 1 ? debut(e.touches[0].clientX, e.touches[0].clientY) : (x0 = null); }, { passive: true });
+  el.addEventListener('touchmove', e => suivre(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+  el.addEventListener('touchend', e => fin(e.changedTouches[0].clientX, e.changedTouches[0].clientY), { passive: true });
+  el.addEventListener('touchcancel', () => { x0 = null; });
+  /* souris : cliquer-glisser sur la fiche (hors champs et boutons) */
+  el.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('input,textarea,button,a')) return; debut(e.clientX, e.clientY); });
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && x0 != null) { suivre(e.clientX, e.clientY); if (horiz) e.preventDefault(); } });
+  addEventListener('pointerup', e => { if (e.pointerType === 'mouse') fin(e.clientX, e.clientY); });
+  el.addEventListener('selectstart', e => { if (horiz && x0 != null) e.preventDefault(); });
+  /* trackpad : glissement à deux doigts vers la gauche ou la droite */
+  el.addEventListener('wheel', e => {
+    if (infoZ.length < 2 || !$('info-ad').hidden || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    e.preventDefault(); const now = Date.now(); if (now - roueT < 450) return;
+    roue += e.deltaX; if (Math.abs(roue) > 60) { roueT = now; roue > 0 ? zoneSuivante() : zonePrecedente(); roue = 0; }
+    clearTimeout(el._r); el._r = setTimeout(() => { roue = 0; }, 200);
+  }, { passive: false });
+  /* clavier : flèches gauche et droite quand la fiche est ouverte */
+  addEventListener('keydown', e => { if ($('info').hidden || !$('info-ad').hidden || e.target.closest && e.target.closest('input,textarea')) return; if (e.key === 'ArrowRight') zoneSuivante(); if (e.key === 'ArrowLeft') zonePrecedente(); });
 }
 function fermerInfo() { $('info').hidden = true; donner('surb', VIDEFC); }
 $('info-x').addEventListener('click', fermerInfo);

@@ -1,20 +1,22 @@
-const CACHE = 'tri-notam-v138';
+const CACHE = 'tri-notam-v139';
 const FILES = ['./', './index.html', './notam.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './reglages.js', './couches.js', './auth.js', './auth-config.js', './diag.js', './notam-core.js', './lib/pdf.min.mjs', './lib/pdf.worker.min.mjs', './nav.html', './lib/maplibre/maplibre-gl.js', './lib/maplibre/maplibre-gl.css', './lib/fonts/Open%20Sans%20Bold/0-255.pbf', './lib/mbtiles.js'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });   // copies fraîches, pas celles du cache HTTP
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
-/* Ouverture depuis le cache : la version enregistrée s'affiche tout de suite, sans attendre le réseau,
-   et le fichier est redemandé en arrière-plan pour la prochaine ouverture. Sans copie en cache, on attend le réseau. */
+/* Réseau d'abord : avec une connexion, la dernière version publiée s'affiche (revalidée auprès du serveur, sans le cache HTTP).
+   Sans réponse au bout de 3 s, ou hors connexion, la copie enregistrée prend le relais. */
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
   if (u.origin !== location.origin) return;
   if (u.pathname.indexOf('/supaip/') >= 0 || u.pathname.indexOf('/cartes/') >= 0 || u.pathname.indexOf('/notam/') >= 0 || e.request.headers.has('range')) return; // gros PDF : jamais mis en cache
-  const reseau = fetch(e.request).then(r => {
-    if (r.ok) { const copy = r.clone(); return caches.open(CACHE).then(c => c.put(e.request, copy)).then(() => r, () => r); }
+  const reseau = fetch(u.href, { cache: 'no-cache', credentials: 'same-origin' }).then(r => {
+    if (r.ok) { const copy = r.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {})); }
     return r;
   });
-  const secours = () => caches.match(e.request).then(r => r || caches.match('./index.html'));
-  if (u.search) { e.respondWith(reseau.catch(secours)); return; }   // adresses avec ?t=… : voulues fraîches, le cache ne sert que hors ligne
-  e.waitUntil(reseau.catch(() => {}));
-  e.respondWith(caches.match(e.request).then(c => c || reseau.catch(secours)));
+  const copie = () => caches.match(e.request, { ignoreSearch: !!u.search }).then(r => r || (e.request.mode === 'navigate' ? caches.match('./index.html') : null));
+  e.respondWith(new Promise(ok => {
+    let fini = false; const rendre = r => { if (!fini && r) { fini = true; ok(r); } };
+    const t = setTimeout(() => copie().then(rendre), 3000);
+    reseau.then(r => { clearTimeout(t); rendre(r); }, () => { clearTimeout(t); copie().then(r => { if (r) rendre(r); else { fini = true; ok(Response.error()); } }); });
+  }));
 });
