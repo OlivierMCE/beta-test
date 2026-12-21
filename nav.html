@@ -243,7 +243,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <div class="ft"><h3 id="reg-t">Réglages de la carte</h3><button type="button" class="pill" id="reg-ok">OK</button></div>
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
-    <p class="exp" id="version" style="float:right;margin:0">Version 141</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 142</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -669,12 +669,12 @@ $('info-add').addEventListener('click', () => { fermerInfo(); ajouter(infoP, inf
    Croisière : table altitude / vitesse vraie / débit ; entre deux lignes, interpolation linéaire en vitesse puis en altitude. */
 const T = (alt, l) => l.map(([v, ff]) => ({ alt, v, ff }));
 const BASE = [
-  { id: 'pc21', base: true, nom: 'PC-21', immat: '', unite: 'lb', reservoir: 1100, fuelMini: 200, roulage: 50, croisiere: 300,
+  { id: 'pc21', base: true, nom: 'PC-21', immat: '', unite: 'lb', reservoir: 1200, fuelMini: 200, roulage: 50, croisiere: 300,
     table: [...T(500, [[150, 380], [200, 470], [300, 770], [320, 890]]), ...T(5000, [[160, 350], [200, 410], [300, 680], [335, 840]]),
             ...T(15000, [[185, 310], [230, 370], [310, 550], [330, 630]]), ...T(25000, [[220, 290], [255, 320], [300, 400], [325, 490]])],
     montee: { table: [{ alt: 0, nm: 0, min: 0, f: 0 }, { alt: 5000, nm: 5, min: 2, f: 20 }, { alt: 15000, nm: 14, min: 4, f: 60 }, { alt: 25000, nm: 32, min: 10, f: 100 }] },
     descente: { v: 250, vz: 3000, ff: 300 },
-    src: "Fiche Fuel economy PC-21 (MTOW, ISA, MAJ 23/11/2023). Capacité et descente estimées : 1 100 lb, 3 000 ft/min à 250 kt." },
+    src: "Fiche Fuel economy PC-21 (MTOW, ISA, MAJ 23/11/2023). Capacité 1 200 lb, roulage 50 lb. Descente estimée : 3 000 ft/min à 250 kt." },
   { id: 'dr400-120', base: true, nom: 'DR400-120', immat: '', unite: 'L', reservoir: 110, fuelMini: 20, roulage: 2, croisiere: 105,
     table: [...T(1000, [[85, 18], [98, 21], [108, 25]]), ...T(4000, [[88, 18], [101, 21], [112, 25]]), ...T(8000, [[92, 18], [105, 21], [116, 25]])],
     montee: { v: 70, vz: 590, ff: 27 }, descente: { v: 100, vz: 500, ff: 15 },
