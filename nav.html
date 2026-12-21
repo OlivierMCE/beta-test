@@ -63,6 +63,16 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
 .g2 label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--sub);font-weight:500}.g2 input{padding:7px 8px;font-size:15px}
 
+/* coupe verticale */
+#btn-coupe{bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);border:0;border-radius:980px;height:34px;padding:0 14px 0 11px;display:flex;align-items:center;gap:6px;color:var(--blue);font:600 13px -apple-system,sans-serif}
+#btn-coupe svg{width:17px;height:17px}
+#coupe{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));height:min(38%,300px);min-height:170px;border-radius:14px;padding:6px 8px 4px;display:flex;flex-direction:column;z-index:920}
+.cph{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--sub);padding:0 4px 4px;flex-wrap:nowrap;min-height:28px}
+.cph b{color:var(--ink);font-size:13px;white-space:nowrap}.cph label{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.cph input{width:52px;padding:3px 6px;font-size:13px;border-radius:7px}
+#cp-info{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+#cp-c{flex:1;width:100%;min-height:0;touch-action:pan-y;cursor:crosshair}
+
 /* fiche d'un point, sur le modèle du schéma d'Olivier */
 .fiche{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--card);border-radius:12px;overflow:hidden;box-shadow:inset 0 0 0 .5px var(--sep)}
 .fiche .c{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:7px 9px;border-right:.5px solid var(--sep);border-bottom:.5px solid var(--sep);font-size:11px;color:var(--sub);font-weight:500;min-height:54px;letter-spacing:.01em}
@@ -209,6 +219,12 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
   </div>
   <div class="flot" id="fonds" role="group" aria-label="Fonds de carte"></div>
 
+  <button type="button" class="flot" id="btn-coupe" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19h18"/><path d="M3 16l4-5 3 3 4-6 3 4 4-3"/></svg>Coupe verticale</button>
+  <div class="flot" id="coupe" hidden>
+    <div class="cph"><b>Coupe verticale</b><label>Couloir ± <input id="cp-lat" type="number" inputmode="decimal" min="0" max="100" step="1"> NM</label><span id="cp-info"></span><button type="button" class="lien" id="cp-x">Fermer</button></div>
+    <canvas id="cp-c"></canvas>
+  </div>
   <div class="flot feuille" id="info" hidden>
     <div class="ft"><h3 id="info-t">Infos</h3><button type="button" class="pill" id="info-x">Fermer</button></div>
     <p class="exp" id="info-alt"></p>
@@ -243,7 +259,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <div class="ft"><h3 id="reg-t">Réglages de la carte</h3><button type="button" class="pill" id="reg-ok">OK</button></div>
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
-    <p class="exp" id="version" style="float:right;margin:0">Version 143</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 144</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -445,7 +461,7 @@ const visibilite = () => COUCHES.forEach(k => k.l.forEach(l => map.getLayer(l) &
 $('menu').addEventListener('click', e => {
   const b = e.target.closest('.ligne'); if (!b) return;
   const k = COUCHES.find(k => k.id === b.dataset.c); k.on = !k.on; visibilite();
-  ecrire('eb_nav_couches', Object.fromEntries(COUCHES.map(k => [k.id, k.on]))); dessinerMenu();
+  ecrire('eb_nav_couches', Object.fromEntries(COUCHES.map(k => [k.id, k.on]))); dessinerMenu(); if (CP.ouvert) majCoupe();
 });
 const fermerMenu = () => { $('menu').classList.remove('ouvert'); $('btn-couches').setAttribute('aria-expanded', 'false'); };
 const fermerRoute = () => { $('pan-route').hidden = true; $('btn-route').setAttribute('aria-expanded', 'false'); };
@@ -924,7 +940,7 @@ function calcul() {
     const tp = (d - dv) / v, cp = ffAt(a, hFin, v);
     const tvol = tv + tp, att = +B.att || 0, t = tvol + att / 60, f = fv + tp * cp + att / 60 * cp;
     T += t; F += f; D += d; h = hFin;
-    legs.push({ a: A, b: B, d, rv, rm, t, tvol, f, h: hFin, dh, monte, atteint, att });
+    legs.push({ a: A, b: B, d, rv, rm, t, tvol, f, h: hFin, dh, monte, atteint, att, dv });
     cumul.push({ t: T, f: F, h });
   }
   return { legs, cumul, T, F, D };
@@ -964,6 +980,7 @@ function tracer() {
   });
   if (ouvert != null) expliquer(c);
   if (!$('dlg-log').hidden) dessinerLog(c);
+  majCoupe();
   ecrire('eb_nav_route', pts);
   pts.forEach(x => {                                         // altitude du sol des nouveaux points
     if (x.elevK === cleAlti(x.p) || altiEnCours.has(x)) return;
@@ -1099,6 +1116,149 @@ function dessinerLog(c) {
 $('btn-log').addEventListener('click', () => { fermerPanneaux(); $('dlg-log').hidden = false; dessinerLog(); $('log-ok').focus(); });
 $('log-ok').addEventListener('click', () => { $('dlg-log').hidden = true; });
 $('dlg-log').addEventListener('click', e => { if (e.target.id === 'dlg-log') $('dlg-log').hidden = true; });
+
+/* ---------- Coupe verticale : relief (altimétrie IGN), zones dans un couloir de part et d'autre de la route, profil de vol ---------- */
+const CP = Object.assign({ ouvert: false, lat: 15 }, lire('eb_nav_coupe', {}));
+const TERR = lire('eb_nav_terrain', {});                     // altitude du sol (ft) par point arrondi
+const cleT = p => p[0].toFixed(3) + ',' + p[1].toFixed(3);
+let coupeT = null, coupeDonnees = null;
+function echantillons() {
+  const out = []; let D = 0;
+  const tot = pts.slice(1).reduce((s, x, i) => s + dist(pts[i].p, x.p), 0), pas = Math.max(0.25, tot / 320);
+  for (let i = 1; i < pts.length; i++) {
+    const A = pts[i - 1].p, B = pts[i].p, d = dist(A, B), n = Math.max(1, Math.ceil(d / pas));
+    for (let k = i === 1 ? 0 : 1; k <= n; k++) { const f = k / n; out.push({ d: D + d * f, p: [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f] }); }
+    D += d;
+  }
+  return out;
+}
+async function relief(ech) {
+  const manque = [...new Set(ech.map(e => cleT(e.p)).filter(k => TERR[k] == null))];
+  for (let i = 0; i < manque.length; i += 120) {
+    const lot = manque.slice(i, i + 120).map(k => k.split(',').map(Number));
+    try {
+      const r = await fetch(`https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json?lon=${lot.map(q => q[1]).join('|')}&lat=${lot.map(q => q[0]).join('|')}&resource=ign_rge_alti_wld&zonly=true`);
+      const j = await r.json(), z = (j && j.elevations) || [];
+      lot.forEach((q, n) => { const v = z[n] != null && typeof z[n] === 'object' ? z[n].z : z[n]; TERR[q[0].toFixed(3) + ',' + q[1].toFixed(3)] = v != null && v > -1000 ? Math.round(v * 3.28084) : 0; });
+    } catch (e) { return false; }
+  }
+  try { const k = Object.keys(TERR); if (k.length > 20000) k.slice(0, 5000).forEach(x => delete TERR[x]); ecrire('eb_nav_terrain', TERR); } catch (e) {}
+  return true;
+}
+/* distance (NM) d'un point à un polygone : 0 dedans ; projection locale en milles nautiques */
+function distZone(pt, z) {
+  if (z.p.some(r => dedans(pt, r))) return 0;
+  const cx = Math.cos(rad(pt[0])) * 60; let m = Infinity;
+  for (const r of z.p) for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const ax = (r[j][1] - pt[1]) * cx, ay = (r[j][0] - pt[0]) * 60, bx = (r[i][1] - pt[1]) * cx, by = (r[i][0] - pt[0]) * 60;
+    const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l)) : 0;
+    m = Math.min(m, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return m;
+}
+function zonesCoupe(ech) {
+  const on = Object.fromEntries(COUCHES.map(k => [k.id, k.on])), L = +CP.lat || 0, out = [];
+  const lat = ech.map(e => e.p[0]), lon = ech.map(e => e.p[1]), mg = L / 60 + 0.05;
+  const bb = [Math.min(...lat) - mg, Math.max(...lat) + mg, Math.min(...lon) - mg * 1.6, Math.max(...lon) + mg * 1.6];
+  for (const z of ZD) {
+    if (!on[z.cat]) continue;
+    if (!z.bb) { const a = z.p.flat(); z.bb = [Math.min(...a.map(q => q[0])), Math.max(...a.map(q => q[0])), Math.min(...a.map(q => q[1])), Math.max(...a.map(q => q[1]))]; }
+    if (z.bb[1] < bb[0] || z.bb[0] > bb[1] || z.bb[3] < bb[2] || z.bb[2] > bb[3]) continue;
+    let deb = null;
+    const fin = d => { const b = bornes(z); out.push({ z, d0: deb, d1: d, bas: isFinite(b.bas) ? b.bas : 0, haut: b.haut }); deb = null; };
+    ech.forEach((e, i) => {
+      const pres = distZone(e.p, z) <= L;
+      if (pres && deb == null) deb = i ? (ech[i - 1].d + e.d) / 2 : e.d;
+      if (!pres && deb != null) fin((ech[i - 1].d + e.d) / 2);
+    });
+    if (deb != null) fin(ech[ech.length - 1].d);
+  }
+  return out.sort((a, b) => (b.haut - b.bas) - (a.haut - a.bas));   // les plus grandes dessous, les petites par-dessus
+}
+function profilVol(c) {
+  const p = []; let D = 0;
+  if (!c.legs.length) return p;
+  p.push({ d: 0, h: c.cumul[0].h });
+  c.legs.forEach((l, i) => { if (l.dv > 0 && l.dv < l.d) p.push({ d: D + l.dv, h: l.h }); D += l.d; p.push({ d: D, h: l.h }); });
+  return p;
+}
+function majCoupe() {
+  $('btn-coupe').hidden = pts.length < 2 || CP.ouvert;
+  if (!CP.ouvert || pts.length < 2) { $('coupe').hidden = true; return; }
+  $('coupe').hidden = false;
+  clearTimeout(coupeT); coupeT = setTimeout(async () => {
+    const ech = echantillons(), c = calcul();
+    coupeDonnees = { ech, c, zones: zonesCoupe(ech), vol: profilVol(c), sol: null };
+    dessinerCoupe();
+    const ok = await relief(ech);
+    if (coupeDonnees && coupeDonnees.ech === ech) { coupeDonnees.sol = ok ? ech.map(e => TERR[cleT(e.p)] || 0) : false; dessinerCoupe(); }
+  }, 120);
+}
+const PAD = { g: 46, d: 12, h: 18, b: 22 };
+function echelles() {
+  const cv = $('cp-c'), W = cv.clientWidth, H = cv.clientHeight, k = coupeDonnees, Dt = k.ech[k.ech.length - 1].d || 1;
+  const hv = Math.max(...k.vol.map(q => q.h), 0), hs = k.sol ? Math.max(...k.sol) : 0;
+  const top = Math.max(3000, Math.ceil((Math.max(hv, hs) * 1.25 + 1500) / 1000) * 1000);
+  return { W, H, Dt, top, x: d => PAD.g + (W - PAD.g - PAD.d) * d / Dt, y: h => H - PAD.b - (H - PAD.h - PAD.b) * Math.min(h, top) / top };
+}
+function dessinerCoupe() {
+  const cv = $('cp-c'), k = coupeDonnees; if (!k || !cv.clientWidth) return;
+  const dpr = devicePixelRatio || 1; cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr;
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const E = echelles(), sombre = matchMedia('(prefers-color-scheme: dark)').matches, enc = sombre ? 'rgba(255,255,255,' : 'rgba(0,0,0,';
+  g.clearRect(0, 0, E.W, E.H);
+  /* grille des altitudes */
+  const pasH = E.top > 16000 ? 5000 : E.top > 8000 ? 2000 : 1000;
+  g.font = '600 10px -apple-system,sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let h = 0; h <= E.top; h += pasH) { const y = E.y(h); g.strokeStyle = enc + '.08)'; g.beginPath(); g.moveTo(PAD.g, y); g.lineTo(E.W - PAD.d, y); g.stroke(); g.fillStyle = enc + '.5)'; g.fillText(h >= 10000 ? 'FL' + h / 100 : h.toLocaleString('fr-FR'), PAD.g - 5, y); }
+  /* zones */
+  g.textAlign = 'left'; g.textBaseline = 'top';
+  const poses = [], libre = (x, y, w, h) => !poses.some(r => x < r[0] + r[2] && r[0] < x + w && y < r[1] + r[3] && r[1] < y + h);
+  for (const s of k.zones) {
+    const x0 = E.x(s.d0), x1 = E.x(s.d1), y0 = E.y(s.haut), y1 = E.y(s.bas);
+    g.fillStyle = s.z.c + '16'; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+    g.strokeStyle = s.z.c; g.lineWidth = 1; g.setLineDash(s.z.cat === 'sup' ? [4, 3] : []); g.strokeRect(x0 + .5, y0 + .5, x1 - x0 - 1, y1 - y0 - 1); g.setLineDash([]);
+    g.font = '700 9.5px -apple-system,sans-serif'; const t = nomCourt(s.z), w = g.measureText(t).width + 4;
+    if (x1 - x0 > w && y1 - y0 > 13 && libre(x0 + 2, y0 + 1, w, 12)) { poses.push([x0 + 2, y0 + 1, w, 12]); g.fillStyle = s.z.c; g.fillText(t, x0 + 3, y0 + 2); }
+  }
+  /* relief */
+  if (k.sol) {
+    g.beginPath(); g.moveTo(E.x(0), E.y(0)); k.ech.forEach((e, i) => g.lineTo(E.x(e.d), E.y(k.sol[i]))); g.lineTo(E.x(E.Dt), E.y(0)); g.closePath();
+    const gr = g.createLinearGradient(0, E.y(E.top * .6), 0, E.y(0)); gr.addColorStop(0, '#a0794f'); gr.addColorStop(1, '#6b8f4e'); g.fillStyle = gr; g.globalAlpha = .85; g.fill(); g.globalAlpha = 1;
+  }
+  /* profil de vol */
+  g.strokeStyle = RC.couleur; g.lineWidth = 2.5; g.lineJoin = 'round'; g.beginPath(); k.vol.forEach((q, i) => i ? g.lineTo(E.x(q.d), E.y(q.h)) : g.moveTo(E.x(q.d), E.y(q.h))); g.stroke();
+  /* points : trait vertical, nom, altitude, consigne */
+  let D = 0; g.textAlign = 'center'; g.textBaseline = 'bottom';
+  pts.forEach((x, i) => {
+    if (i) D += k.c.legs[i - 1].d;
+    const X = E.x(D), h = k.c.cumul[i].h, Y = E.y(h);
+    g.strokeStyle = enc + '.18)'; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(X, E.y(0)); g.lineTo(X, PAD.h); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#fff'; g.strokeStyle = RC.couleur; g.lineWidth = 2; g.beginPath(); g.arc(X, Y, 4, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = sombre ? '#fff' : '#1d1d1f'; g.font = '700 10px -apple-system,sans-serif';
+    g.fillText((x.label || x.nom) + (x.cons ? ' ✎' : ''), Math.min(Math.max(X, PAD.g + 24), E.W - 30), Math.max(PAD.h + 2, Y - 7));
+    g.fillStyle = enc + '.55)'; g.font = '600 9px -apple-system,sans-serif'; g.textBaseline = 'top'; g.fillText(Math.round(h / 10) * 10 + ' ft', Math.min(Math.max(X, PAD.g + 20), E.W - 24), E.H - PAD.b + 4); g.textBaseline = 'bottom';
+  });
+  $('cp-info').textContent = k.sol === false ? 'Relief indisponible (hors connexion)' : k.sol ? '' : 'Relief en cours…';
+}
+const nomCourt = z => z.t === 'TMA' ? 'TMA ' + z.n.replace(/^TMA\s*/, '').replace(/\s*partie\s*/i, ' ') : z.t + ' ' + z.n.replace(/^LF\s*/, '').replace(/^[RDP]\s+/, '');
+function lireCoupe(xc) {                                     // ce qu'il y a sous le doigt ou la souris
+  const k = coupeDonnees; if (!k) return; const E = echelles(), d = Math.max(0, Math.min(E.Dt, (xc - PAD.g) / (E.W - PAD.g - PAD.d) * E.Dt));
+  const i = k.ech.reduce((b, e, n) => Math.abs(e.d - d) < Math.abs(k.ech[b].d - d) ? n : b, 0);
+  let hv = 0; for (let n = 1; n < k.vol.length; n++) if (k.vol[n].d >= d) { const a = k.vol[n - 1], b = k.vol[n]; hv = a.h + (b.h - a.h) * (d - a.d) / ((b.d - a.d) || 1); break; }
+  const z = k.zones.filter(s => d >= s.d0 && d <= s.d1).sort((a, b) => a.bas - b.bas).map(s => `${nomCourt(s.z)} (${resume(s.z).replace(/^Classe \w · /, '')})`);
+  const x = pts.find((q, n) => { let D = 0; for (let m = 1; m <= n; m++) D += k.c.legs[m - 1].d; return Math.abs(D - d) < E.Dt / 60; });
+  $('cp-info').textContent = `${d.toFixed(1).replace('.', ',')} NM · vol ${ft(hv)}${k.sol ? ' · sol ' + ft(k.sol[i]) : ''}${z.length ? ' · ' + z.join(' · ') : ''}${x && x.cons ? ' · ' + (x.label || x.nom) + ' : ' + x.cons : ''}`;
+}
+$('cp-c').addEventListener('pointermove', e => lireCoupe(e.offsetX));
+$('cp-c').addEventListener('pointerdown', e => lireCoupe(e.offsetX));
+$('cp-c').addEventListener('pointerleave', () => { if (coupeDonnees) $('cp-info').textContent = ''; });
+$('btn-coupe').addEventListener('click', () => { CP.ouvert = true; ecrire('eb_nav_coupe', CP); majCoupe(); });
+$('cp-x').addEventListener('click', () => { CP.ouvert = false; ecrire('eb_nav_coupe', CP); majCoupe(); });
+$('cp-lat').value = CP.lat;
+$('cp-lat').addEventListener('input', () => { const v = +$('cp-lat').value; if (v >= 0 && v <= 100) { CP.lat = v; ecrire('eb_nav_coupe', CP); majCoupe(); } });
+addEventListener('resize', () => { if (CP.ouvert) dessinerCoupe(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (CP.ouvert) dessinerCoupe(); });
 
 /* ---------- Démarrage ---------- */
 (lire('eb_nav_route', []) || []).forEach(x => x && x.p && pts.push(Object.assign(nouveau(x.p, x.nom), x)));
