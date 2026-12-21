@@ -117,6 +117,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 .dc tr{break-inside:avoid}
 .dc-log td{font:7.4pt ui-monospace,Menlo,monospace;white-space:nowrap}
 .dc-log td.dp b{font:700 8pt -apple-system,sans-serif;color:#1f2b45}.dc td small{display:block;font:6.2pt -apple-system,sans-serif;color:#6b7590;white-space:nowrap}
+.dc-log tr.ss td{background:#fbfafd;font-size:6.9pt;padding-top:.6mm;padding-bottom:.6mm}.dc-log tr.ss td.dp b{font-size:7pt;font-weight:600;color:#5a4a72}
+.pp{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#fff;border:2px solid var(--mag);box-sizing:border-box}
 .dc-log .sy{font-style:normal;color:#d0109a;margin-right:1mm;font-size:7pt}.dc-log td.br{background:#f6f2fb;color:#3d2a55}.dc-log td.nt{white-space:normal;font:7pt -apple-system,sans-serif;min-width:20mm}
 .dc-log .vide{display:inline-block;width:9mm;border-bottom:.3mm solid #9aa3b5}
 .dc-der td{font-size:7.2pt}.dc-der .da b{font-size:7.8pt;color:#1f2b45}.dc-der .da em{font-style:normal;font-weight:700;color:#2459b5}
@@ -216,7 +218,7 @@ input,textarea{font:16px -apple-system,sans-serif;color:var(--ink);background:va
 .wp.forme.sel path{stroke:var(--blue);stroke-width:3}
 .ty{display:inline-block;width:11px;height:11px;margin-right:5px;vertical-align:-1px;background:currentColor}
 .ty.tp{border-radius:50%}.ty.tgt{clip-path:polygon(50% 0,100% 100%,0 100%)}.ty.tg{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
-.segv.types{flex-direction:row;min-height:0!important;border-bottom:.5px solid var(--sep)!important}.segv.types button{padding:7px 4px;font-size:12.5px}
+.fiche .c[hidden]{display:none}.fiche .bd{border-right:.5px solid var(--sep)!important}.fiche .pop-o{border-bottom:.5px solid var(--sep)!important}.segv.types{flex-direction:row;min-height:0!important;border-bottom:.5px solid var(--sep)!important}.segv.types button{padding:7px 4px;font-size:12.5px}
 .mk.presse .wp{animation:presse .5s .15s linear both}@keyframes presse{from{transform:none;opacity:1}to{transform:scale(.6);opacity:.4}}
 .wp-lab{position:absolute;left:0;top:13px;font:700 12px -apple-system,sans-serif;color:#fff;background:var(--mag);border-radius:6px;padding:1px 6px;white-space:nowrap;transform:translate(16px,-50%);box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .mk.leg{width:0;height:0}
@@ -314,6 +316,10 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
       <label class="c c2"><span>Nom</span><input id="wp-label" maxlength="24" placeholder="ex. Château d'eau"></label>
       <label class="c c4"><span>Coordonnées GPS</span><input id="wp-gps" class="mono" spellcheck="false" autocapitalize="characters" placeholder="N43° 48.991' E001° 44.340'"><small id="wp-elev"></small></label>
       <div class="c c6 segv types" role="group" aria-label="Type de point" id="wp-type"><button type="button" data-t="tp"><i class="ty tp"></i>Point tournant</button><button type="button" data-t="ip"><i class="ty ip"></i>IP</button><button type="button" data-t="tgt"><i class="ty tgt"></i>Target</button><button type="button" data-t="tg"><i class="ty tg"></i>Touch and go</button></div>
+      <div class="c c3 segv types tgt-o bd" role="group" aria-label="Type d'attaque" id="wp-att-t" hidden><button type="button" data-k="directe">Attaque directe</button><button type="button" data-k="popup">Pop-up</button></div>
+      <div class="c c3 segv types tgt-o" role="group" aria-label="Sens du pop-up" id="wp-sens" hidden><button type="button" data-s="G">↖ Gauche</button><button type="button" data-s="D">Droite ↗</button></div>
+      <label class="c c3 tgt-o pop-o bd" hidden><span>Début du pop-up · NM avant la target</span><input id="wp-popd" type="number" inputmode="decimal" step="0.1" min="0.5" placeholder="3,5"></label>
+      <label class="c c3 tgt-o pop-o" hidden><span>Angle du pop-up · °</span><input id="wp-popa" type="number" inputmode="numeric" step="5" min="5" max="75" placeholder="30"></label>
       <label class="c c2"><span>Vitesse dès ce point · kt</span><input id="wp-vit" type="number" inputmode="numeric" placeholder="avion"></label>
       <div class="c c4"><span id="wp-br-t">Branche suivante</span><b id="wp-br" class="mono"></b><small id="wp-br2"></small></div>
       <label class="c c2"><span>Altitude</span><input id="wp-alt" type="number" inputmode="numeric" step="100" placeholder="—"></label>
@@ -334,7 +340,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
     <label class="rg"><span>Opacité des cartes</span><input type="range" id="reg-op" min="20" max="100" step="5"><b id="reg-op-v" style="width:3.4em;white-space:nowrap"></b></label>
-    <p class="exp" id="version" style="float:right;margin:0">Version 151</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 152</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -424,6 +430,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', majOpacite
 majOpacite();
 map.on('error', e => { if (!(e && e.sourceId)) console.warn('Carte :', e && e.error); });   // tuile absente ou hors connexion : rien à signaler
 map.on('moveend', () => { const c = map.getCenter(); ecrire('eb_nav_vue2', { c: [c.lat, c.lng], z: map.getZoom() }); });
+map.on('zoomend', () => { if (pts.some(popup)) tracer(); });   // étiquettes des branches de pop-up selon la place à l'écran
 const ll = p => [p[1], p[0]];                         // [lat, lon] → [lon, lat]
 const ecran = p => map.project(ll(p));
 
@@ -1003,7 +1010,25 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { fermerReg(); $('dlg
 /* ---------- Route ---------- */
 const pts = [];
 let marqueurs = [];
-const majLigne = () => donner('route', { type: 'Feature', geometry: { type: 'LineString', coordinates: pts.map(x => ll(x.p)) } });
+const majLigne = () => donner('route', { type: 'Feature', geometry: { type: 'LineString', coordinates: pts.flatMap((x, i) => (i ? trajet(i).slice(1) : [x.p]).map(ll)) } });
+/* point à une distance (NM) et une route vraie donnés */
+function dest(p, cap, d) {
+  const φ1 = rad(p[0]), λ1 = rad(p[1]), θ = rad(cap), δ = d / R;
+  const φ2 = Math.asin(Math.sin(φ1) * Math.cos(δ) + Math.cos(φ1) * Math.sin(δ) * Math.cos(θ));
+  const λ2 = λ1 + Math.atan2(Math.sin(θ) * Math.sin(δ) * Math.cos(φ1), Math.cos(δ) - Math.sin(φ1) * Math.sin(φ2));
+  return [deg(φ2), deg(λ2)];
+}
+/* attaque pop-up d'une target : à popD NM de la target sur l'axe d'arrivée, branche à popA° du côté choisi, puis retour vers la target
+   avec le même angle (le sommet est à mi-distance). Rend les points de la branche pts[i-1] → pts[i], extrémités comprises. */
+const popup = x => x && x.type === 'tgt' && x.attaque === 'popup';
+function trajet(i) {
+  const A = pts[i - 1].p, B = pts[i].p, x = pts[i];
+  if (!popup(x)) return [A, B];
+  const dd = +x.popD > 0 ? +x.popD : 3.5, a = +x.popA > 0 && +x.popA < 80 ? +x.popA : 30;
+  if (dist(A, B) < dd + 0.3) return [A, B];
+  const axe = route(A, B), s = x.sens === 'D' ? 1 : -1, P1 = dest(B, (axe + 180) % 360, dd);
+  return [A, P1, dest(P1, axe + s * a, dd / 2 / Math.cos(rad(a))), B];
+}
 const R = 3440.065, rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
 function dist(a, b) { const dφ = rad(b[0] - a[0]), dλ = rad(b[1] - a[1]); const h = Math.sin(dφ / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dλ / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
 function route(a, b) { const φ1 = rad(a[0]), φ2 = rad(b[0]), dλ = rad(b[1] - a[1]); return (deg(Math.atan2(Math.sin(dλ) * Math.cos(φ2), Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(dλ))) + 360) % 360; }
@@ -1049,7 +1074,8 @@ function calcul() {
   let h = h0, v = +a.croisiere || 100, T = 0, F = +a.roulage || 0, D = 0, agl = null, reprise = null;   // mise en route et roulage avant le premier point ; agl : hauteur suivie au-dessus du sol
   cumul[0].f = F;
   for (let i = 1; i < pts.length; i++) {
-    const A = pts[i - 1], B = pts[i], d = dist(A.p, B.p), rv = route(A.p, B.p), rm = rv - declinaison(A.p);
+    const A = pts[i - 1], B = pts[i], tr = trajet(i), seg = tr.slice(1).map((q, n) => ({ a: tr[n], b: q, d: dist(tr[n], q), rm: route(tr[n], q) - declinaison(tr[n]) }));
+    const d = seg.reduce((t, g) => t + g.d, 0), rv = route(A.p, tr[1]), rm = rv - declinaison(A.p);
     if (A.vit) v = +A.vit;
     let cible = h, k0 = null;
     if (A.alt != null && A.mode === 'dep') k0 = A;
@@ -1069,7 +1095,7 @@ function calcul() {
     const tp = (d - dv) / v, cp = ffAt(a, hFin, v);
     const tvol = tv + tp, att = +B.att || 0, t = tvol + att / 60, f = fv + tp * cp + att / 60 * cp;
     T += t; F += f; D += d; h = hFin;
-    legs.push({ a: A, b: B, d, rv, rm, t, tvol, f, h: hFin, dh, monte, atteint, att, dv, agl });
+    legs.push({ a: A, b: B, d, rv, rm, t, tvol, f, h: hFin, dh, monte, atteint, att, dv, agl, seg: seg.length > 1 ? seg : null });
     cumul.push({ t: T, f: F, h });
   }
   return { legs, cumul, T, F, D };
@@ -1096,9 +1122,10 @@ function tracer() {
     m.on('dragend', () => { if (x.label === x.nom && /^LF[A-Z]{2}$/.test(x.nom)) x.label = ''; x.nom = 'WPT' + (i + 1); tracer(); setTimeout(() => { glisse = false; }, 60); });
     marqueurs.push(m);
   });
-  c.legs.forEach(l => {
+  c.legs.forEach(L => (L.seg ? L.seg.map(g => ({ a: { p: g.a }, b: { p: g.b }, rm: g.rm, d: g.d, tvol: L.tvol * g.d / L.d, f: L.f * g.d / L.d, sous: true })) : [L]).forEach(l => {
     /* angle de la branche à l'écran (la carte ne tourne pas, et une droite garde son angle à tous les zooms) */
     const A = ecran(l.a.p), B = ecran(l.b.p);
+    if (l.sous && Math.hypot(B.x - A.x, B.y - A.y) < 120) return;   // branche du pop-up trop courte à ce zoom : pas d'étiquette
     let ang = Math.atan2(B.y - A.y, B.x - A.x) * 180 / Math.PI; const inv = Math.abs(ang) > 90;
     if (inv) ang += ang > 0 ? -180 : 180;                    // texte toujours lisible, la pointe montre le sens
     const el = document.createElement('div'); el.className = 'mk leg';
@@ -1106,7 +1133,11 @@ function tracer() {
     if (!t) return;
     el.innerHTML = `<div class="dh${inv ? ' inv' : ''}" style="transform:rotate(${ang.toFixed(1)}deg)"><span>${t}</span></div>`;
     marqueurs.push(new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([(l.a.p[1] + l.b.p[1]) / 2, (l.a.p[0] + l.b.p[0]) / 2]).addTo(map));
-  });
+  }));
+  c.legs.forEach(L => L.seg && L.seg.slice(1).forEach(g => {   // début du pop-up et sommet : petits repères
+    const el = document.createElement('div'); el.className = 'mk leg'; el.innerHTML = '<i class="pp"></i>';
+    marqueurs.push(new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(ll(g.a)).addTo(map));
+  }));
   if (ouvert != null) expliquer(c);
   if (!$('dlg-log').hidden) dessinerLog(c);
   majCoupe();
@@ -1129,6 +1160,10 @@ function ouvrirWp(i) {
 }
 function majSeg(x) {
   $('wp-type').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === (x.type || 'tp'))));
+  document.querySelectorAll('#wp .tgt-o').forEach(e => { e.hidden = x.type !== 'tgt' || (e.classList.contains('pop-o') || e.id === 'wp-sens') && !popup(x); });
+  $('wp-att-t').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === (x.attaque || 'directe'))));
+  $('wp-sens').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === (x.sens || 'G'))));
+  $('wp-popd').value = x.popD == null ? '' : x.popD; $('wp-popa').value = x.popA == null ? '' : x.popA;
   $('wp-unite').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.u === (x.unite || 'ft'))));
   $('wp-mode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === x.mode)));
   $('wp-alt').step = x.unite === 'FL' ? 5 : 100; $('wp-alt').placeholder = x.unite === 'FL' ? 'ex. 65' : '—';
@@ -1155,6 +1190,8 @@ $('wp').addEventListener('input', e => {
   const x = pts[ouvert], n = v => v === '' ? null : +v;
   x.label = $('wp-label').value; x.alt = n($('wp-alt').value); x.vit = n($('wp-vit').value); x.cons = $('wp-cons').value;
   if (e.target.id === 'wp-att') x.att = lireDuree($('wp-att').value);
+  if (e.target.id === 'wp-popd') x.popD = n($('wp-popd').value);
+  if (e.target.id === 'wp-popa') x.popA = n($('wp-popa').value);
   $('wp-titre').textContent = x.label || x.nom; tracer();
 });
 /* coordonnées tapées à la main : N43° 48.991' E001° 44.340', 43.8165 1.739, 43°48'59"N 1°44'20"E… le point s'y déplace */
@@ -1183,7 +1220,7 @@ $('wp-gps').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preven
 $('wp-att').addEventListener('change', () => { const x = pts[ouvert]; if (x) $('wp-att').value = x.att ? hhmmss(x.att / 60) : ''; });
 $('wp').addEventListener('click', e => {
   const b = e.target.closest('.segv button'); if (!b || ouvert == null) return;
-  const x = pts[ouvert]; if (b.dataset.u) x.unite = b.dataset.u; if (b.dataset.m) x.mode = b.dataset.m; if (b.dataset.t) x.type = b.dataset.t === 'tp' ? undefined : b.dataset.t;
+  const x = pts[ouvert]; if (b.dataset.u) x.unite = b.dataset.u; if (b.dataset.m) x.mode = b.dataset.m; if (b.dataset.t) x.type = b.dataset.t === 'tp' ? undefined : b.dataset.t; if (b.dataset.k) x.attaque = b.dataset.k; if (b.dataset.s) x.sens = b.dataset.s;
   majSeg(x); tracer();
 });
 $('wp').addEventListener('submit', e => { e.preventDefault(); fermerWp(); });
@@ -1224,19 +1261,32 @@ $('dlg-av').addEventListener('click', e => { if (e.target.id === 'dlg-av') $('dl
 /* heure de décollage : celle du créneau de vol des Réglages (UTC), partagée avec la Météo */
 const heureDeco = () => { try { return localStorage.getItem('deco') || ''; } catch (e) { return ''; } };
 const heureDe = h => { const hd = heureDeco(); if (!hd) return '—'; const [H, M] = hd.split(':').map(Number), s = Math.round((H * 60 + M) * 60 + h * 3600) % 86400; return hhmmss(s / 3600); };
+/* points intermédiaires d'une branche pop-up (début du pop-up, sommet), avec temps et fuel au prorata de la distance */
+function sousPoints(c, i) {
+  const l = c.legs[i]; if (!l || !l.seg) return [];
+  const k = c.cumul[i], x = l.b, cote = x.sens === 'D' ? 'droite' : 'gauche'; let D = 0;
+  return l.seg.slice(0, -1).map((g, n) => { D += g.d; return { nom: n ? 'Sommet du pop-up' : 'Début pop-up ' + cote, p: g.b, t: k.t + l.tvol * D / l.d, f: k.f + l.f * D / l.d, avant: g, apres: l.seg[n + 1] }; });
+}
 function dessinerLog(c) {
   c = c || calcul();
   const fd = fuelDep(), mini = +avion().fuelMini || 0, a = avion();
   if (!pts.length) { $('log').innerHTML = ''; $('log-res').textContent = 'Pose des points sur la carte (appui long ou clic droit) pour construire le log.'; return; }
   const head = `<thead><tr><th>Point</th><th>Infos</th><th>Fuel restant à l'arrivée</th><th>Fuel nécessaire jusqu'à la fin</th><th>Heure UTC</th><th>Cumul</th><th>Track</th><th>Dist.</th><th>Temps branche</th><th>Fuel branche</th><th>Altitude</th><th>Coordonnées</th><th>Alt. terrain</th></tr></thead>`;
   const rows = pts.map((x, i) => {
-    const k = c.cumul[i], l = c.legs[i - 1], reste = fd == null ? null : fd - k.f, besoin = c.F - k.f + mini;
+    const sp = i ? sousPoints(c, i - 1) : [], l0 = c.legs[i - 1];
+    const sous = sp.map(q => `<tr class="br"><td class="pt">↳ ${q.nom}</td><td></td><td class="n">${fd == null ? '' : L1(fd - q.f)}</td><td class="n">${L1(c.F - q.f + mini)}</td><td class="n">${heureDe(q.t)}</td><td class="n">${hhmmss(q.t)}</td>
+      <td class="n">${trois(q.avant.rm)}°</td><td class="n">${q.avant.d.toFixed(1).replace('.', ',')}</td><td class="n">${hhmmss(l0.tvol * q.avant.d / l0.d)}</td><td class="n">${L1(l0.f * q.avant.d / l0.d)}</td><td></td><td class="n">${gps(q.p)}</td><td></td></tr>`).join('');
+    const k = c.cumul[i], reste = fd == null ? null : fd - k.f, besoin = c.F - k.f + mini;
+    const l = l0 && l0.seg ? Object.assign({}, l0, { rm: l0.seg[l0.seg.length - 1].rm, d: l0.seg[l0.seg.length - 1].d, tvol: l0.tvol * l0.seg[l0.seg.length - 1].d / l0.d, f: l0.f * l0.seg[l0.seg.length - 1].d / l0.d }) : l0;
+    return sous + rowPt(x, i, k, l, reste, besoin);
+  }).join('');
+  function rowPt(x, i, k, l, reste, besoin) {
     return `<tr><td class="pt">${x.type ? SYMB[x.type] + ' ' : ''}${esc(x.label || x.nom)}</td><td class="inf">${esc(x.cons || '')}${x.att ? (x.cons ? '<br>' : '') + 'Attente ' + hhmmss(x.att / 60) : ''}</td>
       <td class="n${reste != null && reste < besoin ? ' alerte' : ''}">${L1(reste)}</td><td class="n">${L1(besoin)}</td>
       <td class="n">${heureDe(k.t)}</td><td class="n">${hhmmss(k.t)}</td>
       <td class="n">${l ? trois(l.rm) + '°' : ''}</td><td class="n">${l ? l.d.toFixed(1).replace('.', ',') : ''}</td><td class="n">${l ? hhmmss(l.tvol) : ''}</td><td class="n">${l ? L1(l.f) : ''}</td>
       <td class="n">${i || x.alt != null ? ft(k.h) : ''}</td><td class="n">${gps(x.p)}</td><td class="n">${x.elev != null ? ft(x.elev) : '—'}</td></tr>`;
-  }).join('');
+  }
   $('log').innerHTML = head + '<tbody>' + rows + '</tbody>';
   const fin = fd == null ? null : fd - c.F;
   $('log-res').innerHTML = `${esc(a.nom)}${a.immat ? ' ' + esc(a.immat) : ''} · ${c.D.toFixed(1).replace('.', ',')} NM · ${hhmmss(c.T)} · ${L1(c.F)} consommés`
@@ -1278,7 +1328,9 @@ function gpx() {
     vus.add(n); return n;
   };
   const x = s => String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-  const rp = pts.map((p, i) => `    <rtept lat="${p.p[0].toFixed(6)}" lon="${p.p[1].toFixed(6)}"><name>${x(nom(p, i))}</name>${p.cons ? `<desc>${x(p.cons)}</desc>` : ''}</rtept>`).join('\n');
+  const pt = (q, n, desc) => `    <rtept lat="${q[0].toFixed(6)}" lon="${q[1].toFixed(6)}"><name>${x(n)}</name>${desc ? `<desc>${x(desc)}</desc>` : ''}</rtept>`;
+  const rp = pts.map((p, i) => { const n = nom(p, i), tr = i ? trajet(i).slice(1, -1) : [];
+    return tr.map((q, k) => pt(q, n.slice(0, 8) + (k ? 'SM' : 'PU'), k ? 'Sommet du pop-up' : 'Début du pop-up')).concat(pt(p.p, n, p.cons)).join('\n'); }).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="EasyBrief" xmlns="http://www.topografix.com/GPX/1/1">\n  <rte>\n    <name>${x(nomRoute().replace(' → ', ' - '))}</name>\n${rp}\n  </rte>\n</gpx>\n`;
 }
 async function exporterGpx() {
@@ -1357,13 +1409,15 @@ function fqTxt(a) {
 function carteHtml() {
   const c = calcul(), a = avion(), k = dcCfg(), fd = fuelDep(), mini = +a.fuelMini || 0, hd = heureDeco();
   const fin = fd == null ? null : fd - c.F, jour = new Date().toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const sousL = i => sousPoints(c, i).map(q => `<tr class="ss"><td class="dp"><b>↳ ${q.nom}</b><small>${gps(q.p)}</small></td><td></td><td>${hd ? heureDe(q.t).slice(0, 5) : ''}</td><td>${hhmmss(q.t).slice(0, 5)}</td>
+      <td>${fd == null ? '' : L1(fd - q.f)}</td><td class="br"><b>${trois(q.apres.rm)}°</b></td><td class="br">${q.apres.d.toFixed(1).replace('.', ',')}</td><td class="br">${court(c.legs[i].tvol * q.apres.d / c.legs[i].d)}</td><td class="nt"></td></tr>`).join('');
   const lignes = pts.map((x, i) => {
-    const l = c.legs[i], kk = c.cumul[i], reste = fd == null ? null : fd - kk.f;
+    const l0 = c.legs[i], l = l0 && l0.seg ? Object.assign({}, l0, { rm: l0.seg[0].rm, d: l0.seg[0].d, tvol: l0.tvol * l0.seg[0].d / l0.d }) : l0, kk = c.cumul[i], reste = fd == null ? null : fd - kk.f;
     return `<tr><td class="dp"><b>${x.type ? `<i class="sy">${SYMB[x.type]}</i>` : ''}${ESC(adDe(x) && !x.label ? adDe(x) : x.label || x.nom)}${x.type === 'tg' ? ' <i class="sy">T&amp;G</i>' : ''}</b><small>${gps(x.p)}</small></td>
       <td>${i || x.alt != null ? ft(kk.h).replace(' ft', '') : ''}</td><td>${hd ? heureDe(kk.t).slice(0, 5) : '<span class="vide"></span>'}</td><td>${hhmmss(kk.t).slice(0, 5)}</td>
       <td class="${reste != null && reste < c.F - kk.f + mini ? 'al' : ''}">${reste == null ? '' : L1(reste)}</td>
       <td class="br">${l ? `<b>${trois(l.rm)}°</b>` : ''}</td><td class="br">${l ? l.d.toFixed(1).replace('.', ',') : ''}</td><td class="br">${l ? court(l.tvol) : ''}</td>
-      <td class="nt">${ESC(x.cons || '')}${x.att ? (x.cons ? ' · ' : '') + 'attente ' + court(x.att / 60) : ''}</td></tr>`;
+      <td class="nt">${ESC(x.cons || '')}${x.att ? (x.cons ? ' · ' : '') + 'attente ' + court(x.att / 60) : ''}</td></tr>` + sousL(i);
   }).join('');
   const der = deroutements(k);
   const dl = der.map(o => {
@@ -1425,12 +1479,13 @@ const cleT = p => p[0].toFixed(3) + ',' + p[1].toFixed(3);
 let coupeT = null, coupeDonnees = null;
 function echantillons() {
   const out = []; let D = 0;
-  const tot = pts.slice(1).reduce((s, x, i) => s + dist(pts[i].p, x.p), 0), pas = Math.max(0.25, tot / 320);
-  for (let i = 1; i < pts.length; i++) {
-    const A = pts[i - 1].p, B = pts[i].p, d = dist(A, B), n = Math.max(1, Math.ceil(d / pas));
-    for (let k = i === 1 ? 0 : 1; k <= n; k++) { const f = k / n; out.push({ d: D + d * f, p: [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f] }); }
+  const segs = []; for (let i = 1; i < pts.length; i++) { const tr = trajet(i); for (let n = 1; n < tr.length; n++) segs.push([tr[n - 1], tr[n]]); }
+  const tot = segs.reduce((s, g) => s + dist(g[0], g[1]), 0), pas = Math.max(0.25, tot / 320);
+  segs.forEach(([A, B], j) => {
+    const d = dist(A, B), n = Math.max(1, Math.ceil(d / pas));
+    for (let k = j === 0 ? 0 : 1; k <= n; k++) { const f = k / n; out.push({ d: D + d * f, p: [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f] }); }
     D += d;
-  }
+  });
   return out;
 }
 async function relief(ech) {
