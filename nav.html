@@ -117,7 +117,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 .dc tr{break-inside:avoid}
 .dc-log td{font:7.4pt ui-monospace,Menlo,monospace;white-space:nowrap}
 .dc-log td.dp b{font:700 8pt -apple-system,sans-serif;color:#1f2b45}.dc td small{display:block;font:6.2pt -apple-system,sans-serif;color:#6b7590;white-space:nowrap}
-.dc-log td.br{background:#f6f2fb;color:#3d2a55}.dc-log td.nt{white-space:normal;font:7pt -apple-system,sans-serif;min-width:20mm}
+.dc-log .sy{font-style:normal;color:#d0109a;margin-right:1mm;font-size:7pt}.dc-log td.br{background:#f6f2fb;color:#3d2a55}.dc-log td.nt{white-space:normal;font:7pt -apple-system,sans-serif;min-width:20mm}
 .dc-log .vide{display:inline-block;width:9mm;border-bottom:.3mm solid #9aa3b5}
 .dc-der td{font-size:7.2pt}.dc-der .da b{font-size:7.8pt;color:#1f2b45}.dc-der .da em{font-style:normal;font-weight:700;color:#2459b5}
 .dc-der .da strong{color:#1f2b45}.dc-der .da strong.s{color:#c25e00}
@@ -209,6 +209,14 @@ input,textarea{font:16px -apple-system,sans-serif;color:var(--ink);background:va
 /* marqueurs */
 .wp{width:26px;height:26px;border-radius:50%;background:var(--mag);border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4);color:#fff;font:700 12px -apple-system,sans-serif;display:grid;place-items:center}
 .wp.sel{outline:3px solid var(--blue)}
+.wp.forme{position:relative;background:none;border:0;box-shadow:none;width:30px;height:30px;outline:0}
+.wp.forme svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 1px 2.5px rgba(0,0,0,.45))}
+.wp.forme path{fill:var(--mag);stroke:#fff;stroke-width:2.6;stroke-linejoin:round}
+.wp.forme span{position:relative}.wp.tgt span{top:3px;font-size:11px}
+.wp.forme.sel path{stroke:var(--blue);stroke-width:3}
+.ty{display:inline-block;width:11px;height:11px;margin-right:5px;vertical-align:-1px;background:currentColor}
+.ty.tp{border-radius:50%}.ty.tgt{clip-path:polygon(50% 0,100% 100%,0 100%)}.ty.tg{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.segv.types{flex-direction:row;min-height:0!important;border-bottom:.5px solid var(--sep)!important}.segv.types button{padding:7px 4px;font-size:12.5px}
 .mk.presse .wp{animation:presse .5s .15s linear both}@keyframes presse{from{transform:none;opacity:1}to{transform:scale(.6);opacity:.4}}
 .wp-lab{position:absolute;left:0;top:13px;font:700 12px -apple-system,sans-serif;color:#fff;background:var(--mag);border-radius:6px;padding:1px 6px;white-space:nowrap;transform:translate(16px,-50%);box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .mk.leg{width:0;height:0}
@@ -305,6 +313,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <div class="fiche">
       <label class="c c2"><span>Nom</span><input id="wp-label" maxlength="24" placeholder="ex. Château d'eau"></label>
       <label class="c c4"><span>Coordonnées GPS</span><input id="wp-gps" class="mono" spellcheck="false" autocapitalize="characters" placeholder="N43° 48.991' E001° 44.340'"><small id="wp-elev"></small></label>
+      <div class="c c6 segv types" role="group" aria-label="Type de point" id="wp-type"><button type="button" data-t="tp"><i class="ty tp"></i>Point tournant</button><button type="button" data-t="ip"><i class="ty ip"></i>IP</button><button type="button" data-t="tgt"><i class="ty tgt"></i>Target</button><button type="button" data-t="tg"><i class="ty tg"></i>Touch and go</button></div>
       <label class="c c2"><span>Vitesse dès ce point · kt</span><input id="wp-vit" type="number" inputmode="numeric" placeholder="avion"></label>
       <div class="c c4"><span id="wp-br-t">Branche suivante</span><b id="wp-br" class="mono"></b><small id="wp-br2"></small></div>
       <label class="c c2"><span>Altitude</span><input id="wp-alt" type="number" inputmode="numeric" step="100" placeholder="—"></label>
@@ -324,7 +333,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <div class="ft"><h3 id="reg-t">Réglages de la carte</h3><button type="button" class="pill" id="reg-ok">OK</button></div>
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
-    <p class="exp" id="version" style="float:right;margin:0">Version 149</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 150</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -993,6 +1002,10 @@ const trois = x => String(Math.round(((x % 360) + 360) % 360) || 360).padStart(3
 const court = h => { const s = Math.round(h * 3600), H = Math.floor(s / 3600), M = Math.floor(s % 3600 / 60), S = String(s % 60).padStart(2, '0'); return H ? `${H}h${String(M).padStart(2, '0')}'${S}"` : `${M}'${S}"`; };
 const hms = h => { const s = Math.round(h * 3600), H = Math.floor(s / 3600), M = Math.floor(s % 3600 / 60), S = s % 60; return (H ? H + ' h ' + String(M).padStart(2, '0') : M) + ' min ' + String(S).padStart(2, '0') + ' s'; };
 const ft = h => Math.round(h).toLocaleString('fr-FR') + ' ft';
+/* types de points : tournant (rond), IP (carré), target (triangle), touch and go (losange) */
+const FORMES = { ip: 'M3.5 3.5h21v21h-21z', tgt: 'M14 2.2 26.3 24.6H1.7z', tg: 'M14 1.4 26.6 14 14 26.6 1.4 14z' };
+const FORME = Object.fromEntries(Object.entries(FORMES).map(([k, d]) => [k, `<svg viewBox="0 0 28 28" aria-hidden="true"><path d="${d}"/></svg>`]));
+const SYMB = { ip: '■', tgt: '▲', tg: '◆' };
 const nouveau = (p, nom) => ({ p, nom, label: nom || '', alt: null, unite: 'ft', mode: 'arr', vit: null, att: null, cons: '' });
 /* altitude à tenir en ft : FL × 100 (sans correction de QNH), AGL + altitude du sol au point */
 const altFt = x => x.alt == null ? null : x.unite === 'FL' ? x.alt * 100 : x.unite === 'AGL' ? x.alt + (x.elev || 0) : +x.alt;
@@ -1022,7 +1035,7 @@ function ajouter(p, nom) { if (ouvert != null) fermerWp(); pts.push(nouveau(p, n
 /* profil : altitude à tenir, vitesse en cours, attente, carburant */
 function calcul() {
   const a = avion(), legs = [], h0 = !pts[0] ? 0 : pts[0].mode === 'arr' && pts[0].alt != null ? altFt(pts[0]) : pts[0].elev || 0, cumul = [{ t: 0, f: 0, h: h0 }];
-  let h = h0, v = +a.croisiere || 100, T = 0, F = +a.roulage || 0, D = 0, agl = null;   // mise en route et roulage avant le premier point ; agl : hauteur suivie au-dessus du sol
+  let h = h0, v = +a.croisiere || 100, T = 0, F = +a.roulage || 0, D = 0, agl = null, reprise = null;   // mise en route et roulage avant le premier point ; agl : hauteur suivie au-dessus du sol
   cumul[0].f = F;
   for (let i = 1; i < pts.length; i++) {
     const A = pts[i - 1], B = pts[i], d = dist(A.p, B.p), rv = route(A.p, B.p), rm = rv - declinaison(A.p);
@@ -1032,6 +1045,9 @@ function calcul() {
     if (B.alt != null && B.mode === 'arr') k0 = B;
     if (k0) { agl = k0.unite === 'AGL' ? +k0.alt : null; cible = altFt(k0); }
     if (agl != null) cible = (B.elev || 0) + agl;             // hauteur AGL : on suit le relief jusqu'à la consigne suivante
+    if (A.type === 'tg' && reprise != null && !k0 && agl == null) cible = reprise;   // après un touch and go : retour à l'altitude d'avant
+    reprise = null;
+    if (B.type === 'tg') { reprise = cible; cible = B.elev || 0; }   // touch and go : descente jusqu'à la piste
     const monte = cible > h, dh = Math.abs(cible - h);
     let tv = 0, dv = 0, fv = 0, atteint = true, hFin = cible;
     if (dh) {
@@ -1053,7 +1069,7 @@ function tracer() {
   const c = calcul();
   pts.forEach((x, i) => {
     const el = document.createElement('div'); el.className = 'mk';
-    el.innerHTML = `<div class="wp${i === ouvert ? ' sel' : ''}">${i + 1}</div>${x.label ? `<span class="wp-lab">${esc(x.label)}</span>` : ''}`;
+    el.innerHTML = `<div class="wp${x.type ? ' forme ' + x.type : ''}${i === ouvert ? ' sel' : ''}">${x.type ? FORME[x.type] : ''}<span>${i + 1}</span></div>${x.label ? `<span class="wp-lab">${esc(x.label)}</span>` : ''}`;
     const m = new maplibregl.Marker({ element: el, draggable: true, anchor: 'center' }).setLngLat(ll(x.p)).addTo(map);
     el.addEventListener('click', e => { e.stopPropagation(); if (glisse || sansClic()) { glisse = false; return; } fermerInfo(); ouvrirWp(i); });
     const retirer = () => { if (ouvert === i) { ouvert = null; $('wp').hidden = true; } else if (ouvert > i) ouvert--; pts.splice(i, 1); bloqueClic = Date.now() + 400; if (navigator.vibrate) navigator.vibrate(20); tracer(); };
@@ -1101,6 +1117,7 @@ function ouvrirWp(i) {
   majSeg(x); $('wp').hidden = false; tracer();
 }
 function majSeg(x) {
+  $('wp-type').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === (x.type || 'tp'))));
   $('wp-unite').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.u === (x.unite || 'ft'))));
   $('wp-mode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === x.mode)));
   $('wp-alt').step = x.unite === 'FL' ? 5 : 100; $('wp-alt').placeholder = x.unite === 'FL' ? 'ex. 65' : '—';
@@ -1155,7 +1172,7 @@ $('wp-gps').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preven
 $('wp-att').addEventListener('change', () => { const x = pts[ouvert]; if (x) $('wp-att').value = x.att ? hhmmss(x.att / 60) : ''; });
 $('wp').addEventListener('click', e => {
   const b = e.target.closest('.segv button'); if (!b || ouvert == null) return;
-  const x = pts[ouvert]; if (b.dataset.u) x.unite = b.dataset.u; if (b.dataset.m) x.mode = b.dataset.m;
+  const x = pts[ouvert]; if (b.dataset.u) x.unite = b.dataset.u; if (b.dataset.m) x.mode = b.dataset.m; if (b.dataset.t) x.type = b.dataset.t === 'tp' ? undefined : b.dataset.t;
   majSeg(x); tracer();
 });
 $('wp').addEventListener('submit', e => { e.preventDefault(); fermerWp(); });
@@ -1203,7 +1220,7 @@ function dessinerLog(c) {
   const head = `<thead><tr><th>Point</th><th>Infos</th><th>Fuel restant à l'arrivée</th><th>Fuel nécessaire jusqu'à la fin</th><th>Heure UTC</th><th>Cumul</th><th>Track</th><th>Dist.</th><th>Temps branche</th><th>Fuel branche</th><th>Altitude</th><th>Coordonnées</th><th>Alt. terrain</th></tr></thead>`;
   const rows = pts.map((x, i) => {
     const k = c.cumul[i], l = c.legs[i - 1], reste = fd == null ? null : fd - k.f, besoin = c.F - k.f + mini;
-    return `<tr><td class="pt">${esc(x.label || x.nom)}</td><td class="inf">${esc(x.cons || '')}${x.att ? (x.cons ? '<br>' : '') + 'Attente ' + hhmmss(x.att / 60) : ''}</td>
+    return `<tr><td class="pt">${x.type ? SYMB[x.type] + ' ' : ''}${esc(x.label || x.nom)}</td><td class="inf">${esc(x.cons || '')}${x.att ? (x.cons ? '<br>' : '') + 'Attente ' + hhmmss(x.att / 60) : ''}</td>
       <td class="n${reste != null && reste < besoin ? ' alerte' : ''}">${L1(reste)}</td><td class="n">${L1(besoin)}</td>
       <td class="n">${heureDe(k.t)}</td><td class="n">${hhmmss(k.t)}</td>
       <td class="n">${l ? trois(l.rm) + '°' : ''}</td><td class="n">${l ? l.d.toFixed(1).replace('.', ',') : ''}</td><td class="n">${l ? hhmmss(l.tvol) : ''}</td><td class="n">${l ? L1(l.f) : ''}</td>
@@ -1331,7 +1348,7 @@ function carteHtml() {
   const fin = fd == null ? null : fd - c.F, jour = new Date().toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   const lignes = pts.map((x, i) => {
     const l = c.legs[i], kk = c.cumul[i], reste = fd == null ? null : fd - kk.f;
-    return `<tr><td class="dp"><b>${ESC(adDe(x) && !x.label ? adDe(x) : x.label || x.nom)}</b><small>${gps(x.p)}</small></td>
+    return `<tr><td class="dp"><b>${x.type ? `<i class="sy">${SYMB[x.type]}</i>` : ''}${ESC(adDe(x) && !x.label ? adDe(x) : x.label || x.nom)}${x.type === 'tg' ? ' <i class="sy">T&amp;G</i>' : ''}</b><small>${gps(x.p)}</small></td>
       <td>${i || x.alt != null ? ft(kk.h).replace(' ft', '') : ''}</td><td>${hd ? heureDe(kk.t).slice(0, 5) : '<span class="vide"></span>'}</td><td>${hhmmss(kk.t).slice(0, 5)}</td>
       <td class="${reste != null && reste < c.F - kk.f + mini ? 'al' : ''}">${reste == null ? '' : L1(reste)}</td>
       <td class="br">${l ? `<b>${trois(l.rm)}°</b>` : ''}</td><td class="br">${l ? l.d.toFixed(1).replace('.', ',') : ''}</td><td class="br">${l ? court(l.tvol) : ''}</td>
@@ -1353,7 +1370,7 @@ function carteHtml() {
   </div>
   <h2>Log de navigation</h2>
   <table class="dc-log"><thead><tr><th>Point</th><th>Alt. ft</th><th>HE UTC</th><th>Cumul</th><th>Fuel</th><th>Rm</th><th>NM</th><th>Temps</th><th>Notes</th></tr></thead><tbody>${lignes}</tbody></table>
-  <p class="dc-n">Rm, NM et temps : branche vers le point suivant. Fuel : restant au point (plein ${fd == null ? '—' : L1(fd)}, roulage compris).</p>
+  <p class="dc-n">${pts.some(x => x.type) ? '■ IP · ▲ target · ◆ touch and go. ' : ''}Rm, NM et temps : branche vers le point suivant. Fuel : restant au point (plein ${fd == null ? '—' : L1(fd)}, roulage compris).</p>
   <h2>Terrains de déroutement et secours <small>à ${k.L} NM ou moins de la route · pistes ≥ ${k.min} m${+k.larg ? ' × ' + k.larg + ' m' : ''}${k.dur ? ' en dur' : ''}${k.sec ? ' · secours : LDA &lt; ' + k.sec + ' m' : ''}</small></h2>
   ${der.length ? `<table class="dc-der"><thead><tr><th>Aérodrome · OACI · alt</th><th>Pistes (m)</th><th>Fréquences (MHz)</th><th>PK NM</th></tr></thead><tbody>${dl}</tbody></table>` : `<p class="dc-n">${ADI ? 'Aucun terrain dans ce couloir.' : 'Liste des terrains indisponible (hors connexion).'}</p>`}
   <footer class="dc-f">EasyBrief · AIP France AIRAC ${ADI ? ADI.airac.split('-').reverse().join('/') : '—'} · PK : distance depuis le départ, G/D : côté de la route · à vérifier avec les documents officiels</footer>
@@ -1515,7 +1532,9 @@ function dessinerCoupe() {
     if (i) D += k.c.legs[i - 1].d;
     const X = E.x(D), h = k.c.cumul[i].h, Y = E.y(h);
     g.strokeStyle = enc + '.18)'; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(X, E.y(0)); g.lineTo(X, PAD.h); g.stroke(); g.setLineDash([]);
-    g.fillStyle = '#fff'; g.strokeStyle = RC.couleur; g.lineWidth = 2; g.beginPath(); g.arc(X, Y, 4, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#fff'; g.strokeStyle = RC.couleur; g.lineWidth = 2; g.beginPath();
+    if (x.type) { const q = new Path2D(FORMES[x.type]); g.save(); g.translate(X - 5, Y - 5); g.scale(10 / 28, 10 / 28); g.lineWidth = 5.6; g.fill(q); g.stroke(q); g.restore(); }
+    else { g.arc(X, Y, 4, 0, 7); g.fill(); g.stroke(); }
     g.fillStyle = sombre ? '#fff' : '#1d1d1f'; g.font = '700 10px -apple-system,sans-serif';
     g.fillText((x.label || x.nom) + (x.cons ? ' ✎' : ''), Math.min(Math.max(X, PAD.g + 24), E.W - 30), Math.max(PAD.h + 2, Y - 7));
     g.fillStyle = enc + '.55)'; g.font = '600 9px -apple-system,sans-serif'; g.textBaseline = 'top'; g.fillText(Math.round(h / 10) * 10 + ' ft', Math.min(Math.max(X, PAD.g + 20), E.W - 24), E.H - PAD.b + 4); g.textBaseline = 'bottom';
