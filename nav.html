@@ -29,6 +29,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 @media (prefers-color-scheme: dark){#carte{background:#1b2a35}}
 .maplibregl-ctrl-attrib{font-size:10px}
 .mk{cursor:pointer;-webkit-touch-callout:none}.mk.leg{pointer-events:none;cursor:default}
+.curseur{width:14px;height:14px;border-radius:50%;background:var(--mag);border:2.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 4px rgba(0,0,0,.4);pointer-events:none}.curseur[hidden]{display:none}
 
 .flot{position:absolute;z-index:900;background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:var(--sh);border-radius:14px}
 
@@ -259,7 +260,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <div class="ft"><h3 id="reg-t">Réglages de la carte</h3><button type="button" class="pill" id="reg-ok">OK</button></div>
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
-    <p class="exp" id="version" style="float:right;margin:0">Version 145</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 146</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -941,14 +942,16 @@ function ajouter(p, nom) { if (ouvert != null) fermerWp(); pts.push(nouveau(p, n
 /* profil : altitude à tenir, vitesse en cours, attente, carburant */
 function calcul() {
   const a = avion(), legs = [], h0 = !pts[0] ? 0 : pts[0].mode === 'arr' && pts[0].alt != null ? altFt(pts[0]) : pts[0].elev || 0, cumul = [{ t: 0, f: 0, h: h0 }];
-  let h = h0, v = +a.croisiere || 100, T = 0, F = +a.roulage || 0, D = 0;   // mise en route et roulage avant le premier point
+  let h = h0, v = +a.croisiere || 100, T = 0, F = +a.roulage || 0, D = 0, agl = null;   // mise en route et roulage avant le premier point ; agl : hauteur suivie au-dessus du sol
   cumul[0].f = F;
   for (let i = 1; i < pts.length; i++) {
     const A = pts[i - 1], B = pts[i], d = dist(A.p, B.p), rv = route(A.p, B.p), rm = rv - declinaison(A.p);
     if (A.vit) v = +A.vit;
-    let cible = h;
-    if (A.alt != null && A.mode === 'dep') cible = altFt(A);
-    if (B.alt != null && B.mode === 'arr') cible = altFt(B);
+    let cible = h, k0 = null;
+    if (A.alt != null && A.mode === 'dep') k0 = A;
+    if (B.alt != null && B.mode === 'arr') k0 = B;
+    if (k0) { agl = k0.unite === 'AGL' ? +k0.alt : null; cible = altFt(k0); }
+    if (agl != null) cible = (B.elev || 0) + agl;             // hauteur AGL : on suit le relief jusqu'à la consigne suivante
     const monte = cible > h, dh = Math.abs(cible - h);
     let tv = 0, dv = 0, fv = 0, atteint = true, hFin = cible;
     if (dh) {
@@ -959,7 +962,7 @@ function calcul() {
     const tp = (d - dv) / v, cp = ffAt(a, hFin, v);
     const tvol = tv + tp, att = +B.att || 0, t = tvol + att / 60, f = fv + tp * cp + att / 60 * cp;
     T += t; F += f; D += d; h = hFin;
-    legs.push({ a: A, b: B, d, rv, rm, t, tvol, f, h: hFin, dh, monte, atteint, att, dv });
+    legs.push({ a: A, b: B, d, rv, rm, t, tvol, f, h: hFin, dh, monte, atteint, att, dv, agl });
     cumul.push({ t: T, f: F, h });
   }
   return { legs, cumul, T, F, D };
@@ -1194,23 +1197,31 @@ function zonesCoupe(ech) {
   }
   return out.sort((a, b) => (b.haut - b.bas) - (a.haut - a.bas));   // les plus grandes dessous, les petites par-dessus
 }
-function profilVol(c) {
+function profilVol(c, ech, sol) {                          // en hauteur AGL, le profil suit le relief échantillon par échantillon
   const p = []; let D = 0;
   if (!c.legs.length) return p;
   p.push({ d: 0, h: c.cumul[0].h });
-  c.legs.forEach((l, i) => { if (l.dv > 0 && l.dv < l.d) p.push({ d: D + l.dv, h: l.h }); D += l.d; p.push({ d: D, h: l.h }); });
+  c.legs.forEach((l, i) => {
+    const h0 = c.cumul[i].h;
+    if (l.agl != null && l.atteint && sol) ech.forEach((e, n) => {
+      const s = e.d - D; if (s <= 1e-6 || s >= l.d - 1e-6) return;
+      const t = sol[n] + l.agl; p.push({ d: e.d, h: l.dv > 0 && s < l.dv ? h0 + (t - h0) * s / l.dv : t });
+    });
+    else if (l.dv > 0 && l.dv < l.d) p.push({ d: D + l.dv, h: l.h });
+    D += l.d; p.push({ d: D, h: l.h });
+  });
   return p;
 }
 function majCoupe() {
   $('btn-coupe').hidden = pts.length < 2 || CP.ouvert;
-  if (!CP.ouvert || pts.length < 2) { $('coupe').hidden = true; return; }
+  if (!CP.ouvert || pts.length < 2) { $('coupe').hidden = true; curseur(null); if (surbCoupe) { surbCoupe = null; donner('surb', VIDEFC); } return; }
   $('coupe').hidden = false;
   clearTimeout(coupeT); coupeT = setTimeout(async () => {
     const ech = echantillons(), c = calcul();
     coupeDonnees = { ech, c, zones: zonesCoupe(ech), vol: profilVol(c), sol: null };
     dessinerCoupe();
     const ok = await relief(ech);
-    if (coupeDonnees && coupeDonnees.ech === ech) { coupeDonnees.sol = ok ? ech.map(e => TERR[cleT(e.p)] || 0) : false; dessinerCoupe(); }
+    if (coupeDonnees && coupeDonnees.ech === ech) { coupeDonnees.sol = ok ? ech.map(e => TERR[cleT(e.p)] || 0) : false; if (ok) coupeDonnees.vol = profilVol(c, ech, coupeDonnees.sol); dessinerCoupe(); }
   }, 120);
 }
 const PAD = { g: 46, d: 12, h: 18, b: 22 };
@@ -1269,9 +1280,31 @@ function lireCoupe(xc) {                                     // ce qu'il y a sou
   const x = pts.find((q, n) => { let D = 0; for (let m = 1; m <= n; m++) D += k.c.legs[m - 1].d; return Math.abs(D - d) < E.Dt / 60; });
   $('cp-info').textContent = `${d.toFixed(1).replace('.', ',')} NM · vol ${ft(hv)}${k.sol ? ' · sol ' + ft(k.sol[i]) : ''}${z.length ? ' · ' + z.join(' · ') : ''}${x && x.cons ? ' · ' + (x.label || x.nom) + ' : ' + x.cons : ''}`;
 }
-$('cp-c').addEventListener('pointermove', e => lireCoupe(e.offsetX));
-$('cp-c').addEventListener('pointerdown', e => lireCoupe(e.offsetX));
-$('cp-c').addEventListener('pointerleave', () => { if (coupeDonnees) $('cp-info').textContent = ''; });
+/* curseur sur la carte : la position qu'on survole sur la coupe */
+let curseurM = null, surbCoupe = null;
+function curseur(d) {
+  const k = coupeDonnees;
+  if (d == null || !k) { if (curseurM) curseurM.getElement().hidden = true; return; }
+  let n = 1; while (n < k.ech.length - 1 && k.ech[n].d < d) n++;
+  const a = k.ech[n - 1], b = k.ech[n] || a, f = b.d > a.d ? Math.max(0, Math.min(1, (d - a.d) / (b.d - a.d))) : 0;
+  const p = [a.p[1] + (b.p[1] - a.p[1]) * f, a.p[0] + (b.p[0] - a.p[0]) * f];
+  if (!curseurM) { const el = document.createElement('div'); el.className = 'curseur'; curseurM = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(p).addTo(map); }
+  curseurM.getElement().hidden = false; curseurM.setLngLat(p);
+}
+const distCoupe = xc => { const E = echelles(); return Math.max(0, Math.min(E.Dt, (xc - PAD.g) / (E.W - PAD.g - PAD.d) * E.Dt)); };
+/* toucher une zone de la coupe : elle s'allume sur la carte (toucher le vide l'éteint) */
+function zoneCoupe(xc, yc) {
+  const k = coupeDonnees; if (!k) return;
+  const E = echelles(), d = distCoupe(xc), h = (E.H - PAD.b - yc) / (E.H - PAD.h - PAD.b) * E.top;
+  const s = k.zones.filter(q => d >= q.d0 && d <= q.d1 && h >= q.bas && h <= Math.min(q.haut, E.top * 1.01))
+    .sort((a, b) => (Math.min(a.haut, E.top) - a.bas) - (Math.min(b.haut, E.top) - b.bas))[0];
+  surbCoupe = s ? s.z : null;
+  donner('surb', s ? { type: 'Feature', properties: { c: s.z.c }, geometry: multi(s.z.p) } : VIDEFC);
+  if (s) $('cp-info').textContent = `${nomCourt(s.z)} · ${resume(s.z)}`;
+}
+$('cp-c').addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) { lireCoupe(e.offsetX); curseur(distCoupe(e.offsetX)); } });
+$('cp-c').addEventListener('pointerdown', e => { lireCoupe(e.offsetX); curseur(distCoupe(e.offsetX)); zoneCoupe(e.offsetX, e.offsetY); });
+$('cp-c').addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; curseur(null); if (coupeDonnees && !surbCoupe) $('cp-info').textContent = ''; });
 $('btn-coupe').addEventListener('click', () => { CP.ouvert = true; ecrire('eb_nav_coupe', CP); majCoupe(); });
 $('cp-x').addEventListener('click', () => { CP.ouvert = false; ecrire('eb_nav_coupe', CP); majCoupe(); });
 $('cp-lat').value = CP.lat;
