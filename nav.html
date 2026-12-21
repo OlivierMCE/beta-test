@@ -118,6 +118,7 @@ input,textarea{font:16px -apple-system,sans-serif;color:var(--ink);background:va
 /* marqueurs */
 .wp{width:26px;height:26px;border-radius:50%;background:var(--mag);border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4);color:#fff;font:700 12px -apple-system,sans-serif;display:grid;place-items:center}
 .wp.sel{outline:3px solid var(--blue)}
+.mk.presse .wp{animation:presse .5s .15s linear both}@keyframes presse{from{transform:none;opacity:1}to{transform:scale(.6);opacity:.4}}
 .wp-lab{position:absolute;left:0;top:13px;font:700 12px -apple-system,sans-serif;color:#fff;background:var(--mag);border-radius:6px;padding:1px 6px;white-space:nowrap;transform:translate(16px,-50%);box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .mk.leg{width:0;height:0}
 /* « dog house » : cap, distance, temps, posé le long de la branche, pointe dans le sens du vol */
@@ -191,7 +192,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <div class="ft"><span class="wp" id="wp-n">1</span><h3 id="wp-titre">Point</h3><button type="button" class="pill" id="wp-ok">OK</button></div>
     <div class="fiche">
       <label class="c c2"><span>Nom</span><input id="wp-label" maxlength="24" placeholder="ex. Château d'eau"></label>
-      <div class="c c4"><span>Coordonnées GPS</span><b id="wp-gps" class="mono"></b><small id="wp-elev"></small></div>
+      <label class="c c4"><span>Coordonnées GPS</span><input id="wp-gps" class="mono" spellcheck="false" autocapitalize="characters" placeholder="N43° 48.991' E001° 44.340'"><small id="wp-elev"></small></label>
       <label class="c c2"><span>Vitesse à partir de ce point <small>kt</small></span><input id="wp-vit" type="number" inputmode="numeric" placeholder="avion"></label>
       <div class="c c4"><span id="wp-br-t">Branche suivante</span><b id="wp-br" class="mono"></b><small id="wp-br2"></small></div>
       <label class="c c2"><span>Altitude</span><input id="wp-alt" type="number" inputmode="numeric" step="100" placeholder="—"></label>
@@ -203,7 +204,6 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
       <label class="c c6 note"><span>Note</span><textarea id="wp-cons" rows="4" placeholder="ex. Contacter Bordeaux Info 120,1, verticale à 2 500 ft"></textarea></label>
     </div>
     <p class="exp" id="wp-exp"></p>
-    <button type="button" class="pill rouge" id="wp-sup">Retirer ce point</button>
   </form>
 </div>
 
@@ -762,7 +762,14 @@ function tracer() {
     el.innerHTML = `<div class="wp${i === ouvert ? ' sel' : ''}">${i + 1}</div>${x.label ? `<span class="wp-lab">${esc(x.label)}</span>` : ''}`;
     const m = new maplibregl.Marker({ element: el, draggable: true, anchor: 'center' }).setLngLat(ll(x.p)).addTo(map);
     el.addEventListener('click', e => { e.stopPropagation(); if (glisse || sansClic()) { glisse = false; return; } fermerInfo(); ouvrirWp(i); });
-    el.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); });
+    const retirer = () => { if (ouvert === i) { ouvert = null; $('wp').hidden = true; } else if (ouvert > i) ouvert--; pts.splice(i, 1); bloqueClic = Date.now() + 400; if (navigator.vibrate) navigator.vibrate(20); tracer(); };
+    el.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); if (Date.now() - dernierToucher > 1500) retirer(); });
+    { let t = null, x0 = 0, y0 = 0;                         // iPhone : appui long sur le point, sans le déplacer
+      const stop = () => { clearTimeout(t); t = null; el.classList.remove('presse'); };
+      el.addEventListener('touchstart', e => { dernierToucher = Date.now(); if (e.touches.length !== 1) return stop(); x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; el.classList.add('presse');
+        t = setTimeout(() => { t = null; if (!glisse) { glisse = true; retirer(); setTimeout(() => { glisse = false; }, 400); } }, 650); }, { passive: true });
+      el.addEventListener('touchmove', e => { if (t && Math.hypot(e.touches[0].clientX - x0, e.touches[0].clientY - y0) > 8) stop(); }, { passive: true });
+      el.addEventListener('touchend', () => { dernierToucher = Date.now(); stop(); }); el.addEventListener('touchcancel', stop); }
     m.on('dragstart', () => { glisse = true; });
     m.on('drag', () => { const l = m.getLngLat(); x.p = [l.lat, l.lng]; majLigne(); });
     m.on('dragend', () => { if (x.label === x.nom && /^LF[A-Z]{2}$/.test(x.nom)) x.label = ''; x.nom = 'WPT' + (i + 1); tracer(); setTimeout(() => { glisse = false; }, 60); });
@@ -805,7 +812,7 @@ function majSeg(x) {
 function fermerWp() { if (ouvert == null) return; ouvert = null; $('wp').hidden = true; tracer(); }
 function expliquer(c) {
   const i = ouvert, k = c.cumul[i], x = pts[i], l = c.legs[i], fd = fuelDep(), mini = +avion().fuelMini || 0;
-  $('wp-gps').textContent = gps(x.p);
+  if (document.activeElement !== $('wp-gps')) { $('wp-gps').value = gps(x.p); $('wp-gps').classList.remove('alerte'); }
   $('wp-elev').textContent = 'Altitude du point : ' + (x.elev != null && x.elevK === cleAlti(x.p) ? ft(x.elev) : '— (en ligne)');
   if (l) {
     $('wp-br-t').textContent = 'Branche vers ' + (l.b.label || l.b.nom);
@@ -820,11 +827,35 @@ function expliquer(c) {
     + (x.unite === 'AGL' && x.alt != null ? ` ${x.alt} ft AGL = ${ft(altFt(x))}.` : x.unite === 'FL' && x.alt != null ? ` FL${String(x.alt).padStart(3, '0')} ≈ ${ft(altFt(x))} (QNH 1013).` : '');
 }
 $('wp').addEventListener('input', e => {
+  if (e.target.id === 'wp-gps') return;
   const x = pts[ouvert], n = v => v === '' ? null : +v;
   x.label = $('wp-label').value; x.alt = n($('wp-alt').value); x.vit = n($('wp-vit').value); x.cons = $('wp-cons').value;
   if (e.target.id === 'wp-att') x.att = lireDuree($('wp-att').value);
   $('wp-titre').textContent = x.label || x.nom; tracer();
 });
+/* coordonnées tapées à la main : N43° 48.991' E001° 44.340', 43.8165 1.739, 43°48'59"N 1°44'20"E… le point s'y déplace */
+function lireCoord(t) {
+  const tok = String(t || '').toUpperCase().replace(/,/g, '.').match(/[NSEWO]|-?\d+(?:\.\d+)?/g) || [];
+  const grp = [], hem = [], avant = /[A-Z]/.test(tok[0] || ''); let cur = [];   // lettre avant (N43…) ou après (43…N) les nombres
+  for (const k of tok) {
+    if (/[NSEWO]/.test(k)) { if (cur.length) { grp.push(cur); cur = []; } hem[avant ? grp.length : grp.length - 1] = k; }
+    else cur.push(+k);
+  }
+  if (cur.length) grp.push(cur);
+  let g = grp;
+  if (g.length === 1) { const n = g[0]; if (n.length % 2) return null; g = [n.slice(0, n.length / 2), n.slice(n.length / 2)]; }   // sans lettres : 2, 4 ou 6 nombres
+  if (g.length !== 2) return null;
+  const val = (n, h, neg) => { if (!n.length || n.length > 3) return null; let v = Math.abs(n[0]) + (n[1] || 0) / 60 + (n[2] || 0) / 3600; if (n[0] < 0 || neg.includes(h)) v = -v; return v; };
+  const a = val(g[0], hem[0], 'S'), b = val(g[1], hem[1], 'WO');
+  return a != null && b != null && Math.abs(a) <= 90 && Math.abs(b) <= 180 ? [a, b] : null;
+}
+$('wp-gps').addEventListener('change', () => {
+  const x = pts[ouvert]; if (!x) return; const q = lireCoord($('wp-gps').value);
+  if (!q) { $('wp-gps').classList.add('alerte'); return; }
+  x.p = q; if (/^LF[A-Z]{2}$/.test(x.nom)) { if (x.label === x.nom) x.label = ''; x.nom = 'WPT' + (ouvert + 1); }
+  $('wp-gps').blur(); tracer(); map.easeTo({ center: ll(q) });
+});
+$('wp-gps').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('wp-gps').dispatchEvent(new Event('change')); } });
 $('wp-att').addEventListener('change', () => { const x = pts[ouvert]; if (x) $('wp-att').value = x.att ? hhmmss(x.att / 60) : ''; });
 $('wp').addEventListener('click', e => {
   const b = e.target.closest('.segv button'); if (!b || ouvert == null) return;
@@ -833,7 +864,6 @@ $('wp').addEventListener('click', e => {
 });
 $('wp').addEventListener('submit', e => { e.preventDefault(); fermerWp(); });
 $('wp-ok').addEventListener('click', fermerWp);
-$('wp-sup').addEventListener('click', () => { const i = ouvert; ouvert = null; pts.splice(i, 1); $('wp').hidden = true; tracer(); });
 $('wp-tout').addEventListener('click', () => { if ($('wp-tout').dataset.ok) { ouvert = null; pts.length = 0; $('wp').hidden = true; fermerRoute(); delete $('wp-tout').dataset.ok; $('wp-tout').textContent = 'Effacer la route'; tracer(); } else { $('wp-tout').dataset.ok = '1'; $('wp-tout').textContent = 'Confirmer : tout effacer'; } });
 /* ---------- Panneau Route ---------- */
 const AFF = [['cap', 'Track'], ['dist', 'Distance'], ['temps', 'Temps'], ['fuel', 'Fuel']];
