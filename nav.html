@@ -32,14 +32,53 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 #btn-couches svg{width:19px;height:19px}
 #btn-couches .fl{width:12px;height:12px;transition:transform .2s}
 #btn-couches[aria-expanded=true] .fl{transform:rotate(180deg)}
-#menu{top:52px;left:max(10px,env(safe-area-inset-left));width:172px;max-height:calc(100% - 70px);overflow:auto;padding:4px;display:none;border-radius:10px;background:rgba(28,28,30,.86);color:#fff}
+#outils{position:absolute;top:10px;left:calc(max(10px,env(safe-area-inset-left)) + 50px);display:flex;gap:6px;z-index:900}
+.outil{position:static;width:36px;height:36px;border:0;border-radius:10px;display:grid;place-items:center;color:var(--blue);padding:0}
+.outil svg{width:19px;height:19px}.outil[aria-expanded=true]{background:var(--blue);color:#fff}
+#menu{top:52px;left:max(10px,env(safe-area-inset-left));width:172px;max-height:calc(100% - 70px);overflow:auto;padding:4px;display:none;border-radius:10px}
 #menu.ouvert{display:block}
-#menu hr{border:0;border-top:.5px solid rgba(255,255,255,.18);margin:3px 4px}
-.ligne{display:flex;align-items:center;gap:8px;width:100%;min-height:30px;padding:4px 9px;border:0;border-radius:6px;background:transparent;text-align:left;color:rgba(255,255,255,.62);font:600 13px -apple-system,sans-serif;transition:background .12s,color .12s}
+#menu hr{border:0;border-top:.5px solid var(--sep);margin:3px 4px}
+.ligne{display:flex;align-items:center;gap:8px;width:100%;min-height:30px;padding:4px 9px;border:0;border-radius:6px;background:transparent;text-align:left;color:var(--sub);font:600 13px -apple-system,sans-serif;transition:background .12s,color .12s}
 .ligne i{width:8px;height:8px;border-radius:2px;flex:none;background:var(--c);opacity:.45}
-.ligne[aria-checked=true]{background:#2f7fd8;color:#fff}
+.ligne[aria-checked=true]{background:var(--blue);color:#fff}
 .ligne[aria-checked=true] i{opacity:1;box-shadow:0 0 0 1.5px #fff}
 .ligne span.t{flex:1}
+.pan{top:52px;left:calc(max(10px,env(safe-area-inset-left)) + 50px);width:min(300px,calc(100% - 70px));padding:10px 12px 12px;border-radius:12px;max-height:calc(100% - 70px);overflow:auto}
+.ph{font:600 12px -apple-system,sans-serif;color:var(--sub);margin:8px 0 5px}.ph:first-child{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips button{border:0;border-radius:7px;padding:5px 9px;background:var(--fill);color:var(--sub);font:600 12px -apple-system,sans-serif}
+.chips button[aria-pressed=true]{background:var(--blue);color:#fff}
+.couls{display:flex;gap:7px;flex-wrap:wrap}
+.couls button{width:26px;height:26px;border-radius:50%;border:2px solid var(--card);box-shadow:0 0 0 1px var(--sep);padding:0}
+.couls button[aria-pressed=true]{box-shadow:0 0 0 2.5px var(--blue)}
+.rg{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--sub);margin-top:8px}.rg input{flex:1;padding:0;background:none}.rg b{width:2.2em;text-align:right;color:var(--ink);font-size:13px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.g2 label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--sub);font-weight:500}.g2 input{padding:7px 8px;font-size:15px}
+
+/* fiche d'un point, sur le modèle du schéma d'Olivier */
+.fiche{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1.5px solid var(--sep);border-radius:12px;overflow:hidden}
+.fiche .c{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:6px 8px;border-right:1px solid var(--sep);border-bottom:1px solid var(--sep);font-size:12px;color:var(--sub);font-weight:500;min-height:54px}
+.fiche .c1{grid-column:span 1}.fiche .c2{grid-column:span 2}.fiche .c3{grid-column:span 3}.fiche .c4{grid-column:span 4}.fiche .c6{grid-column:1/-1;border-right:0;border-bottom:0}
+.fiche .c4,.fiche .c3,.fiche .fin{border-right:0}
+.fiche input,.fiche textarea{padding:5px 7px;font-size:15px;border-radius:7px}
+.fiche b{color:var(--ink);font-size:14px}.fiche b.gros{font-size:17px}.fiche small{font-size:12px}
+.mono{font-family:ui-monospace,Menlo,monospace}
+.segv{padding:4px!important;gap:3px!important}
+.segv button{flex:1;border:0;border-radius:7px;background:var(--fill);color:var(--sub);font:600 12px -apple-system,sans-serif;padding:3px 4px;line-height:1.15}
+.segv button[aria-pressed=true]{background:var(--blue);color:#fff}
+.fiche .note textarea{min-height:76px}
+.alerte{color:var(--red)!important}
+
+/* fuel log */
+.dlg.large{width:min(980px,100%)}
+.log-d{overflow:auto;border-radius:10px;border:1px solid var(--sep)}
+.log{border-collapse:collapse;width:100%;font-size:12.5px;white-space:nowrap}
+.log th{position:sticky;top:0;background:var(--fill);backdrop-filter:blur(8px);text-align:left;font-weight:600;color:var(--sub);padding:6px 8px;font-size:11.5px;line-height:1.2;white-space:normal;min-width:4.5em}
+.log td{padding:5px 8px;border-top:.5px solid var(--sep);font-variant-numeric:tabular-nums}
+.log tr:nth-child(even) td{background:color-mix(in srgb,var(--fill) 45%,transparent)}
+.log td.n{text-align:right;font-family:ui-monospace,Menlo,monospace}
+.log td.pt{font-weight:700;color:var(--blue)}.log td.inf{white-space:normal;min-width:10em;max-width:18em}
+.log tr.br td{color:var(--sub);font-size:11.5px;border-top:0;padding-top:0;background:transparent}
 
 /* fonds de carte, sur le côté droit */
 #fonds{top:10px;right:max(10px,env(safe-area-inset-right));display:flex;flex-direction:column;padding:3px;gap:2px;border-radius:10px}
@@ -64,8 +103,9 @@ input,textarea{font:16px -apple-system,sans-serif;color:var(--ink);background:va
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .exp{color:var(--sub);font-size:13px;margin:10px 0}
 .zc{animation:.28s ease-out both}.zc.monte{animation-name:zMonte}.zc.descend{animation-name:zDescend}
-@keyframes zMonte{from{opacity:0;transform:translateY(36px)}to{opacity:1;transform:none}}
-@keyframes zDescend{from{opacity:0;transform:translateY(-36px)}to{opacity:1;transform:none}}
+#info{touch-action:pan-y}
+@keyframes zMonte{from{opacity:0;transform:translateX(60px)}to{opacity:1;transform:none}}
+@keyframes zDescend{from{opacity:0;transform:translateX(-60px)}to{opacity:1;transform:none}}
 .zn{display:block;font-size:15px}.zr{display:block;color:var(--sub);font-size:13px;margin:2px 0 6px}
 .zc .tg{display:inline-block;font:700 11px -apple-system,sans-serif;color:#fff;border-radius:5px;padding:1px 6px;margin-right:6px;vertical-align:1px}
 #info-alt:empty{display:none}#info-alt{margin:-4px 0 6px}
@@ -115,30 +155,55 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 13 10 5 10-5"/><path d="m2 17.5 10 5 10-5" opacity=".5"/></svg>
     <svg class="fl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
   </button>
+  <div id="outils">
+    <button type="button" class="flot outil" id="btn-route" aria-expanded="false" aria-controls="pan-route" aria-label="Réglages de la route" title="Route">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="6" r="2.2"/><path d="M7 16.5 11 12l2 2 4.3-6.3"/></svg></button>
+    <button type="button" class="flot outil" id="btn-avion" aria-label="Avion et performances" title="Avion">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5c.9 0 1.5.8 1.5 2v5l7.5 4.2v2l-7.5-2.2v4.3l2.2 1.7V21L12 20l-3.7 1v-1.5l2.2-1.7v-4.3L3 15.7v-2l7.5-4.2v-5c0-1.2.6-2 1.5-2z"/></svg></button>
+    <button type="button" class="flot outil" id="btn-log" aria-label="Fuel log" title="Fuel log">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></button>
+  </div>
   <div class="flot" id="menu" role="menu" aria-label="Couches affichées"></div>
+  <div class="flot pan" id="pan-route" hidden>
+    <div class="ph">Sur les branches</div>
+    <div class="chips" id="rc-aff"></div>
+    <div class="ph">Tracé</div>
+    <div class="couls" id="rc-coul"></div>
+    <label class="rg"><span>Épaisseur</span><input type="range" id="rc-ep" min="2" max="9" step="0.5"><b id="rc-ep-v"></b></label>
+    <div class="ph">Vol</div>
+    <div class="g2">
+      <label><span>Carburant au départ <small>L</small></span><input id="rc-fuel" type="number" inputmode="decimal" min="0" placeholder="—"></label>
+      <label><span>Heure de départ</span><input id="rc-heure" type="time" step="60"></label>
+    </div>
+    <button type="button" class="pill rouge" id="wp-tout">Effacer la route</button>
+  </div>
   <div class="flot" id="fonds" role="group" aria-label="Fonds de carte"></div>
 
   <div class="flot feuille" id="info" hidden>
     <div class="ft"><h3 id="info-t">Infos</h3><button type="button" class="pill" id="info-x">Fermer</button></div>
     <p class="exp" id="info-alt"></p>
-    <div class="znav" id="info-nav" hidden><button type="button" class="pill" id="info-bas" aria-label="Zone du dessous">▼</button><span><b id="info-pos"></b><small id="info-aide"></small></span><button type="button" class="pill" id="info-haut" aria-label="Zone du dessus">▲</button></div>
+    <div class="znav" id="info-nav" hidden><button type="button" class="pill" id="info-bas" aria-label="Zone du dessous">‹</button><span><b id="info-pos"></b><small id="info-aide"></small></span><button type="button" class="pill" id="info-haut" aria-label="Zone du dessus">›</button></div>
     <div id="info-l"></div>
     <button type="button" class="pill" id="info-add">Poser un point ici</button>
   </div>
 
   <form class="flot feuille" id="wp" hidden autocomplete="off">
     <div class="ft"><span class="wp" id="wp-n">1</span><h3 id="wp-titre">Point</h3><button type="button" class="pill" id="wp-ok">OK</button></div>
-    <div class="grille">
-      <label class="pl"><span>Nom du point, affiché sur la carte</span><input id="wp-label" maxlength="24" placeholder="ex. Château d'eau"></label>
-      <label><span>Altitude <small>ft</small></span><input id="wp-alt" type="number" inputmode="numeric" step="100" placeholder="—"></label>
-      <div class="seg" role="group" aria-label="Altitude à tenir"><button type="button" data-m="arr" aria-pressed="true">à l'arrivée</button><button type="button" data-m="dep" aria-pressed="false">au départ</button></div>
-      <label><span>Vitesse à partir d'ici <small>kt</small></span><input id="wp-vit" type="number" inputmode="numeric" placeholder="avion"></label>
-      <label><span>Attente sur zone <small>min</small></span><input id="wp-att" type="number" inputmode="numeric" min="0" placeholder="0"></label>
-      <label class="pl"><span>Consignes</span><textarea id="wp-cons" rows="2" placeholder="ex. Contacter Bordeaux Info 120,1, verticale à 2 500 ft"></textarea></label>
+    <div class="fiche">
+      <label class="c c2"><span>Nom</span><input id="wp-label" maxlength="24" placeholder="ex. Château d'eau"></label>
+      <div class="c c4"><span>Coordonnées GPS</span><b id="wp-gps" class="mono"></b><small id="wp-elev"></small></div>
+      <label class="c c2"><span>Vitesse à partir de ce point <small>kt</small></span><input id="wp-vit" type="number" inputmode="numeric" placeholder="avion"></label>
+      <div class="c c4"><span id="wp-br-t">Branche suivante</span><b id="wp-br" class="mono"></b><small id="wp-br2"></small></div>
+      <label class="c c2"><span>Altitude</span><input id="wp-alt" type="number" inputmode="numeric" step="100" placeholder="—"></label>
+      <div class="c c1 segv" role="group" aria-label="Unité" id="wp-unite"><button type="button" data-u="AGL">AGL</button><button type="button" data-u="ft">Alt</button><button type="button" data-u="FL">FL</button></div>
+      <div class="c c3 segv" role="group" aria-label="Altitude à tenir" id="wp-mode"><button type="button" data-m="dep">au début de la branche</button><button type="button" data-m="arr">à la fin de la branche</button></div>
+      <label class="c c2"><span>Attente sur zone</span><input id="wp-att" inputmode="numeric" placeholder="00:00:00" maxlength="8" class="mono"></label>
+      <div class="c c2"><span>Fuel à ce point</span><b id="wp-fuel" class="gros"></b></div>
+      <div class="c c2 fin"><span>Fuel mini pour finir la nav</span><b id="wp-fmin" class="gros"></b></div>
+      <label class="c c6 note"><span>Note</span><textarea id="wp-cons" rows="4" placeholder="ex. Contacter Bordeaux Info 120,1, verticale à 2 500 ft"></textarea></label>
     </div>
     <p class="exp" id="wp-exp"></p>
     <button type="button" class="pill rouge" id="wp-sup">Retirer ce point</button>
-    <button type="button" class="pill rouge" id="wp-tout">Effacer la route</button>
   </form>
 </div>
 
@@ -148,11 +213,24 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
-    <h4 class="rt">Avions</h4>
+  </div>
+</div>
+
+<div class="voile" id="dlg-av" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="av-t">
+    <div class="ft"><h3 id="av-t">Avion</h3><button type="button" class="pill" id="av-ok">OK</button></div>
     <div id="avions"></div>
     <button type="button" class="pill" id="av-plus">Créer un avion</button>
     <form id="av-ed" class="av" autocomplete="off"></form>
     <p class="exp" id="av-sync"></p>
+  </div>
+</div>
+
+<div class="voile" id="dlg-log" hidden>
+  <div class="dlg large" role="dialog" aria-modal="true" aria-labelledby="log-t">
+    <div class="ft"><h3 id="log-t">Fuel log</h3><button type="button" class="pill" id="log-ok">OK</button></div>
+    <p class="exp" id="log-res"></p>
+    <div class="log-d"><table class="log" id="log"></table></div>
   </div>
 </div>
 
@@ -169,6 +247,10 @@ const vue = lire('eb_nav_vue2', null);
 const DPR = window.devicePixelRatio || 1;
 const WMTS = l => 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=' + l + '&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=';
 const VIDE = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='), c => c.charCodeAt(0)).buffer;
+
+/* réglages de la route : ce qu'affichent les branches, couleur et épaisseur du tracé, carburant et heure de départ */
+const RC = Object.assign({ aff: { cap: true, dist: true, temps: true, fuel: false }, couleur: '#d0109a', ep: 4, fuelDep: null, heure: '' }, lire('eb_nav_routecfg', {}));
+document.documentElement.style.setProperty('--mag', RC.couleur);
 
 /* Carte MapLibre (WebGL) : zoom continu et fluide, dessinée par la puce graphique */
 const map = new maplibregl.Map({
@@ -334,7 +416,10 @@ $('menu').addEventListener('click', e => {
   ecrire('eb_nav_couches', Object.fromEntries(COUCHES.map(k => [k.id, k.on]))); dessinerMenu();
 });
 const fermerMenu = () => { $('menu').classList.remove('ouvert'); $('btn-couches').setAttribute('aria-expanded', 'false'); };
-$('btn-couches').addEventListener('click', () => { const o = $('menu').classList.toggle('ouvert'); $('btn-couches').setAttribute('aria-expanded', String(o)); });
+const fermerRoute = () => { $('pan-route').hidden = true; $('btn-route').setAttribute('aria-expanded', 'false'); };
+const fermerPanneaux = () => { fermerMenu(); fermerRoute(); };
+const panneauOuvert = () => $('menu').classList.contains('ouvert') || !$('pan-route').hidden;
+$('btn-couches').addEventListener('click', () => { fermerRoute(); const o = $('menu').classList.toggle('ouvert'); $('btn-couches').setAttribute('aria-expanded', String(o)); });
 
 const charger = s => new Promise((ok, ko) => { const e = document.createElement('script'); e.src = s; e.onload = ok; e.onerror = ko; document.head.appendChild(e); });
 const ZD = [], ADS = []; let ZI = {};
@@ -351,7 +436,7 @@ pret.then(() => {
   map.addLayer({ id: 'fr-l', type: 'line', source: 'front', paint: { 'line-color': '#444', 'line-width': 1.4, 'line-opacity': .7 } });
   map.addLayer({ id: 'surb-f', type: 'fill', source: 'surb', paint: { 'fill-color': ['get', 'c'], 'fill-opacity': .22 } });
   map.addLayer({ id: 'surb-l', type: 'line', source: 'surb', paint: { 'line-color': ['get', 'c'], 'line-width': 3.5 } });
-  map.addLayer({ id: 'route-l', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#d0109a', 'line-width': 4 } });
+  map.addLayer({ id: 'route-l', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': RC.couleur, 'line-width': RC.ep } });
   map.addLayer({ id: 'ad-pt', type: 'circle', source: 'ads', paint: {
     'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 3.5, 8, 6], 'circle-color': '#fff', 'circle-stroke-color': '#1f5fbf', 'circle-stroke-width': 2.5 } });
   map.addLayer({ id: 'ad-nom', type: 'symbol', source: 'ads', minzoom: 7.5, layout: {
@@ -398,7 +483,7 @@ function plusProche(p, max = 22) {                 // un appui long près d'un a
   return best;
 }
 function poserIci(p) {
-  fermerInfo(); fermerMenu();
+  fermerInfo(); fermerPanneaux();
   const a = plusProche(p);
   ajouter(a ? a.p : p, a && a.id);
 }
@@ -424,7 +509,7 @@ map.on('contextmenu', e => { if (Date.now() - dernierToucher < 1500) return; pos
 }
 map.on('click', e => {
   if (sansClic() || (e.originalEvent && e.originalEvent.target.closest && e.originalEvent.target.closest('.mk'))) return;
-  if ($('menu').classList.contains('ouvert')) { fermerMenu(); return; }
+  if (panneauOuvert()) { fermerPanneaux(); return; }
   if (ouvert != null) { fermerWp(); return; }
   const p = [e.lngLat.lat, e.lngLat.lng], a = plusProche(p, 16);
   a ? montrerInfo(a.p, a) : montrerInfo(p);
@@ -469,24 +554,21 @@ function choisirZone(i, sens) {
     + l(d.ind ? 'Observations' : 'Organisme', esc((d.ind ? d.obs : d.org) || '')) + '</div>';
   $('info-pos').textContent = `Zone ${zoneI + 1} sur ${n}`;
   $('info-haut').disabled = zoneI === n - 1; $('info-bas').disabled = zoneI === 0;
-  $('info-aide').textContent = zoneI < n - 1 ? 'Glisse vers le haut : zone au-dessus' : 'Zone la plus haute';
+  $('info-aide').textContent = zoneI < n - 1 ? 'Glisse vers la gauche : zone au-dessus' : 'Zone la plus haute';
   $('info').scrollTop = 0;
 }
 const zoneSuivante = () => { if (zoneI < infoZ.length - 1) choisirZone(zoneI + 1, 'monte'); };
 const zonePrecedente = () => { if (zoneI > 0) choisirZone(zoneI - 1, 'descend'); };
 $('info-haut').addEventListener('click', zoneSuivante);
 $('info-bas').addEventListener('click', zonePrecedente);
-{ /* glissement vertical sur la fiche : vers le haut = zone du dessus, vers le bas = zone du dessous (sauf si la fiche défile) */
-  const el = $('info'); let y0 = null, x0 = 0, t0 = 0, top0 = 0;
-  el.addEventListener('touchstart', e => { if (e.touches.length !== 1) { y0 = null; return; } y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = Date.now(); top0 = el.scrollTop; }, { passive: true });
+{ /* glissement horizontal sur la fiche : vers la gauche = zone du dessus, vers la droite = zone du dessous ; le défilement vertical sert à lire */
+  const el = $('info'); let x0 = null, y0 = 0, t0 = 0;
+  el.addEventListener('touchstart', e => { if (e.touches.length !== 1) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); }, { passive: true });
   el.addEventListener('touchend', e => {
-    if (y0 == null || infoZ.length < 2) return;
-    const t = e.changedTouches[0], dy = t.clientY - y0, dx = t.clientX - x0; y0 = null;
-    if (Math.abs(dy) < 40 || Math.abs(dx) > Math.abs(dy) || Date.now() - t0 > 800) return;
-    /* dans le détail d'une fiche qui défile, le geste fait défiler ; ailleurs (titre, zone, flèches) il change de zone */
-    const max = el.scrollHeight - el.clientHeight, detail = max > 2 && e.target.closest && e.target.closest('.zl');
-    if (dy < 0 && (!detail || top0 >= max - 2)) zoneSuivante();
-    else if (dy > 0 && (!detail || top0 <= 2)) zonePrecedente();
+    if (x0 == null || infoZ.length < 2) return;
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (Math.abs(dx) < 45 || Math.abs(dy) > Math.abs(dx) * 0.7 || Date.now() - t0 > 800) return;
+    dx < 0 ? zoneSuivante() : zonePrecedente();
   }, { passive: true });
 }
 function fermerInfo() { $('info').hidden = true; donner('surb', VIDEFC); }
@@ -494,7 +576,7 @@ $('info-x').addEventListener('click', fermerInfo);
 $('info-add').addEventListener('click', () => { fermerInfo(); ajouter(infoP, infoAd && infoAd.id); });
 
 /* ---------- Avions (synchronisés avec le compte, document modeles/{uid}, champ « avions ») ---------- */
-const AV_DEF = [{ id: 'a1', nom: 'DR400-120', immat: 'F-GXXX', palier: 105,
+const AV_DEF = [{ id: 'a1', nom: 'DR400-120', immat: 'F-GXXX', palier: 105, reservoir: 110, fuelMini: 20,
   montee: { v: 75, vz: 600, conso: 30 }, descente: { v: 110, vz: 500, conso: 18 },
   paliers: [{ alt: 1000, conso: 25 }, { alt: 3000, conso: 24 }, { alt: 5000, conso: 23 }, { alt: 7000, conso: 22 }] }];
 let avions = lire('eb_avions', null), avActif = lire('eb_avion_actif', null), syncAv = 'local';
@@ -536,6 +618,7 @@ function dessinerAvions() {
   $('avions').innerHTML = avions.map(a => `<button type="button" class="av-l" data-a="${esc(a.id)}" aria-pressed="${a.id === avion().id}"><span><b class="av-n">${esc(a.nom)} ${esc(a.immat)}</b><small>${resumeAv(a)}</small></span>${a.id === avion().id ? '<b style="color:var(--blue)">Actif</b>' : ''}</button>`).join('');
   const a = avion(), n = (k, v, l, u) => `<label><span>${l} <small>${u}</small></span><input data-k="${k}" type="${u ? 'number' : 'text'}" inputmode="${u ? 'decimal' : 'text'}" value="${esc(v == null ? '' : v)}"></label>`;
   $('av-ed').innerHTML = `<h4>Avion</h4>${n('nom', a.nom, 'Type', '')}${n('immat', a.immat, 'Immatriculation', '')}${n('palier', a.palier, 'Vitesse palier', 'kt')}
+    <h4>Carburant</h4>${n('reservoir', a.reservoir, 'Capacité', 'L')}${n('fuelMini', a.fuelMini, "Fuel mini à l'arrivée", 'L')}
     <h4>Montée</h4>${n('montee.v', a.montee.v, 'Vitesse', 'kt')}${n('montee.vz', a.montee.vz, 'Vario', 'ft/min')}${n('montee.conso', a.montee.conso, 'Conso', 'L/h')}
     <h4>Descente</h4>${n('descente.v', a.descente.v, 'Vitesse', 'kt')}${n('descente.vz', a.descente.vz, 'Vario', 'ft/min')}${n('descente.conso', a.descente.conso, 'Conso', 'L/h')}
     <h4>Consommation en palier selon l'altitude</h4>
@@ -601,12 +684,12 @@ $('cartes').addEventListener('click', async e => {
   await oublier(k); delete mb[k]; delete infosCartes[k]; ecrire('eb_nav_cartes', infosCartes);
   majFonds(); dessinerCartes();
 });
-const ouvrirReg = () => { fermerMenu(); $('reg').hidden = false; dessinerCartes(); dessinerAvions(); majSync(); $('reg-ok').focus(); };
+const ouvrirReg = () => { fermerPanneaux(); $('reg').hidden = false; dessinerCartes(); $('reg-ok').focus(); };
 const fermerReg = () => { $('reg').hidden = true; };
 window.ouvrirReglagesNav = ouvrirReg;
 $('reg-ok').addEventListener('click', fermerReg);
 $('reg').addEventListener('click', e => { if (e.target.id === 'reg') fermerReg(); });
-addEventListener('keydown', e => { if (e.key === 'Escape') { fermerReg(); fermerWp(); fermerInfo(); fermerMenu(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape') { fermerReg(); $('dlg-av').hidden = true; $('dlg-log').hidden = true; fermerWp(); fermerInfo(); fermerPanneaux(); } });
 
 /* ---------- Route ---------- */
 const pts = [];
@@ -621,21 +704,43 @@ const trois = x => String(Math.round(((x % 360) + 360) % 360) || 360).padStart(3
 const court = h => { const s = Math.round(h * 3600), H = Math.floor(s / 3600), M = Math.floor(s % 3600 / 60), S = String(s % 60).padStart(2, '0'); return H ? `${H}h${String(M).padStart(2, '0')}'${S}"` : `${M}'${S}"`; };
 const hms = h => { const s = Math.round(h * 3600), H = Math.floor(s / 3600), M = Math.floor(s % 3600 / 60), S = s % 60; return (H ? H + ' h ' + String(M).padStart(2, '0') : M) + ' min ' + String(S).padStart(2, '0') + ' s'; };
 const ft = h => Math.round(h).toLocaleString('fr-FR') + ' ft';
-const nouveau = (p, nom) => ({ p, nom, label: nom || '', alt: null, mode: 'arr', vit: null, att: null, cons: '' });
+const nouveau = (p, nom) => ({ p, nom, label: nom || '', alt: null, unite: 'ft', mode: 'arr', vit: null, att: null, cons: '' });
+/* altitude à tenir en ft : FL × 100 (sans correction de QNH), AGL + altitude du sol au point */
+const altFt = x => x.alt == null ? null : x.unite === 'FL' ? x.alt * 100 : x.unite === 'AGL' ? x.alt + (x.elev || 0) : +x.alt;
+const L1 = v => v == null || isNaN(v) ? '—' : v.toFixed(1).replace('.', ',') + ' L';
+const dm = (v, P, N, w) => { const a = Math.abs(v), d = Math.floor(a), m = (a - d) * 60; return (v >= 0 ? P : N) + String(d).padStart(w, '0') + '° ' + m.toFixed(3).padStart(6, '0') + "'"; };
+const gps = p => dm(p[0], 'N', 'S', 2) + ' ' + dm(p[1], 'E', 'W', 3);
+const hhmmss = h => { const s = Math.round(h * 3600); return [s / 3600 | 0, s % 3600 / 60 | 0, s % 60].map(v => String(v).padStart(2, '0')).join(':'); };
+const lireDuree = t => { const q = String(t || '').trim().split(/[:h'm\s]+/).filter(Boolean).map(Number); if (!q.length || q.some(isNaN)) return null; const [s = 0, m = 0, h = 0] = q.reverse(); return h * 60 + m + s / 60; };   // → minutes
+const fuelDep = () => RC.fuelDep != null ? +RC.fuelDep : avion().reservoir != null ? +avion().reservoir : null;
+/* altitude du sol : celle du terrain pour un aérodrome, sinon l'altimétrie IGN (en ligne), gardée en mémoire */
+const ALTI = lire('eb_nav_alti', {}), altiEnCours = new Set();
+const cleAlti = p => p[0].toFixed(4) + ',' + p[1].toFixed(4);
+async function majAlti(x) {
+  const k = cleAlti(x.p), ad = ADS.find(a => a.id === x.nom);
+  if (ad && ad.alt != null && dist(ad.p, x.p) < 1) { x.elev = +ad.alt; x.elevK = k; return true; }
+  if (ALTI[k] != null) { x.elev = ALTI[k]; x.elevK = k; return true; }
+  try {
+    const r = await fetch(`https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json?lon=${x.p[1].toFixed(5)}&lat=${x.p[0].toFixed(5)}&resource=ign_rge_alti_wld&zonly=true`);
+    const j = await r.json(), z = j && j.elevations && j.elevations[0], m = z != null && typeof z === 'object' ? z.z : z;
+    if (m != null && m > -1000) { x.elev = Math.round(m * 3.28084); x.elevK = k; ALTI[k] = x.elev; ecrire('eb_nav_alti', ALTI); return true; }
+  } catch (e) {}
+  return false;
+}
 
 let ouvert = null, glisse = false;
 function ajouter(p, nom) { if (ouvert != null) fermerWp(); pts.push(nouveau(p, nom || 'WPT' + (pts.length + 1))); tracer(); }
 
 /* profil : altitude à tenir, vitesse en cours, attente, carburant */
 function calcul() {
-  const a = avion(), legs = [], h0 = pts[0] && pts[0].mode === 'arr' && pts[0].alt != null ? +pts[0].alt : 0, cumul = [{ t: 0, f: 0, h: h0 }];
+  const a = avion(), legs = [], h0 = !pts[0] ? 0 : pts[0].mode === 'arr' && pts[0].alt != null ? altFt(pts[0]) : pts[0].elev || 0, cumul = [{ t: 0, f: 0, h: h0 }];
   let h = h0, v = +a.palier || 100, T = 0, F = 0, D = 0;
   for (let i = 1; i < pts.length; i++) {
     const A = pts[i - 1], B = pts[i], d = dist(A.p, B.p), rv = route(A.p, B.p), rm = rv - declinaison(A.p);
     if (A.vit) v = +A.vit;
     let cible = h;
-    if (A.alt != null && A.mode === 'dep') cible = +A.alt;
-    if (B.alt != null && B.mode === 'arr') cible = +B.alt;
+    if (A.alt != null && A.mode === 'dep') cible = altFt(A);
+    if (B.alt != null && B.mode === 'arr') cible = altFt(B);
     const monte = cible > h, p = monte ? a.montee : a.descente, dh = Math.abs(cible - h), vv = +p.v || v;
     let tv = p.vz ? dh / p.vz / 60 : 0, dv = tv * vv, atteint = true;
     if (dv > d) { atteint = false; tv = d / vv; dv = d; }
@@ -669,39 +774,126 @@ function tracer() {
     let ang = Math.atan2(B.y - A.y, B.x - A.x) * 180 / Math.PI; const inv = Math.abs(ang) > 90;
     if (inv) ang += ang > 0 ? -180 : 180;                    // texte toujours lisible, la pointe montre le sens
     const el = document.createElement('div'); el.className = 'mk leg';
-    el.innerHTML = `<div class="dh${inv ? ' inv' : ''}" style="transform:rotate(${ang.toFixed(1)}deg)"><span><b>${trois(l.rm)}°</b> ${l.d.toFixed(1).replace('.', ',')} NM ${court(l.tvol)}</span></div>`;
+    const t = [RC.aff.cap && `<b>${trois(l.rm)}°</b>`, RC.aff.dist && l.d.toFixed(1).replace('.', ',') + ' NM', RC.aff.temps && court(l.tvol), RC.aff.fuel && L1(l.f)].filter(Boolean).join(' ');
+    if (!t) return;
+    el.innerHTML = `<div class="dh${inv ? ' inv' : ''}" style="transform:rotate(${ang.toFixed(1)}deg)"><span>${t}</span></div>`;
     marqueurs.push(new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([(l.a.p[1] + l.b.p[1]) / 2, (l.a.p[0] + l.b.p[0]) / 2]).addTo(map));
   });
   if (ouvert != null) expliquer(c);
+  if (!$('dlg-log').hidden) dessinerLog(c);
   ecrire('eb_nav_route', pts);
+  pts.forEach(x => {                                         // altitude du sol des nouveaux points
+    if (x.elevK === cleAlti(x.p) || altiEnCours.has(x)) return;
+    altiEnCours.add(x); majAlti(x).then(ok => { altiEnCours.delete(x); if (ok) tracer(); });
+  });
 }
 
 /* ---------- Fiche d'un point ---------- */
 function ouvrirWp(i) {
-  ouvert = i; const x = pts[i];
+  fermerPanneaux(); ouvert = i; const x = pts[i];
   $('wp-n').textContent = i + 1; $('wp-titre').textContent = x.label || x.nom;
-  $('wp-label').value = x.label || ''; $('wp-alt').value = x.alt == null ? '' : x.alt; $('wp-vit').value = x.vit == null ? '' : x.vit; $('wp-att').value = x.att == null ? '' : x.att; $('wp-cons').value = x.cons || '';
+  $('wp-label').value = x.label || ''; $('wp-alt').value = x.alt == null ? '' : x.alt; $('wp-vit').value = x.vit == null ? '' : x.vit;
+  $('wp-att').value = x.att ? hhmmss(x.att / 60) : ''; $('wp-cons').value = x.cons || '';
   $('wp-vit').placeholder = (avion().palier || '') + ' kt';
-  $('wp').querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === x.mode)));
-  $('wp').hidden = false; tracer();
+  majSeg(x); $('wp').hidden = false; tracer();
+}
+function majSeg(x) {
+  $('wp-unite').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.u === (x.unite || 'ft'))));
+  $('wp-mode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === x.mode)));
+  $('wp-alt').step = x.unite === 'FL' ? 5 : 100; $('wp-alt').placeholder = x.unite === 'FL' ? 'ex. 65' : '—';
 }
 function fermerWp() { if (ouvert == null) return; ouvert = null; $('wp').hidden = true; tracer(); }
 function expliquer(c) {
-  const i = ouvert, k = c.cumul[i], x = pts[i];
-  $('wp-exp').textContent = i === 0
-    ? (x.alt != null && x.mode === 'dep' ? `Montée vers ${ft(x.alt)} dès le départ.` : x.alt != null ? `Altitude du terrain : ${ft(x.alt)}.` : 'Point de départ.')
-    : `Arrivée au point : ${ft(k.h)}, ${hms(k.t)} après le départ, ${k.f.toFixed(1).replace('.', ',')} L consommés${x.att ? ', attente comprise' : ''}. Total de la route : ${hms(c.T)}, ${c.F.toFixed(1).replace('.', ',')} L.`;
+  const i = ouvert, k = c.cumul[i], x = pts[i], l = c.legs[i], fd = fuelDep(), mini = +avion().fuelMini || 0;
+  $('wp-gps').textContent = gps(x.p);
+  $('wp-elev').textContent = 'Altitude du point : ' + (x.elev != null && x.elevK === cleAlti(x.p) ? ft(x.elev) : '— (en ligne)');
+  if (l) {
+    $('wp-br-t').textContent = 'Branche vers ' + (l.b.label || l.b.nom);
+    $('wp-br').textContent = `${trois(l.rm)}° · ${l.d.toFixed(1).replace('.', ',')} NM`;
+    $('wp-br2').textContent = 'Temps ' + hhmmss(l.tvol) + ' · ' + L1(l.f);
+  } else { $('wp-br-t').textContent = 'Branche suivante'; $('wp-br').textContent = '—'; $('wp-br2').textContent = 'Dernier point de la route'; }
+  const reste = fd == null ? null : fd - k.f, besoin = c.F - k.f + mini;
+  $('wp-fuel').textContent = reste == null ? '—' : L1(reste); $('wp-fuel').classList.toggle('alerte', reste != null && reste < besoin);
+  $('wp-fmin').textContent = L1(besoin);
+  $('wp-exp').textContent = (i === 0 ? 'Point de départ.' : `Arrivée au point : ${ft(k.h)}, ${hhmmss(k.t)} après le départ.`)
+    + ` Route : ${c.D.toFixed(1).replace('.', ',')} NM, ${hhmmss(c.T)}, ${L1(c.F)}.` + (fd == null ? ' Carburant au départ à saisir dans Route.' : '')
+    + (x.unite === 'AGL' && x.alt != null ? ` ${x.alt} ft AGL = ${ft(altFt(x))}.` : x.unite === 'FL' && x.alt != null ? ` FL${String(x.alt).padStart(3, '0')} ≈ ${ft(altFt(x))} (QNH 1013).` : '');
 }
-$('wp').addEventListener('input', () => {
+$('wp').addEventListener('input', e => {
   const x = pts[ouvert], n = v => v === '' ? null : +v;
-  x.label = $('wp-label').value; x.alt = n($('wp-alt').value); x.vit = n($('wp-vit').value); x.att = n($('wp-att').value); x.cons = $('wp-cons').value;
+  x.label = $('wp-label').value; x.alt = n($('wp-alt').value); x.vit = n($('wp-vit').value); x.cons = $('wp-cons').value;
+  if (e.target.id === 'wp-att') x.att = lireDuree($('wp-att').value);
   $('wp-titre').textContent = x.label || x.nom; tracer();
 });
-$('wp').addEventListener('click', e => { const b = e.target.closest('.seg button'); if (!b) return; pts[ouvert].mode = b.dataset.m; ouvrirWp(ouvert); });
+$('wp-att').addEventListener('change', () => { const x = pts[ouvert]; if (x) $('wp-att').value = x.att ? hhmmss(x.att / 60) : ''; });
+$('wp').addEventListener('click', e => {
+  const b = e.target.closest('.segv button'); if (!b || ouvert == null) return;
+  const x = pts[ouvert]; if (b.dataset.u) x.unite = b.dataset.u; if (b.dataset.m) x.mode = b.dataset.m;
+  majSeg(x); tracer();
+});
 $('wp').addEventListener('submit', e => { e.preventDefault(); fermerWp(); });
 $('wp-ok').addEventListener('click', fermerWp);
 $('wp-sup').addEventListener('click', () => { const i = ouvert; ouvert = null; pts.splice(i, 1); $('wp').hidden = true; tracer(); });
-$('wp-tout').addEventListener('click', () => { if ($('wp-tout').dataset.ok) { ouvert = null; pts.length = 0; $('wp').hidden = true; delete $('wp-tout').dataset.ok; $('wp-tout').textContent = 'Effacer la route'; tracer(); } else { $('wp-tout').dataset.ok = '1'; $('wp-tout').textContent = 'Confirmer : tout effacer'; } });
+$('wp-tout').addEventListener('click', () => { if ($('wp-tout').dataset.ok) { ouvert = null; pts.length = 0; $('wp').hidden = true; fermerRoute(); delete $('wp-tout').dataset.ok; $('wp-tout').textContent = 'Effacer la route'; tracer(); } else { $('wp-tout').dataset.ok = '1'; $('wp-tout').textContent = 'Confirmer : tout effacer'; } });
+/* ---------- Panneau Route ---------- */
+const AFF = [['cap', 'Track'], ['dist', 'Distance'], ['temps', 'Temps'], ['fuel', 'Fuel']];
+const COULEURS = ['#d0109a', '#e8590c', '#f2c200', '#2f9e44', '#1971c2', '#7048e8', '#111111'];
+function dessinerRoute() {
+  const tout = AFF.every(([k]) => RC.aff[k]);
+  $('rc-aff').innerHTML = AFF.map(([k, n]) => `<button type="button" data-a="${k}" aria-pressed="${!!RC.aff[k]}">${n}</button>`).join('') + `<button type="button" data-a="*" aria-pressed="${tout}">Tout</button>`;
+  $('rc-coul').innerHTML = COULEURS.map(c => `<button type="button" data-c="${c}" aria-pressed="${c === RC.couleur}" style="background:${c}" aria-label="Couleur ${c}"></button>`).join('');
+  $('rc-ep').value = RC.ep; $('rc-ep-v').textContent = RC.ep + ' px';
+  $('rc-fuel').value = RC.fuelDep == null ? '' : RC.fuelDep; $('rc-fuel').placeholder = avion().reservoir != null ? avion().reservoir + ' (plein)' : '—';
+  $('rc-heure').value = RC.heure || '';
+}
+function sauverRC() {
+  ecrire('eb_nav_routecfg', RC); document.documentElement.style.setProperty('--mag', RC.couleur);
+  if (map.getLayer('route-l')) { map.setPaintProperty('route-l', 'line-color', RC.couleur); map.setPaintProperty('route-l', 'line-width', +RC.ep); }
+  tracer();
+}
+$('btn-route').addEventListener('click', () => { fermerMenu(); const o = $('pan-route').hidden; $('pan-route').hidden = !o; $('btn-route').setAttribute('aria-expanded', String(o)); if (o) dessinerRoute(); });
+$('pan-route').addEventListener('click', e => {
+  const a = e.target.closest('[data-a]'), c = e.target.closest('[data-c]');
+  if (a) { if (a.dataset.a === '*') { const v = !AFF.every(([k]) => RC.aff[k]); AFF.forEach(([k]) => { RC.aff[k] = v; }); } else RC.aff[a.dataset.a] = !RC.aff[a.dataset.a]; }
+  else if (c) RC.couleur = c.dataset.c; else return;
+  dessinerRoute(); sauverRC();
+});
+$('pan-route').addEventListener('input', e => {
+  if (e.target.id === 'rc-ep') { RC.ep = +e.target.value; $('rc-ep-v').textContent = RC.ep + ' px'; }
+  if (e.target.id === 'rc-fuel') RC.fuelDep = e.target.value === '' ? null : +e.target.value;
+  if (e.target.id === 'rc-heure') RC.heure = e.target.value;
+  sauverRC();
+});
+
+/* ---------- Panneau Avion ---------- */
+$('btn-avion').addEventListener('click', () => { fermerPanneaux(); $('dlg-av').hidden = false; dessinerAvions(); majSync(); $('av-ok').focus(); });
+$('av-ok').addEventListener('click', () => { $('dlg-av').hidden = true; });
+$('dlg-av').addEventListener('click', e => { if (e.target.id === 'dlg-av') $('dlg-av').hidden = true; });
+
+/* ---------- Fuel log ---------- */
+const heureDe = h => { if (!RC.heure) return '—'; const [H, M] = RC.heure.split(':').map(Number), s = Math.round((H * 60 + M) * 60 + h * 3600) % 86400; return hhmmss(s / 3600); };
+function dessinerLog(c) {
+  c = c || calcul();
+  const fd = fuelDep(), mini = +avion().fuelMini || 0, a = avion();
+  if (!pts.length) { $('log').innerHTML = ''; $('log-res').textContent = 'Pose des points sur la carte (appui long ou clic droit) pour construire le log.'; return; }
+  const head = `<thead><tr><th>Point</th><th>Infos</th><th>Fuel restant à l'arrivée</th><th>Fuel nécessaire jusqu'à la fin</th><th>Heure</th><th>Cumul</th><th>Track</th><th>Dist.</th><th>Temps branche</th><th>Fuel branche</th><th>Altitude</th><th>Coordonnées</th><th>Alt. terrain</th></tr></thead>`;
+  const rows = pts.map((x, i) => {
+    const k = c.cumul[i], l = c.legs[i - 1], reste = fd == null ? null : fd - k.f, besoin = c.F - k.f + mini;
+    return `<tr><td class="pt">${esc(x.label || x.nom)}</td><td class="inf">${esc(x.cons || '')}${x.att ? (x.cons ? '<br>' : '') + 'Attente ' + hhmmss(x.att / 60) : ''}</td>
+      <td class="n${reste != null && reste < besoin ? ' alerte' : ''}">${i ? L1(reste) : fd == null ? '—' : L1(fd)}</td><td class="n">${L1(besoin)}</td>
+      <td class="n">${heureDe(k.t)}</td><td class="n">${hhmmss(k.t)}</td>
+      <td class="n">${l ? trois(l.rm) + '°' : ''}</td><td class="n">${l ? l.d.toFixed(1).replace('.', ',') : ''}</td><td class="n">${l ? hhmmss(l.tvol) : ''}</td><td class="n">${l ? L1(l.f) : ''}</td>
+      <td class="n">${i || x.alt != null ? ft(k.h) : ''}</td><td class="n">${gps(x.p)}</td><td class="n">${x.elev != null ? ft(x.elev) : '—'}</td></tr>`;
+  }).join('');
+  $('log').innerHTML = head + '<tbody>' + rows + '</tbody>';
+  const fin = fd == null ? null : fd - c.F;
+  $('log-res').innerHTML = `${esc(a.nom)} ${esc(a.immat)} · ${c.D.toFixed(1).replace('.', ',')} NM · ${hhmmss(c.T)} · ${L1(c.F)} consommés`
+    + (fin == null ? ' · carburant au départ à saisir dans Route' : ` · <b class="${fin < mini ? 'alerte' : ''}">${L1(fin)} à l'arrivée</b> (mini ${L1(mini)})`);
+}
+$('btn-log').addEventListener('click', () => { fermerPanneaux(); $('dlg-log').hidden = false; dessinerLog(); $('log-ok').focus(); });
+$('log-ok').addEventListener('click', () => { $('dlg-log').hidden = true; });
+$('dlg-log').addEventListener('click', e => { if (e.target.id === 'dlg-log') $('dlg-log').hidden = true; });
+
 /* ---------- Démarrage ---------- */
 (lire('eb_nav_route', []) || []).forEach(x => x && x.p && pts.push(Object.assign(nouveau(x.p, x.nom), x)));
 dessinerMenu(); boutonsFonds(); tracer();
