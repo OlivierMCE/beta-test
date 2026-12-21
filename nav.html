@@ -366,7 +366,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
     <label class="rg"><span>Opacité des cartes</span><input type="range" id="reg-op" min="20" max="100" step="5"><b id="reg-op-v" style="width:3.4em;white-space:nowrap"></b></label>
-    <p class="exp" id="version" style="float:right;margin:0">Version 161</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 162</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -1416,9 +1416,14 @@ function etatBrief() {
   $('rc-brief-t').textContent = on ? 'Route du briefing' : 'Utiliser pour le briefing';
   $('rc-brief-s').textContent = on ? 'Météo et NOTAM suivent cette route · toucher pour retirer' : pts.length < 2 ? 'Pose au moins deux points' : 'Météo et NOTAM de cette route';
 }
-let briefT = null;
-const suivreBrief = () => { if (!RC.brief) return; clearTimeout(briefT); briefT = setTimeout(() => { if (pts.length < 2) retirerBrief(); else envoyerBrief(true); }, 1200); };
-$('rc-L').addEventListener('change', e => { const v = Math.round(+e.target.value); if (v >= 1 && v <= 100) { RC.briefL = v; ecrire('eb_nav_routecfg', RC); if (RC.brief) envoyerBrief(true); } else e.target.value = briefL(); });
+// Pendant l'édition, rien n'est envoyé : la route du briefing est mise à jour quand on quitte l'onglet Navigation
+// (index.html appelle publierBrief) ou quand la page passe en arrière-plan.
+let briefSale = false;
+const suivreBrief = () => { if (RC.brief) briefSale = true; };
+window.publierBrief = () => { if (!briefSale || !RC.brief) return; briefSale = false; if (pts.length < 2) retirerBrief(); else envoyerBrief(true); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) window.publierBrief(); });
+addEventListener('pagehide', () => window.publierBrief());
+$('rc-L').addEventListener('change', e => { const v = Math.round(+e.target.value); if (v >= 1 && v <= 100) { RC.briefL = v; ecrire('eb_nav_routecfg', RC); suivreBrief(); } else e.target.value = briefL(); });
 $('rc-brief').addEventListener('click', () => { if (RC.brief) retirerBrief(); else { envoyerBrief(); avis('Route envoyée : la Météo et les NOTAM la suivent.'); } });
 
 /* ---------- Data card : log de nav et terrains de déroutement le long de la route (format A5, à imprimer ou en PDF) ---------- */
