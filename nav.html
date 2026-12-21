@@ -243,7 +243,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <div class="ft"><h3 id="reg-t">Réglages de la carte</h3><button type="button" class="pill" id="reg-ok">OK</button></div>
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
-    <p class="exp" id="version" style="float:right;margin:0">Version 142</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 143</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -664,7 +664,7 @@ $('info-x').addEventListener('click', fermerInfo);
 $('info-add').addEventListener('click', () => { fermerInfo(); ajouter(infoP, infoAd && infoAd.id); });
 
 /* ---------- Avions ----------
-   Profils de base (non modifiables, sauf immatriculation et fuel mini) et avions créés par l'utilisateur,
+   Profils de base (performances non modifiables ; immatriculation, plein, roulage et fuel mini réglables) et avions créés par l'utilisateur,
    synchronisés avec le compte (document modeles/{uid} : avions, avionsBase, avionActif).
    Croisière : table altitude / vitesse vraie / débit ; entre deux lignes, interpolation linéaire en vitesse puis en altitude. */
 const T = (alt, l) => l.map(([v, ff]) => ({ alt, v, ff }));
@@ -761,9 +761,11 @@ function dessinerAvions() {
   const mt = a.montee.table ? a.montee.table.filter(r => r.alt).map(r => `${(r.alt / 1000)}k ft : ${r.nm} NM, ${r.min}', ${fq(r.f, a)}`).join(' · ') : `${a.montee.v || '—'} kt, ${a.montee.vz || '—'} ft/min, ${fq(+a.montee.ff, a)}/h`;
   $('av-ed').innerHTML = `<div class="adb"><h5>Réglages</h5>
       <div class="g2"><label><span>Immatriculation</span><input data-r="immat" value="${esc(a.immat || '')}" placeholder="F-…" autocapitalize="characters"></label>
+      <label><span>Plein <small>${u}</small></span><input data-r="reservoir" type="number" inputmode="decimal" value="${esc(a.reservoir ?? '')}"></label>
+      <label><span>Mise en route et roulage <small>${u}</small></span><input data-r="roulage" type="number" inputmode="decimal" value="${esc(a.roulage ?? '')}"></label>
       <label><span>Fuel mini à l'arrivée <small>${u}</small></span><input data-r="fuelMini" type="number" inputmode="decimal" value="${esc(a.fuelMini ?? '')}"></label></div></div>
     <div class="adb wrap"><h5>Croisière (vitesse vraie, débit)</h5>${crois}</div>
-    <div class="adb wrap"><h5>Montée et descente</h5>${ligne('Montée', mt)}${ligne('Descente', `${a.descente.v || '—'} kt, ${a.descente.vz || '—'} ft/min, ${fq(+a.descente.ff, a)}/h`)}${ligne('Mise en route et roulage', fq(+a.roulage || 0, a))}${ligne('Capacité', a.reservoir != null ? fq(+a.reservoir, a) : '—')}</div>
+    <div class="adb wrap"><h5>Montée et descente</h5>${ligne('Montée', mt)}${ligne('Descente', `${a.descente.v || '—'} kt, ${a.descente.vz || '—'} ft/min, ${fq(+a.descente.ff, a)}/h`)}</div>
     ${a.src ? `<p class="exp">${esc(a.src)}</p>` : ''}
     <div class="adq">${a.base ? '' : '<button type="button" id="av-mod">Modifier</button>'}<button type="button" id="av-dup">Dupliquer</button>${a.base ? '' : '<button type="button" id="av-sup" class="rouge">Supprimer</button>'}</div>`;
 }
