@@ -1,4 +1,4 @@
-const CACHE = 'tri-notam-v166';
+const CACHE = 'tri-notam-v167';
 const FILES = ['./', './index.html', './notam.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './reglages.js', './couches.js', './auth.js', './auth-config.js', './diag.js', './notam-core.js', './lib/pdf.min.mjs', './lib/pdf.worker.min.mjs', './nav.html', './lib/maplibre/maplibre-gl.js', './lib/maplibre/maplibre-gl.css', './lib/fonts/Open%20Sans%20Bold/0-255.pbf', './lib/mbtiles.js', './adinfo.json', './lib/jspdf/jspdf.umd.min.js', './lib/jspdf/jspdf.plugin.autotable.min.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });   // copies fraîches, pas celles du cache HTTP
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
