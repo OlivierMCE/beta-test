@@ -340,7 +340,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
     <label class="rg"><span>Opacité des cartes</span><input type="range" id="reg-op" min="20" max="100" step="5"><b id="reg-op-v" style="width:3.4em;white-space:nowrap"></b></label>
-    <p class="exp" id="version" style="float:right;margin:0">Version 152</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 153</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -816,20 +816,16 @@ const BASE = [
     table: [...T(500, [[150, 380], [200, 470], [300, 770], [320, 890]]), ...T(5000, [[160, 350], [200, 410], [300, 680], [335, 840]]),
             ...T(15000, [[185, 310], [230, 370], [310, 550], [330, 630]]), ...T(25000, [[220, 290], [255, 320], [300, 400], [325, 490]])],
     montee: { table: [{ alt: 0, nm: 0, min: 0, f: 0 }, { alt: 5000, nm: 5, min: 2, f: 20 }, { alt: 15000, nm: 14, min: 4, f: 60 }, { alt: 25000, nm: 32, min: 10, f: 100 }] },
-    descente: { v: 250, vz: 3000, ff: 300 },
-    src: "Fiche Fuel economy PC-21 (MTOW, ISA, MAJ 23/11/2023). Capacité 1 200 lb, roulage 50 lb. Descente estimée : 3 000 ft/min à 250 kt." },
+    descente: { v: 250, vz: 3000, ff: 300 } },
   { id: 'dr400-120', base: true, nom: 'DR400-120', immat: '', unite: 'L', reservoir: 110, fuelMini: 20, roulage: 2, croisiere: 105,
     table: [...T(1000, [[85, 18], [98, 21], [108, 25]]), ...T(4000, [[88, 18], [101, 21], [112, 25]]), ...T(8000, [[92, 18], [105, 21], [116, 25]])],
-    montee: { v: 70, vz: 590, ff: 27 }, descente: { v: 100, vz: 500, ff: 15 },
-    src: 'Robin : 116 kt à 75 % et 8 000 ft, 25 L/h, montée 590 ft/min, 110 L. Puissances réduites et autres altitudes estimées.' },
+    montee: { v: 70, vz: 590, ff: 27 }, descente: { v: 100, vz: 500, ff: 15 } },
   { id: 'dr400-160', base: true, nom: 'DR400-160', immat: '', unite: 'L', reservoir: 190, fuelMini: 25, roulage: 3, croisiere: 120,
     table: [...T(1000, [[100, 24], [112, 28], [122, 33]]), ...T(4000, [[103, 24], [116, 28], [126, 33]]), ...T(8000, [[107, 24], [120, 28], [130, 33]])],
-    montee: { v: 75, vz: 830, ff: 38 }, descente: { v: 115, vz: 500, ff: 18 },
-    src: 'Robin : 127 à 132 kt à 75 % et 8 000 ft, 33 L/h, montée 836 ft/min, 190 L. Puissances réduites et autres altitudes estimées.' },
+    montee: { v: 75, vz: 830, ff: 38 }, descente: { v: 115, vz: 500, ff: 18 } },
   { id: 'dr400-180', base: true, nom: 'DR400-180', immat: '', unite: 'L', reservoir: 190, fuelMini: 30, roulage: 3, croisiere: 125,
     table: [...T(1000, [[105, 28], [118, 33], [128, 38]]), ...T(4000, [[108, 28], [122, 33], [133, 38]]), ...T(8000, [[112, 28], [126, 33], [138, 38]])],
-    montee: { v: 75, vz: 880, ff: 45 }, descente: { v: 120, vz: 500, ff: 20 },
-    src: 'Robin : 138 à 140 kt à 75 % et 8 000 ft, 38 L/h, montée 885 ft/min, 190 L. Puissances réduites et autres altitudes estimées.' }
+    montee: { v: 75, vz: 880, ff: 45 }, descente: { v: 120, vz: 500, ff: 20 } }
 ];
 /* ancien format (palier + consommation par altitude) → nouveau */
 const migrer = a => a.table ? a : { id: a.id, nom: a.nom || 'Avion', immat: a.immat || '', unite: 'L', reservoir: a.reservoir ?? null, fuelMini: a.fuelMini ?? null, roulage: 0, croisiere: +a.palier || 100,
@@ -889,7 +885,7 @@ function montCum(a, h) {
 const UNITES = { L: 'L', lb: 'lb', kg: 'kg', USG: 'USG' };
 const fq = (v, a) => { a = a || avion(); if (v == null || isNaN(v)) return '—'; const u = a.unite || 'L'; return (u === 'L' || u === 'USG' ? v.toFixed(1).replace('.', ',') : Math.round(v).toLocaleString('fr-FR')) + ' ' + u; };
 const L1 = v => fq(v);
-const resumeAv = a => `${a.croisiere} kt · ${fq(ffAt(a, a.unite === 'lb' ? 5000 : 3000, a.croisiere), a)}/h · ${a.reservoir != null ? fq(+a.reservoir, a) : '—'}`;
+const resumeAv = a => a.reservoir != null ? 'Plein ' + fq(+a.reservoir, a) : '';
 
 let brouillon = null;                                          // avion en cours de création ou de modification
 const VIDE_AV = () => ({ id: '', nom: '', immat: '', unite: 'L', reservoir: null, fuelMini: null, roulage: null, croisiere: null, table: [{ alt: 2000, v: null, ff: null }, { alt: 6000, v: null, ff: null }], montee: { v: null, vz: null, ff: null }, descente: { v: null, vz: null, ff: null } });
@@ -899,17 +895,11 @@ function dessinerAvions() {
   $('av-plus').hidden = !!brouillon;
   if (brouillon) { formulaire(); return; }
   const u = a.unite, ligne = (t, v) => `<div class="adr"><span>${t}</span><small>${v}</small></div>`;
-  const alts = [...new Set(a.table.map(r => r.alt))].sort((x, y) => x - y);
-  const crois = alts.map(h => `<div class="adr"><b>${h.toLocaleString('fr-FR')} ft</b><small>${a.table.filter(r => r.alt === h).sort((x, y) => x.v - y.v).map(r => `${r.v} kt ${fq(+r.ff, a)}/h`).join(' · ')}</small></div>`).join('');
-  const mt = a.montee.table ? a.montee.table.filter(r => r.alt).map(r => `${(r.alt / 1000)}k ft : ${r.nm} NM, ${r.min}', ${fq(r.f, a)}`).join(' · ') : `${a.montee.v || '—'} kt, ${a.montee.vz || '—'} ft/min, ${fq(+a.montee.ff, a)}/h`;
   $('av-ed').innerHTML = `<div class="adb"><h5>Réglages</h5>
       <div class="g2"><label><span>Immatriculation</span><input data-r="immat" value="${esc(a.immat || '')}" placeholder="F-…" autocapitalize="characters"></label>
       <label><span>Plein <small>${u}</small></span><input data-r="reservoir" type="number" inputmode="decimal" value="${esc(a.reservoir ?? '')}"></label>
       <label><span>Mise en route et roulage <small>${u}</small></span><input data-r="roulage" type="number" inputmode="decimal" value="${esc(a.roulage ?? '')}"></label>
       <label><span>Fuel mini à l'arrivée <small>${u}</small></span><input data-r="fuelMini" type="number" inputmode="decimal" value="${esc(a.fuelMini ?? '')}"></label></div></div>
-    <div class="adb wrap"><h5>Croisière (vitesse vraie, débit)</h5>${crois}</div>
-    <div class="adb wrap"><h5>Montée et descente</h5>${ligne('Montée', mt)}${ligne('Descente', `${a.descente.v || '—'} kt, ${a.descente.vz || '—'} ft/min, ${fq(+a.descente.ff, a)}/h`)}</div>
-    ${a.src ? `<p class="exp">${esc(a.src)}</p>` : ''}
     <div class="adq">${a.base ? '' : '<button type="button" id="av-mod">Modifier</button>'}<button type="button" id="av-dup">Dupliquer</button>${a.base ? '' : '<button type="button" id="av-sup" class="rouge">Supprimer</button>'}</div>`;
 }
 function formulaire() {
