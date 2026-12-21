@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Construit zones.js (contours des zones R, D, P, TRA, TSA, TMA, CTR...) à partir de l'eAIP France du SIA.
+"""Construit zones.js (contours des zones R, D, P, TRA, TSA, TMA, CTA, LTA, CTR...) à partir de l'eAIP France du SIA.
 Lit les sections ENR 5.1, ENR 5.2 et ENR 2.1. Aucune bibliothèque externe n'est nécessaire."""
 import html, json, math, os, re, sys, time, urllib.request
 
@@ -158,6 +158,7 @@ def texte(cell):
 
 
 RE_NOM_LF = re.compile(r'^(?:LF|EU)[\s-]*([A-Z]{1,4})\s*(\d+(?:\.\d+)?)\s*([A-Z]\d?)?\b')
+RE_NOM_ESP = re.compile(r'^(CTA|LTA|UTA|TMA|CTR)\s+[A-Z]')     # espaces de l'ENR 2.1 (CTA et LTA : partie haute, du FL 115 au FL 195 et au-dessus)
 RE_NOM_EU = re.compile(r'^EU[\s-]*((?:CBA\s*)?[A-Z]?)\s*(\d+)\s*([A-Z]{1,4})?\b')
 
 
@@ -185,11 +186,11 @@ def lire_section(contenu, zones):
         t = texte(cells[0])
         iv = re.search(r'\d+\s*°\s*\d+\s*\'|cercle de|\d{6}(?:[.,]\d+)?\s*[NS]\s*,?\s*\d{7}', t)
         if not iv:
-            if len(t) < 90 and (RE_NOM_LF.match(t) or RE_NOM_EU.match(t)):
-                courant = t
+            if len(t) < 90 and (RE_NOM_LF.match(t) or RE_NOM_EU.match(t) or RE_NOM_ESP.match(t)):
+                courant = t                   # nom seul sur sa ligne (CTA, LTA…) : les contours suivent
             continue
         nom = re.sub(r'\s*\(\d\)\s*$', '', t[:iv.start()].strip(' -'))
-        if nom and (RE_NOM_LF.match(nom) or RE_NOM_EU.match(nom)):
+        if nom and (RE_NOM_LF.match(nom) or RE_NOM_EU.match(nom) or RE_NOM_ESP.match(nom)):
             courant = nom                 # une ligne suivante sans nom (2e partie) appartient à cette zone
         nom = nom or courant
         if not nom or re.match(r'^(FIR|UIR)\b', nom):
@@ -264,7 +265,7 @@ def frequences(base_url):
 
 def main():
     nom, airac = dossier_airac()
-    if os.path.exists(SORTIE):
+    if os.path.exists(SORTIE) and '--force' not in sys.argv:
         if ('"airac":"%s"' % airac) in open(SORTIE, encoding='utf-8').read(400) and os.path.exists(SORTIE_INFO):
             print('zones.js est déjà à jour (AIRAC %s).' % airac)
             return

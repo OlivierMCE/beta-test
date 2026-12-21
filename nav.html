@@ -71,6 +71,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 .cph{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--sub);padding:0 4px 4px;flex-wrap:nowrap;min-height:28px}
 .cph b{color:var(--ink);font-size:13px;white-space:nowrap}.cph label{display:flex;align-items:center;gap:4px;white-space:nowrap}
 .cph input{width:52px;padding:3px 6px;font-size:13px;border-radius:7px}
+.cp-pl{display:inline-grid;grid-template-columns:repeat(4,auto)}.cp-pl button{padding:3px 8px;font-size:11.5px}
 #cp-info{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
 #cp-c{flex:1;width:100%;min-height:0;touch-action:pan-y;cursor:crosshair}
 
@@ -317,7 +318,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
   <button type="button" class="flot" id="btn-coupe" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19h18"/><path d="M3 16l4-5 3 3 4-6 3 4 4-3"/></svg>Coupe verticale</button>
   <div class="flot" id="coupe" hidden>
-    <div class="cph"><b>Coupe verticale</b><label>Couloir ± <input id="cp-lat" type="number" inputmode="decimal" min="0" max="100" step="1"> NM</label><span id="cp-info"></span><button type="button" class="lien" id="cp-x">Fermer</button></div>
+    <div class="cph"><b>Coupe verticale</b><label>Couloir ± <input id="cp-lat" type="number" inputmode="decimal" min="0" max="100" step="1"> NM</label><div class="chips cp-pl" id="cp-pl" role="group" aria-label="Plafond de la coupe"><button type="button" data-p="0">Auto</button><button type="button" data-p="11500">FL115</button><button type="button" data-p="19500">FL195</button><button type="button" data-p="66000">FL660</button></div><span id="cp-info"></span><button type="button" class="lien" id="cp-x">Fermer</button></div>
     <canvas id="cp-c"></canvas>
   </div>
   <div class="flot feuille" id="info" hidden>
@@ -360,7 +361,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
     <label class="rg"><span>Opacité des cartes</span><input type="range" id="reg-op" min="20" max="100" step="5"><b id="reg-op-v" style="width:3.4em;white-space:nowrap"></b></label>
-    <p class="exp" id="version" style="float:right;margin:0">Version 154</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 155</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -567,6 +568,8 @@ const COUCHES = [
   { id: 'p', nom: 'Zones P', c: '#b0001e', on: true, grp: 'Espaces', t: ['P'] },
   { id: 'r', nom: 'Zones R', c: '#d12f2f', on: true, grp: 'Espaces', t: ['R'] },
   { id: 'd', nom: 'Zones D', c: '#e8590c', on: true, grp: 'Espaces', t: ['D'] },
+  { id: 'cta', nom: 'CTA', c: '#1c7ed6', on: true, grp: 'Espaces', t: ['CTA', 'UTA'] },
+  { id: 'lta', nom: 'LTA', c: '#0b7285', on: false, grp: 'Espaces', t: ['LTA'] },
   { id: 'tra', nom: 'TRA', c: '#8a3fd1', on: false, grp: 'Espaces', t: ['TRA'] },
   { id: 'cba', nom: 'CBA', c: '#6741d9', on: false, grp: 'Espaces', t: ['CBA'] },
   { id: 'aut', nom: 'Autres (LI, EB)', c: '#868e96', on: false, grp: 'Espaces', t: ['LI', 'EB'] },
@@ -1495,7 +1498,7 @@ $('card-print').addEventListener('click', () => {
 });
 
 /* ---------- Coupe verticale : relief (altimétrie IGN), zones dans un couloir de part et d'autre de la route, profil de vol ---------- */
-const CP = Object.assign({ ouvert: false, lat: 15 }, lire('eb_nav_coupe', {}));
+const CP = Object.assign({ ouvert: false, lat: 15, plaf: 0 }, lire('eb_nav_coupe', {}));   // plaf : plafond de la coupe (0 = selon le vol)
 const TERR = lire('eb_nav_terrain', {});                     // altitude du sol (ft) par point arrondi
 const cleT = p => p[0].toFixed(3) + ',' + p[1].toFixed(3);
 let coupeT = null, coupeDonnees = null;
@@ -1584,7 +1587,7 @@ const PAD = { g: 46, d: 12, h: 18, b: 22 };
 function echelles() {
   const cv = $('cp-c'), W = cv.clientWidth, H = cv.clientHeight, k = coupeDonnees, Dt = k.ech[k.ech.length - 1].d || 1;
   const hv = Math.max(...k.vol.map(q => q.h), 0), hs = k.sol ? Math.max(...k.sol) : 0;
-  const top = Math.max(3000, Math.ceil((Math.max(hv, hs) * 1.25 + 1500) / 1000) * 1000);
+  const top = +CP.plaf > 0 ? Math.max(+CP.plaf, Math.ceil(Math.max(hv, hs) / 1000) * 1000) : Math.max(3000, Math.ceil((Math.max(hv, hs) * 1.25 + 1500) / 1000) * 1000);
   return { W, H, Dt, top, x: d => PAD.g + (W - PAD.g - PAD.d) * d / Dt, y: h => H - PAD.b - (H - PAD.h - PAD.b) * Math.min(h, top) / top };
 }
 function dessinerCoupe() {
@@ -1594,7 +1597,7 @@ function dessinerCoupe() {
   const E = echelles(), sombre = matchMedia('(prefers-color-scheme: dark)').matches, enc = sombre ? 'rgba(255,255,255,' : 'rgba(0,0,0,';
   g.clearRect(0, 0, E.W, E.H);
   /* grille des altitudes */
-  const pasH = E.top > 16000 ? 5000 : E.top > 8000 ? 2000 : 1000;
+  const pasH = E.top > 40000 ? 10000 : E.top > 16000 ? 5000 : E.top > 8000 ? 2000 : 1000;
   g.font = '600 10px -apple-system,sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
   for (let h = 0; h <= E.top; h += pasH) { const y = E.y(h); g.strokeStyle = enc + '.08)'; g.beginPath(); g.moveTo(PAD.g, y); g.lineTo(E.W - PAD.d, y); g.stroke(); g.fillStyle = enc + '.5)'; g.fillText(h >= 10000 ? 'FL' + h / 100 : h.toLocaleString('fr-FR'), PAD.g - 5, y); }
   /* zones */
@@ -1629,7 +1632,7 @@ function dessinerCoupe() {
   });
   $('cp-info').textContent = k.sol === false ? 'Relief indisponible (hors connexion)' : k.sol ? '' : 'Relief en cours…';
 }
-const nomCourt = z => z.t === 'TMA' ? 'TMA ' + z.n.replace(/^TMA\s*/, '').replace(/\s*partie\s*/i, ' ') : z.t + ' ' + z.n.replace(/^LF\s*/, '').replace(/^[RDP]\s+/, '');
+const nomCourt = z => /^(TMA|CTA|LTA|UTA)$/.test(z.t) ? z.t + ' ' + z.n.replace(/^(TMA|CTA|LTA|UTA)\s*/, '').replace(/\s*partie\s*/i, ' ') : z.t + ' ' + z.n.replace(/^LF\s*/, '').replace(/^[RDP]\s+/, '');
 function lireCoupe(xc) {                                     // ce qu'il y a sous le doigt ou la souris
   const k = coupeDonnees; if (!k) return; const E = echelles(), d = Math.max(0, Math.min(E.Dt, (xc - PAD.g) / (E.W - PAD.g - PAD.d) * E.Dt));
   const i = k.ech.reduce((b, e, n) => Math.abs(e.d - d) < Math.abs(k.ech[b].d - d) ? n : b, 0);
@@ -1666,6 +1669,9 @@ $('cp-c').addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse')
 $('btn-coupe').addEventListener('click', () => { CP.ouvert = true; ecrire('eb_nav_coupe', CP); majCoupe(); });
 $('cp-x').addEventListener('click', () => { CP.ouvert = false; ecrire('eb_nav_coupe', CP); majCoupe(); });
 $('cp-lat').value = CP.lat;
+const majPlaf = () => $('cp-pl').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.p === (+CP.plaf || 0))));
+majPlaf();
+$('cp-pl').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; CP.plaf = +b.dataset.p; ecrire('eb_nav_coupe', CP); majPlaf(); dessinerCoupe(); });
 $('cp-lat').addEventListener('input', () => { const v = +$('cp-lat').value; if (v >= 0 && v <= 100) { CP.lat = v; ecrire('eb_nav_coupe', CP); majCoupe(); } });
 addEventListener('resize', () => { if (CP.ouvert) dessinerCoupe(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (CP.ouvert) dessinerCoupe(); });
