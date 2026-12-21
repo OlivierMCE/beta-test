@@ -366,7 +366,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
     <label class="rg"><span>Opacité des cartes</span><input type="range" id="reg-op" min="20" max="100" step="5"><b id="reg-op-v" style="width:3.4em;white-space:nowrap"></b></label>
-    <p class="exp" id="version" style="float:right;margin:0">Version 162</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 163</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -1502,6 +1502,7 @@ function dessinerCarte() {
 $('rc-card').addEventListener('click', () => {
   if (pts.length < 2) return avis('Pose au moins deux points pour faire la data card.');
   fermerPanneaux(); $('dlg-card').hidden = false; dessinerCarte(); chargerAdi().then(() => { if (!$('dlg-card').hidden) dessinerCarte(); });
+  chargerPdf().catch(() => {});                              // prêt avant le toucher : le partage iPhone doit suivre le geste
 });
 $('card-ok').addEventListener('click', () => { $('dlg-card').hidden = true; });
 $('dlg-card').addEventListener('click', e => {
@@ -1517,10 +1518,123 @@ $('dlg-card').addEventListener('change', e => {
   else return;
   dcSave(k); dessinerCarte();
 });
-$('card-print').addEventListener('click', () => {
-  $('imp').innerHTML = carteHtml();
-  const t = document.title; document.title = 'Data card ' + nomRoute().replace(' → ', '-');
-  setTimeout(() => { print(); document.title = t; }, 50);
+/* PDF de la data card, fabriqué ici (jsPDF) : l'impression du navigateur ne marche pas dans l'appli sur iPhone.
+   Sur iPhone, la feuille de partage propose Imprimer, Enregistrer dans Fichiers, ForeFlight… ; ailleurs le PDF s'ouvre. */
+let PDFLIB = null;
+const chargerPdf = () => PDFLIB || (PDFLIB = new Promise((ok, ko) => {
+  const js = (src, suite) => { const e = document.createElement('script'); e.src = src; e.onload = suite; e.onerror = ko; document.head.appendChild(e); };
+  js('lib/jspdf/jspdf.umd.min.js', () => js('lib/jspdf/jspdf.plugin.autotable.min.js', ok));
+}).catch(e => { PDFLIB = null; throw e; }));
+const PDF_TXT = { '↳': '>', '→': '-', '■': '', '▲': '', '◆': '', '≥': '>=', '≤': '<=', '\u202f': ' ', '\u2009': ' ' };
+const ptxt = t => String(t || '').replace(/[↳→■▲◆≥≤\u202f\u2009]/g, c => PDF_TXT[c]).replace(/[^\x20-\x7e\xa0-\xff\n€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/g, '').replace(/[ \t]+/g, ' ');
+function celluleTxt(td) {                                   // une ligne par bloc (gras, petit texte, piste…)
+  const out = []; let cur = '';
+  const pousser = () => { const t = cur.trim().replace(/^·\s*|\s*·$/g, '').trim(); if (t) out.push(t); cur = ''; };
+  td.childNodes.forEach(n => {
+    if (n.nodeType === 1 && /^(SMALL|SPAN)$/.test(n.tagName) && !n.classList.contains('vide')) { pousser(); cur = n.textContent; pousser(); }
+    else if (n.nodeType === 1 && n.classList.contains('vide')) cur += ' ';
+    else cur += n.textContent;
+  });
+  pousser();
+  return out.map(ptxt);
+}
+function cartePdf() {
+  const box = document.createElement('div'); box.innerHTML = carteHtml(); const art = box.firstElementChild;
+  const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a5', orientation: 'portrait' });
+  const M = 6, W = 148 - 2 * M, NAVY = [31, 43, 69], GRIS = [107, 117, 144], MAG = [208, 16, 154], ROUGE = [192, 38, 45];
+  let y = M + 3;
+  const q = s => art.querySelector(s);
+  doc.setFont('helvetica', 'bold').setFontSize(6.5).setTextColor(...MAG).text('DATA CARD', M, y, { charSpace: .6 });
+  y += 6; doc.setFontSize(15).setTextColor(...NAVY);
+  const titre = doc.splitTextToSize(ptxt(q('h1').textContent), W); doc.text(titre, M, y); y += (titre.length - 1) * 6 + 4.5;
+  doc.setFont('helvetica', 'normal').setFontSize(7.5).setTextColor(86, 96, 122).text(ptxt(q('.dc-h p').textContent), M, y);
+  y += 2.5; doc.setDrawColor(...NAVY).setLineWidth(.6).line(M, y, M + W, y); y += 3;
+  const tuiles = [...art.querySelectorAll('.dc-t span')], tw = (W - 4 * 1.5) / 5;
+  tuiles.forEach((t, i) => {
+    const x = M + i * (tw + 1.5);
+    doc.setFillColor(241, 243, 247).roundedRect(x, y, tw, 9.5, 1.6, 1.6, 'F');
+    doc.setFont('helvetica', 'normal').setFontSize(5.8).setTextColor(...GRIS).text(ptxt(t.querySelector('small').textContent).toUpperCase(), x + 2, y + 3.4);
+    doc.setFont('courier', 'bold').setFontSize(9.5).setTextColor(...(t.classList.contains('al') ? ROUGE : NAVY)).text(ptxt(t.querySelector('b').textContent), x + 2, y + 7.8);
+  });
+  y += 9.5 + 4;
+  const titre2 = h => { const sm = h.querySelector('small'); const base = ptxt((sm ? h.firstChild.textContent : h.textContent).trim()).toUpperCase();
+    doc.setFont('helvetica', 'bold').setFontSize(8.5).setTextColor(...NAVY).text(base, M, y);
+    if (sm) { const x0 = M + doc.getTextWidth(base) + 1.5; doc.setFont('helvetica', 'normal').setFontSize(6.6).setTextColor(...GRIS);
+      const l = doc.splitTextToSize(ptxt(sm.textContent), M + W - x0); doc.text(l, x0, y); y += (l.length - 1) * 2.6; }
+    y += 1.8; };
+  const tableau = (tb, opts = {}) => {
+    const head = [[...tb.querySelectorAll('thead th')].map(th => ptxt(th.textContent).toUpperCase())];
+    const rows = [...tb.querySelectorAll('tbody tr')], body = rows.map(tr => [...tr.children].map(td => celluleTxt(td).join('\n')));
+    const fines = new Map();                                 // cellules « titre en gras + petite ligne grise » : dessinées à la main
+    window.autoTable(doc, Object.assign({
+      head, body, startY: y, margin: { left: M, right: M, top: M + 2, bottom: M + 4 }, theme: 'plain', rowPageBreak: 'avoid',
+      styles: { font: 'helvetica', fontSize: 7.2, cellPadding: { top: 1, bottom: 1, left: 1.2, right: 1.2 }, textColor: [27, 34, 51], lineColor: [223, 227, 234], lineWidth: { bottom: .25 }, overflow: 'linebreak' },
+      headStyles: { fillColor: NAVY, textColor: 255, fontStyle: 'bold', fontSize: 6.2, lineWidth: 0 },
+      didParseCell: d => {
+        if (d.section !== 'body') return;
+        const tr = rows[d.row.index], td = tr && tr.children[d.column.index]; if (!td) return;
+        if (tr.classList.contains('ss')) { d.cell.styles.fillColor = [251, 250, 253]; d.cell.styles.fontSize = 6.6; }
+        if (tr.classList.contains('sec')) d.cell.styles.fillColor = [255, 244, 229];
+        if (td.classList.contains('br')) d.cell.styles.fillColor = [246, 242, 251];
+        if (td.classList.contains('al')) d.cell.styles.textColor = ROUGE;
+        if (/\b(dr|df)\b/.test(td.className)) d.cell.styles.font = 'courier';
+        if (td.classList.contains('dp') || td.classList.contains('da') || td.classList.contains('dk')) {
+          const droite = td.classList.contains('dk'), ss = tr.classList.contains('ss'), src = celluleTxt(td);
+          const cw = (opts.columnStyles && opts.columnStyles[d.column.index] && opts.columnStyles[d.column.index].cellWidth) || 20;
+          const lignes = [];                                   // [texte, gras ?] coupées à la largeur de la colonne
+          src.forEach((t, i) => {
+            doc.setFont(droite ? 'courier' : 'helvetica', i ? 'normal' : 'bold').setFontSize(i ? 6 : (ss ? 6.8 : 7.8));
+            doc.splitTextToSize(t, cw - 2.4).forEach(x => lignes.push([x, !i]));
+          });
+          fines.set(d.cell, { l: lignes, droite, ss, sec: tr.classList.contains('sec') && d.column.index === 0 });
+          d.cell.text = lignes.map(() => ' ');
+        }
+      },
+      didDrawCell: d => {
+        const f = fines.get(d.cell); if (!f || d.section !== 'body') return;
+        const x = f.droite ? d.cell.x + d.cell.width - 1.2 : d.cell.x + 1.2, al = { align: f.droite ? 'right' : 'left' };
+        if (f.sec) doc.setFillColor(232, 137, 12).rect(d.cell.x, d.cell.y, .8, d.cell.height, 'F');
+        let yy = d.cell.y + 1 + 2.6;
+        f.l.forEach(([t, gras]) => {
+          if (gras) doc.setFont(f.droite ? 'courier' : 'helvetica', 'bold').setFontSize(f.ss ? 6.8 : 7.8).setTextColor(...(f.ss ? [90, 74, 114] : NAVY));
+          else doc.setFont(f.droite ? 'helvetica' : 'helvetica', 'normal').setFontSize(6).setTextColor(...GRIS);
+          doc.text(t, x, yy, al); yy += gras ? 2.9 : 2.5;
+        });
+      }
+    }, opts));
+    y = doc.lastAutoTable.finalY + 2;
+  };
+  const hs = art.querySelectorAll('h2'), notes = art.querySelectorAll('.dc-n');
+  titre2(hs[0]);
+  tableau(q('.dc-log'), { styles: { font: 'courier', fontSize: 7, cellPadding: { top: 1, bottom: 1, left: 1.1, right: 1.1 }, textColor: [27, 34, 51], lineColor: [223, 227, 234], lineWidth: { bottom: .25 } }, columnStyles: { 0: { cellWidth: 33 }, 8: { cellWidth: 'auto', font: 'helvetica' } } });
+  const note = (el) => { doc.setFont('helvetica', 'normal').setFontSize(6.4).setTextColor(...GRIS); const l = doc.splitTextToSize(ptxt(el.textContent).trim(), W); doc.text(l, M, y + 1); y += l.length * 2.5 + 3; };
+  if (notes[0]) note(notes[0]);
+  if (y > 210 - M - 20) { doc.addPage(); y = M + 3; }
+  y += 1; titre2(hs[1]);
+  const der = q('.dc-der');
+  if (der) tableau(der, { columnStyles: { 0: { cellWidth: 36 }, 3: { cellWidth: 16, halign: 'right' } } }); else note(art.querySelector('h2 + .dc-n') || notes[notes.length - 1]);
+  const pied = ptxt(q('.dc-f').textContent);
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++) {
+    doc.setPage(i); doc.setFont('helvetica', 'normal').setFontSize(5.8).setTextColor(138, 147, 168);
+    doc.text(doc.splitTextToSize(pied + (n > 1 ? ' · page ' + i + '/' + n : ''), W), M, 210 - M + 1);
+  }
+  return doc.output('blob');
+}
+$('card-print').addEventListener('click', async () => {
+  const b = $('card-print'), nom = 'Data card ' + nomRoute().replace(/\s*→\s*/g, '-').replace(/[\\/:*?"<>|]+/g, '') + '.pdf';
+  let pret = !!window.jspdf && !!window.autoTable;
+  if (!pret) { b.disabled = true; try { await chargerPdf(); pret = true; } catch (e) { avis('Impossible de préparer le PDF (hors connexion ?).'); } b.disabled = false; if (!pret) return; }
+  await chargerAdi();
+  let blob; try { blob = cartePdf(); } catch (e) { console.error(e); return avis('Le PDF n’a pas pu être créé.'); }
+  const f = new File([blob], nom, { type: 'application/pdf' });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) {
+    try { await navigator.share({ files: [f], title: nom.replace(/\.pdf$/, '') }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; if (e && e.name === 'NotAllowedError') return avis('PDF prêt : touche encore « Imprimer ou PDF ».'); }
+  }
+  const url = URL.createObjectURL(blob), w = window.open(url, '_blank');
+  if (!w) { const a = document.createElement('a'); a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove(); }
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 });
 
 /* ---------- Coupe verticale : relief (altimétrie IGN), zones dans un couloir de part et d'autre de la route, profil de vol ---------- */
