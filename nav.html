@@ -79,6 +79,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 .cp-pl{display:inline-grid;grid-template-columns:repeat(4,auto)}.cp-pl button{padding:3px 8px;font-size:11.5px}
 #cp-info{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
 #cp-c{flex:1;width:100%;min-height:0;touch-action:pan-y;cursor:crosshair}
+/* téléphone en portrait : en-tête sur deux lignes, infos sur la leur, coupe plus haute */
+@media (max-width:600px){
+  #coupe{height:min(50%,420px);min-height:240px;padding:8px 8px 4px}
+  .cph{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"t t x" "l p p" "i i i";gap:6px 8px;padding:0 2px 4px;align-items:center}
+  .cph b{grid-area:t;font-size:14px}
+  #cp-x{grid-area:x}
+  .cph label{grid-area:l}
+  .cph input{flex:none;width:46px}
+  .cp-pl{grid-area:p;justify-self:end}.cp-pl button{padding:4px 7px}
+  #cp-info{grid-area:i;text-align:left;height:16px;line-height:16px;font-size:11.5px}
+}
 
 /* fiche d'un point, sur le modèle du schéma d'Olivier */
 .fiche{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--card);border-radius:12px;overflow:hidden;box-shadow:inset 0 0 0 .5px var(--sep)}
@@ -366,7 +377,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
     <label class="rg"><span>Opacité des cartes</span><input type="range" id="reg-op" min="20" max="100" step="5"><b id="reg-op-v" style="width:3.4em;white-space:nowrap"></b></label>
-    <p class="exp" id="version" style="float:right;margin:0">Version 163</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 164</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
