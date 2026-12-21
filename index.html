@@ -818,7 +818,7 @@ html.verrou #porte{display:grid}
     </div>
   </section>
 
-  <p class="foot">Données CheckWX · actualisation automatique toutes les 10 min</p>
+  <p class="foot" id="source-meteo">Données aviationweather.gov (NOAA) · actualisation automatique toutes les 30 min</p>
 </main>
 
 <script>
@@ -1664,6 +1664,10 @@ html.verrou #porte{display:grid}
      CheckWX gratuit : 200 demandes par jour seulement depuis juin 2026, d'où le relais. */
   const CWX_LOT = 10, RELAIS_LOT = 100;
   let relaisOk = !!RELAIS_METEO;
+  // bas de page : la source réellement utilisée
+  const sourceMeteo = () => { const el = document.getElementById('source-meteo');
+    if (el) el.textContent = (relaisOk ? 'Données aviationweather.gov (NOAA)' : 'Données CheckWX') + ' · actualisation automatique toutes les 30 min'; };
+  sourceMeteo();
   async function relaisLot(type, st) {
     const r = await fetch(`${RELAIS_METEO.replace(/\/$/, '')}/${type.toLowerCase()}/${st.join(',')}`);
     if (!r.ok) throw new Error('relais HTTP ' + r.status);
@@ -1673,7 +1677,7 @@ html.verrou #porte{display:grid}
   async function meteoLot(type, st) {
     if (relaisOk) {
       try { return await relaisLot(type, st); }
-      catch (e) { relaisOk = false; console.warn('Relais météo indisponible, CheckWX en secours', e); }   // jusqu'au prochain chargement
+      catch (e) { relaisOk = false; sourceMeteo(); console.warn('Relais météo indisponible, CheckWX en secours', e); }   // jusqu'au prochain chargement
     }
     const out = [];
     for (let i = 0; i < st.length; i += CWX_LOT) out.push(...await cwxLot(type, st.slice(i, i + CWX_LOT)));
@@ -1702,7 +1706,7 @@ html.verrou #porte{display:grid}
     const lots = []; for (let i = 0; i < ids.length; i += n) lots.push(ids.slice(i, i + n));
     for (const type of ['METAR', 'TAF']) for (const st of lots) {
       try {
-        const brut = {}; (await meteoLot(type, st)).forEach(t => { const k = cwxStation(t); if (k && !brut[k]) brut[k] = t.trim(); });
+        const brut = {}; (await meteoLot(type, st)).forEach(t => { const k = cwxStation(t); if (k && !brut[k]) brut[k] = t.trim().replace(/^METAR\s+/, ''); });
         st.forEach(id => cwxCase(type, id, brut[id] ? `<div class="checkwx-item">${esc(brut[id])}</div>` : ''));
       } catch (e) {
         if (!e.statut || e.statut === 401 || e.statut === 403) { secoursWidget(); return; }   // API injoignable depuis ce navigateur : widget CheckWX
