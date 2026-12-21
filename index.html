@@ -106,6 +106,12 @@
   /* Périodes qui ne concernent pas le vol */
   .loin{opacity:.32;transition:opacity .4s}
   .hors{font:13px -apple-system,sans-serif;color:var(--sub)}
+  /* Météo de la route envoyée par la carte Navigation */
+  .rtm{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:10px 12px;margin:-10px 0 22px}
+  .rtm-ico{width:30px;height:30px;border-radius:8px;background:var(--rt,#d0109a);display:grid;place-items:center;flex:none;color:#fff}
+  .rtm-ico svg{width:18px;height:18px}
+  .rtm-t{flex:1;min-width:0;display:grid}.rtm-t b{font-size:15px}.rtm-t small{font-size:12.5px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rtm button{border:0;background:var(--fill);color:var(--blue);font:600 13px -apple-system,sans-serif;border-radius:980px;padding:7px 12px;cursor:pointer;flex:none}
   /* Heure de décollage */
   .deco{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border-radius:12px;box-shadow:var(--shadow);
     padding:8px 12px;margin:-10px 0 22px}
@@ -717,6 +723,12 @@ html.verrou #porte{display:grid}
     <button>OK</button>
   </form>
 
+  <div class="rtm" id="rtm" hidden>
+    <span class="rtm-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="6" r="2.2"/><path d="M7 16.5 11 12l2 2 4.3-6.3"/></svg></span>
+    <span class="rtm-t"><b id="rtm-nom"></b><small id="rtm-sous"></small></span>
+    <button type="button" id="rtm-x">Ma liste</button>
+  </div>
+
   <div class="deco" hidden>
     <span class="deco-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h20"/><path d="M3 15l4 1 4-2 9-5a2 2 0 0 0-2-3l-6 3-6-2-2 1 4 3-3 1-2-1-1 1z"/></svg></span>
     <label for="heure">Décollage <small>UTC</small></label>
@@ -811,9 +823,17 @@ html.verrou #porte{display:grid}
 
 <script>
   const CLE = 'af8e322af416495eb32409ac198a05a4';
-  const ids = (localStorage.getItem('cwx_ids') || 'LFBG,LFBL,LFBU,LFBH').split(',').filter(Boolean);
+  // route envoyée par la carte Navigation : ses terrains remplacent la liste, tant qu'on ne revient pas à « Ma liste »
+  const routeWx = (() => { try { const r = JSON.parse(localStorage.getItem('eb_route_brief') || 'null'); return r && r.wx && r.wx.length && localStorage.getItem('eb_route_meteo') !== '0' ? r : null; } catch (e) { return null; } })();
+  const ids = routeWx ? routeWx.wx.slice() : (localStorage.getItem('cwx_ids') || 'LFBG,LFBL,LFBU,LFBH').split(',').filter(Boolean);
   const champ = document.getElementById('ids');
   champ.value = ids.join(' ');
+  if (routeWx) {
+    const b = document.getElementById('rtm'); b.hidden = false; b.style.setProperty('--rt', routeWx.c || '#d0109a');
+    document.getElementById('rtm-nom').textContent = 'Météo de ma route · ' + (routeWx.nom || '');
+    document.getElementById('rtm-sous').textContent = ids.length + ' terrains : départ, arrivée et terrains à ' + (routeWx.L || 10) + ' NM ou moins de la route';
+    document.getElementById('rtm-x').onclick = () => { localStorage.setItem('eb_route_meteo', '0'); location.reload(); };
+  }
 
   // Date et heure UTC
   const horloge = () => {
@@ -834,6 +854,7 @@ html.verrou #porte{display:grid}
     e.preventDefault();
     const v = champ.value.toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
     localStorage.setItem('cwx_ids', v.join(','));
+    localStorage.setItem('eb_route_meteo', '0');                   // une liste tapée à la main remplace celle de la route
     location.reload();
   };
   document.getElementById('maj').onclick = e => { e.currentTarget.classList.add('spin'); setTimeout(() => location.reload(), 350); };
@@ -1685,7 +1706,7 @@ html.verrou #porte{display:grid}
 
 </script>
 <div id="vue-notam" hidden><iframe id="notam" title="NOTAM" allow="fullscreen"></iframe></div>
-<div id="vue-nav" hidden><iframe id="nav" title="Navigation" allow="fullscreen"></iframe></div>
+<div id="vue-nav" hidden><iframe id="nav" title="Navigation" allow="fullscreen; web-share"></iframe></div>
 
 <script>
 /* ---------- Bascule Météo / NOTAM / Navigation ---------- */
@@ -1707,11 +1728,18 @@ html.verrou #porte{display:grid}
   const vueNav = document.getElementById('vue-nav'), cadreNav = document.getElementById('nav');
   // carte Navigation : chargée à la première ouverture ; la roue dentée y ouvre les réglages de la carte (cartes importées, avions)
   window.ouvrirReglagesNav = () => { try { cadreNav.contentWindow.ouvrirReglagesNav(); return true; } catch (e) { return false; } };
+  // nouvelle route envoyée par la carte Navigation : la page Météo se recharge avec ses terrains (tout de suite si elle est affichée)
+  let meteoPerimee = false;
+  addEventListener('storage', e => {
+    if (e.key !== 'eb_route_brief' && e.key !== 'eb_route_meteo') return;
+    if (vue.hidden && vueNav.hidden) location.reload(); else meteoPerimee = true;
+  });
   function montrer(v, memo = true) {
     if (!['meteo', 'notam', 'nav'].includes(v)) v = 'meteo';
+    if (v === 'meteo' && meteoPerimee) { try { localStorage.setItem('vue_app', 'meteo'); } catch (e) {} location.reload(); return; }
     const notam = v === 'notam', nav = v === 'nav';
     if (notam) chargerNotam();
-    if (nav && !cadreNav.src) cadreNav.src = 'nav.html?v=146';   // numéro de version : jamais une ancienne copie
+    if (nav && !cadreNav.src) cadreNav.src = 'nav.html?v=147';   // numéro de version : jamais une ancienne copie
     document.body.classList.toggle('notam', notam || nav);       // vue plein écran (la page Météo est masquée)
     document.body.classList.toggle('vnav', nav);
     bas.classList.toggle('notam', notam);

@@ -93,6 +93,63 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 
 /* fuel log */
 .dlg.large{width:min(980px,100%)}
+/* data card (aperçu et impression A5) */
+.dc-opt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0 0 10px;font-size:13px;color:var(--sub)}
+.dc-opt label{display:flex;align-items:center;gap:5px}.dc-opt input{width:4.4em;border:0;border-radius:7px;background:var(--fill);color:var(--ink);font:600 13px -apple-system,sans-serif;padding:5px 6px;text-align:right}
+.pill.petit{min-height:28px;font-size:12.5px;padding:0 10px}.pill[aria-pressed=true]{background:var(--blue);color:#fff}
+.card-ap{background:var(--fill);border-radius:12px;padding:12px;overflow:auto;display:flex;justify-content:center}
+.card-ap .dc{box-shadow:0 2px 14px rgba(0,0,0,.18);border-radius:3px}
+#imp{display:none}
+.dc{width:148mm;box-sizing:border-box;padding:7mm 7mm 6mm;background:#fff;color:#1b2233;font:8pt/1.3 -apple-system,"Helvetica Neue",Arial,sans-serif;text-align:left}
+.dc *{box-sizing:border-box}
+.dc-h{border-bottom:2px solid #1f2b45;padding-bottom:2mm;margin-bottom:2.5mm}
+.dc-k{font:700 6.5pt -apple-system,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#d0109a}
+.dc h1{font:800 15pt/1.15 -apple-system,sans-serif;margin:.5mm 0 .6mm;color:#1f2b45}
+.dc-h p{margin:0;color:#56607a;font-size:7.5pt}
+.dc-t{display:grid;grid-template-columns:repeat(5,1fr);gap:1.5mm;margin-bottom:3mm}
+.dc-t span{background:#f1f3f7;border-radius:1.6mm;padding:1.4mm 2mm}.dc-t small{display:block;font-size:6pt;color:#6b7590;text-transform:uppercase;letter-spacing:.06em}
+.dc-t b{font:700 9.5pt ui-monospace,Menlo,monospace}.dc-t .al b,.dc .al{color:#c0262d}
+.dc h2{font:700 8.5pt -apple-system,sans-serif;margin:3mm 0 1.2mm;color:#1f2b45;text-transform:uppercase;letter-spacing:.05em}
+.dc h2 small{text-transform:none;letter-spacing:0;font-weight:500;color:#6b7590;font-size:6.8pt;margin-left:1.5mm}
+.dc table{width:100%;border-collapse:collapse}
+.dc th{background:#1f2b45;color:#fff;font:700 6.2pt -apple-system,sans-serif;text-transform:uppercase;letter-spacing:.04em;padding:1.1mm 1.2mm;text-align:left}
+.dc td{padding:1mm 1.2mm;border-bottom:.25mm solid #dfe3ea;vertical-align:top}
+.dc tr{break-inside:avoid}
+.dc-log td{font:7.4pt ui-monospace,Menlo,monospace;white-space:nowrap}
+.dc-log td.dp b{font:700 8pt -apple-system,sans-serif;color:#1f2b45}.dc td small{display:block;font:6.2pt -apple-system,sans-serif;color:#6b7590;white-space:nowrap}
+.dc-log td.br{background:#f6f2fb;color:#3d2a55}.dc-log td.nt{white-space:normal;font:7pt -apple-system,sans-serif;min-width:20mm}
+.dc-log .vide{display:inline-block;width:9mm;border-bottom:.3mm solid #9aa3b5}
+.dc-der td{font-size:7.2pt}.dc-der .da b{font-size:7.8pt;color:#1f2b45}.dc-der .da em{font-style:normal;font-weight:700;color:#2459b5}
+.dc-der .da strong{color:#1f2b45}.dc-der .da strong.s{color:#c25e00}
+.dc-der .dr span{display:block;font:7pt ui-monospace,Menlo,monospace;white-space:nowrap}
+.dc-der .df{font:6.9pt ui-monospace,Menlo,monospace}.dc-der .df i{font:700 6.2pt -apple-system,sans-serif;font-style:normal;color:#56607a}.dc-der .df u{text-decoration:none;font-weight:700;color:#2459b5}
+.dc-der .dk{font:700 7.6pt ui-monospace,Menlo,monospace;text-align:right;white-space:nowrap}.dc-der .dk small{text-align:right;font-weight:500}
+.dc-der tr.sec td{background:#fff4e5}.dc-der tr.sec td:first-child{box-shadow:inset .8mm 0 #e8890c}
+.dc-n{margin:1mm 0 0;color:#6b7590;font-size:6.5pt}
+.dc-f{margin-top:3mm;padding-top:1.5mm;border-top:.25mm solid #dfe3ea;color:#8a93a8;font-size:6pt}
+@media print{
+  @page{size:A5 portrait;margin:6mm}
+  html,body{background:#fff!important;height:auto!important;overflow:visible!important}
+  body>*:not(#imp){display:none!important}
+  #imp{display:block}#imp .dc{width:auto;padding:0}
+  .dc th,.dc-t span,.dc-der tr.sec td,.dc-log td.br{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+#avis{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3000;background:rgba(28,28,30,.92);color:#fff;font:500 13.5px -apple-system,sans-serif;padding:9px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100% - 40px);animation:avis .3s ease both}
+#avis.sort{opacity:0;transition:opacity .3s}
+@keyframes avis{from{opacity:0;transform:translate(-50%,8px)}}
+
+/* actions de l'onglet Route */
+.acts{display:grid;background:var(--fill);border-radius:10px;overflow:hidden}
+.act{display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:8px 10px;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+.act+.act{border-top:.5px solid var(--sep)}
+.act:active{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.act .ai{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--card);color:var(--blue)}
+.act .ai svg{width:17px;height:17px}
+.act .at{flex:1;min-width:0;display:grid}.act b{font-size:13.5px;font-weight:600}.act small{font-size:11.5px;color:var(--sub)}
+.act .coche{flex:none;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--sep)}
+.act[aria-pressed=true] .ai{background:var(--mag);color:#fff}
+.act[aria-pressed=true] .coche{border-color:var(--mag);background:var(--mag) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center/12px no-repeat}
+.act:disabled{opacity:.45;cursor:default}
 .log-d{overflow:auto;border-radius:10px;border:1px solid var(--sep)}
 .log{border-collapse:collapse;width:100%;font-size:12.5px;white-space:nowrap}
 .log th{position:sticky;top:0;background:var(--fill);backdrop-filter:blur(8px);text-align:left;font-weight:600;color:var(--sub);padding:6px 8px;font-size:11.5px;line-height:1.2;white-space:normal;min-width:4.5em}
@@ -211,10 +268,14 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <div class="ph">Tracé</div>
     <div class="couls" id="rc-coul"></div>
     <label class="rg"><span>Épaisseur</span><input type="range" id="rc-ep" min="2" max="9" step="0.5"><b id="rc-ep-v"></b></label>
-    <div class="ph">Vol</div>
-    <div class="g2">
-      <label><span>Carburant au départ <small id="rc-u">L</small></span><input id="rc-fuel" type="number" inputmode="decimal" min="0" placeholder="—"></label>
-      <label><span>Heure de départ</span><input id="rc-heure" type="time" step="60"></label>
+    <div class="ph">Exporter</div>
+    <div class="acts">
+      <button type="button" class="act" id="rc-gpx"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></span><span class="at"><b>Fichier GPX</b><small>La route, à ouvrir dans ForeFlight</small></span></button>
+      <button type="button" class="act" id="rc-card"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span><span class="at"><b>Data card</b><small>Log de nav et terrains de déroutement</small></span></button>
+    </div>
+    <div class="ph">Briefing</div>
+    <div class="acts">
+      <button type="button" class="act" id="rc-brief" aria-pressed="false"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 1 1 .9-7.9A5.5 5.5 0 0 1 18.5 12 3 3 0 0 1 18 18z"/></svg></span><span class="at"><b id="rc-brief-t">Utiliser pour le briefing</b><small id="rc-brief-s">Météo et NOTAM de cette route</small></span><span class="coche" aria-hidden="true"></span></button>
     </div>
     <button type="button" class="lien rouge" id="wp-tout">Effacer la route</button>
   </div>
@@ -260,7 +321,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <div class="ft"><h3 id="reg-t">Réglages de la carte</h3><button type="button" class="pill" id="reg-ok">OK</button></div>
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
-    <p class="exp" id="version" style="float:right;margin:0">Version 146</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 147</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -282,6 +343,21 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <div class="log-d"><table class="log" id="log"></table></div>
   </div>
 </div>
+
+<div class="voile" id="dlg-card" hidden>
+  <div class="dlg large" role="dialog" aria-modal="true" aria-labelledby="card-t">
+    <div class="ft"><h3 id="card-t">Data card</h3><button type="button" class="pill" id="card-print">Imprimer ou PDF</button><button type="button" class="pill" id="card-ok">OK</button></div>
+    <div class="dc-opt">
+      <label>Couloir ±<input id="dc-L" type="number" inputmode="numeric" min="1" max="100">NM</label>
+      <label>Piste ≥<input id="dc-min" type="number" inputmode="numeric" min="0" step="100">m</label>
+      <button type="button" class="pill petit" id="dc-dur" aria-pressed="false">En dur seulement</button>
+      <label>Secours si LDA &lt;<input id="dc-sec" type="number" inputmode="numeric" min="0" step="100" placeholder="—">m</label>
+    </div>
+    <div class="card-ap" id="card-ap"></div>
+  </div>
+</div>
+<div id="imp"></div>
+<div id="avis" role="status" hidden></div>
 
 <script src="lib/maplibre/maplibre-gl.js"></script>
 <script src="lib/mbtiles.js"></script>
@@ -920,7 +996,7 @@ const dm = (v, P, N, w) => { const a = Math.abs(v), d = Math.floor(a), m = (a - 
 const gps = p => dm(p[0], 'N', 'S', 2) + ' ' + dm(p[1], 'E', 'W', 3);
 const hhmmss = h => { const s = Math.round(h * 3600); return [s / 3600 | 0, s % 3600 / 60 | 0, s % 60].map(v => String(v).padStart(2, '0')).join(':'); };
 const lireDuree = t => { const q = String(t || '').trim().split(/[:h'm\s]+/).filter(Boolean).map(Number); if (!q.length || q.some(isNaN)) return null; const [s = 0, m = 0, h = 0] = q.reverse(); return h * 60 + m + s / 60; };   // → minutes
-const fuelDep = () => RC.fuelDep != null ? +RC.fuelDep : avion().reservoir != null ? +avion().reservoir : null;
+const fuelDep = () => avion().reservoir != null ? +avion().reservoir : null;   // le plein de l'avion (réglable dans Avion)
 /* altitude du sol : celle du terrain pour un aérodrome, sinon l'altimétrie IGN (en ligne), gardée en mémoire */
 const ALTI = lire('eb_nav_alti', {}), altiEnCours = new Set();
 const cleAlti = p => p[0].toFixed(4) + ',' + p[1].toFixed(4);
@@ -1004,6 +1080,7 @@ function tracer() {
   if (!$('dlg-log').hidden) dessinerLog(c);
   majCoupe();
   ecrire('eb_nav_route', pts);
+  etatBrief(); suivreBrief();
   pts.forEach(x => {                                         // altitude du sol des nouveaux points
     if (x.elevK === cleAlti(x.p) || altiEnCours.has(x)) return;
     altiEnCours.add(x); majAlti(x).then(ok => { altiEnCours.delete(x); if (ok) tracer(); });
@@ -1088,8 +1165,6 @@ function dessinerRoute() {
   $('rc-aff').innerHTML = AFF.map(([k, n]) => `<button type="button" data-a="${k}" aria-pressed="${!!RC.aff[k]}">${n}</button>`).join('') + `<button type="button" data-a="*" aria-pressed="${tout}">Tout</button>`;
   $('rc-coul').innerHTML = COULEURS.map(c => `<button type="button" data-c="${c}" aria-pressed="${c === RC.couleur}" style="background:${c}" aria-label="Couleur ${c}"></button>`).join('');
   $('rc-ep').value = RC.ep; $('rc-ep-v').textContent = RC.ep + ' px';
-  $('rc-fuel').value = RC.fuelDep == null ? '' : RC.fuelDep; $('rc-fuel').placeholder = avion().reservoir != null ? avion().reservoir + ' (plein)' : '—';
-  $('rc-heure').value = RC.heure || ''; $('rc-u').textContent = avion().unite || 'L';
 }
 function sauverRC() {
   ecrire('eb_nav_routecfg', RC); document.documentElement.style.setProperty('--mag', RC.couleur);
@@ -1105,8 +1180,6 @@ $('pan-route').addEventListener('click', e => {
 });
 $('pan-route').addEventListener('input', e => {
   if (e.target.id === 'rc-ep') { RC.ep = +e.target.value; $('rc-ep-v').textContent = RC.ep + ' px'; }
-  if (e.target.id === 'rc-fuel') RC.fuelDep = e.target.value === '' ? null : +e.target.value;
-  if (e.target.id === 'rc-heure') RC.heure = e.target.value;
   sauverRC();
 });
 
@@ -1116,12 +1189,14 @@ $('av-ok').addEventListener('click', () => { $('dlg-av').hidden = true; });
 $('dlg-av').addEventListener('click', e => { if (e.target.id === 'dlg-av') $('dlg-av').hidden = true; });
 
 /* ---------- Fuel log ---------- */
-const heureDe = h => { if (!RC.heure) return '—'; const [H, M] = RC.heure.split(':').map(Number), s = Math.round((H * 60 + M) * 60 + h * 3600) % 86400; return hhmmss(s / 3600); };
+/* heure de décollage : celle du créneau de vol des Réglages (UTC), partagée avec la Météo */
+const heureDeco = () => { try { return localStorage.getItem('deco') || ''; } catch (e) { return ''; } };
+const heureDe = h => { const hd = heureDeco(); if (!hd) return '—'; const [H, M] = hd.split(':').map(Number), s = Math.round((H * 60 + M) * 60 + h * 3600) % 86400; return hhmmss(s / 3600); };
 function dessinerLog(c) {
   c = c || calcul();
   const fd = fuelDep(), mini = +avion().fuelMini || 0, a = avion();
   if (!pts.length) { $('log').innerHTML = ''; $('log-res').textContent = 'Pose des points sur la carte (appui long ou clic droit) pour construire le log.'; return; }
-  const head = `<thead><tr><th>Point</th><th>Infos</th><th>Fuel restant à l'arrivée</th><th>Fuel nécessaire jusqu'à la fin</th><th>Heure</th><th>Cumul</th><th>Track</th><th>Dist.</th><th>Temps branche</th><th>Fuel branche</th><th>Altitude</th><th>Coordonnées</th><th>Alt. terrain</th></tr></thead>`;
+  const head = `<thead><tr><th>Point</th><th>Infos</th><th>Fuel restant à l'arrivée</th><th>Fuel nécessaire jusqu'à la fin</th><th>Heure UTC</th><th>Cumul</th><th>Track</th><th>Dist.</th><th>Temps branche</th><th>Fuel branche</th><th>Altitude</th><th>Coordonnées</th><th>Alt. terrain</th></tr></thead>`;
   const rows = pts.map((x, i) => {
     const k = c.cumul[i], l = c.legs[i - 1], reste = fd == null ? null : fd - k.f, besoin = c.F - k.f + mini;
     return `<tr><td class="pt">${esc(x.label || x.nom)}</td><td class="inf">${esc(x.cons || '')}${x.att ? (x.cons ? '<br>' : '') + 'Attente ' + hhmmss(x.att / 60) : ''}</td>
@@ -1133,11 +1208,181 @@ function dessinerLog(c) {
   $('log').innerHTML = head + '<tbody>' + rows + '</tbody>';
   const fin = fd == null ? null : fd - c.F;
   $('log-res').innerHTML = `${esc(a.nom)}${a.immat ? ' ' + esc(a.immat) : ''} · ${c.D.toFixed(1).replace('.', ',')} NM · ${hhmmss(c.T)} · ${L1(c.F)} consommés`
-    + (fin == null ? ' · carburant au départ à saisir dans Route' : ` · <b class="${fin < mini ? 'alerte' : ''}">${L1(fin)} à l'arrivée</b> (mini ${L1(mini)})`);
+    + (fin == null ? ' · plein à saisir dans Avion' : ` · <b class="${fin < mini ? 'alerte' : ''}">${L1(fin)} à l'arrivée</b> (mini ${L1(mini)})`)
+    + (heureDeco() ? ` · décollage ${heureDeco()} UTC` : ' · heure de décollage : créneau de vol dans Réglages');
 }
 $('btn-log').addEventListener('click', () => { fermerPanneaux(); $('dlg-log').hidden = false; dessinerLog(); $('log-ok').focus(); });
 $('log-ok').addEventListener('click', () => { $('dlg-log').hidden = true; });
 $('dlg-log').addEventListener('click', e => { if (e.target.id === 'dlg-log') $('dlg-log').hidden = true; });
+
+/* petit message en bas de l'écran */
+let avisT = null;
+function avis(t) { const e = $('avis'); e.textContent = t; e.hidden = false; e.classList.remove('sort'); clearTimeout(avisT); avisT = setTimeout(() => { e.classList.add('sort'); setTimeout(() => { e.hidden = true; }, 300); }, 2600); }
+/* ---------- Route : terrains, export GPX, briefing (Météo et NOTAM), data card ---------- */
+/* position le long de la route : distance (NM) à la route, point kilométrique (NM depuis le départ) et côté */
+function surRoute(q) {
+  let best = { d: Infinity, pk: 0, cote: '' }, D = 0;
+  const cx = Math.cos(rad(q[0])) * 60;
+  for (let i = 1; i < pts.length; i++) {
+    const A = pts[i - 1].p, B = pts[i].p, L = dist(A, B);
+    const ax = (A[1] - q[1]) * cx, ay = (A[0] - q[0]) * 60, bx = (B[1] - q[1]) * cx, by = (B[0] - q[0]) * 60;
+    const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l)) : 0;
+    const d = Math.hypot(ax + t * dx, ay + t * dy);
+    if (d < best.d) best = { d, pk: D + L * t, cote: dx * (-ay) - dy * (-ax) > 0 ? 'G' : 'D' };
+    D += L;
+  }
+  return best;
+}
+/* terrain d'un point de la route : posé depuis la fiche d'un aérodrome (nom OACI), ou à moins d'1 NM d'un aérodrome */
+const adDe = x => /^LF[A-Z]{2}$/.test(x.nom) ? x.nom : (ADS.find(a => dist(a.p, x.p) < 1) || {}).id || null;
+const nomRoute = () => { const n = x => adDe(x) || x.label || x.nom; return pts.length ? n(pts[0]) + ' → ' + n(pts[pts.length - 1]) : ''; };
+
+/* GPX 1.1 avec une route (rte) : ForeFlight l'ouvre dans l'éditeur de plan de vol (AirDrop, Fichiers, mail) */
+function gpx() {
+  const vus = new Set();
+  const nom = (x, i) => {
+    let n = adDe(x) || String(x.label || x.nom || '').normalize('NFD').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 10) || 'WPT' + (i + 1);
+    while (vus.has(n)) n = n.slice(0, 8) + (i + 1);
+    vus.add(n); return n;
+  };
+  const x = s => String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+  const rp = pts.map((p, i) => `    <rtept lat="${p.p[0].toFixed(6)}" lon="${p.p[1].toFixed(6)}"><name>${x(nom(p, i))}</name>${p.cons ? `<desc>${x(p.cons)}</desc>` : ''}</rtept>`).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="EasyBrief" xmlns="http://www.topografix.com/GPX/1/1">\n  <rte>\n    <name>${x(nomRoute().replace(' → ', ' - '))}</name>\n${rp}\n  </rte>\n</gpx>\n`;
+}
+async function exporterGpx() {
+  if (pts.length < 2) return avis('Pose au moins deux points pour exporter la route.');
+  const n = nomRoute().replace(' → ', '-').replace(/[^A-Za-z0-9-]/g, '') || 'route', f = new File([gpx()], n + '.gpx', { type: 'application/gpx+xml' });
+  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: n }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+$('rc-gpx').addEventListener('click', exporterGpx);
+
+/* Briefing : la route est écrite dans eb_route_brief ; la Météo prend ses terrains, les NOTAM la tracent et la filtrent.
+   Tant que le lien est actif, chaque changement de la route met le briefing à jour. */
+const BRIEF_L = 10;                                          // NM de part et d'autre de la route
+function terrainsMeteo() {
+  const ids = [], add = id => { if (id && !ids.includes(id)) ids.push(id); };
+  add(adDe(pts[0])); add(adDe(pts[pts.length - 1]));
+  pts.slice(1, -1).forEach(x => add(adDe(x)));
+  ADS.filter(a => TER.ad[a.id] && TER.ad[a.id].src === 'AIP').map(a => ({ id: a.id, r: surRoute(a.p) }))
+    .filter(o => o.r.d <= BRIEF_L).sort((a, b) => a.r.pk - b.r.pk).forEach(o => { if (ids.length < 10) add(o.id); });
+  return ids;
+}
+function envoyerBrief() {
+  if (pts.length < 2) return;
+  const c = calcul(), ads = [...new Set(pts.map(adDe).filter(Boolean))];
+  const r = { t: Date.now(), nom: nomRoute(), c: RC.couleur, L: BRIEF_L, D: c.D, pts: pts.map(x => [+x.p[0].toFixed(5), +x.p[1].toFixed(5)]), ads, wx: terrainsMeteo() };
+  try { localStorage.setItem('eb_route_brief', JSON.stringify(r)); localStorage.setItem('eb_route_meteo', '1'); localStorage.setItem('eb_route_only', '1'); } catch (e) {}
+  RC.brief = r.t; ecrire('eb_nav_routecfg', RC); etatBrief();
+}
+function retirerBrief() {
+  try { localStorage.removeItem('eb_route_brief'); localStorage.setItem('eb_route_meteo', '0'); localStorage.setItem('eb_route_only', '0'); } catch (e) {}
+  RC.brief = null; ecrire('eb_nav_routecfg', RC); etatBrief();
+}
+function etatBrief() {
+  const on = !!RC.brief, b = $('rc-brief');
+  b.setAttribute('aria-pressed', String(on)); b.disabled = !on && pts.length < 2;
+  $('rc-brief-t').textContent = on ? 'Route du briefing' : 'Utiliser pour le briefing';
+  $('rc-brief-s').textContent = on ? 'Météo et NOTAM suivent cette route · toucher pour retirer' : pts.length < 2 ? 'Pose au moins deux points' : 'Météo et NOTAM de cette route';
+}
+let briefT = null;
+const suivreBrief = () => { if (!RC.brief) return; clearTimeout(briefT); briefT = setTimeout(() => { if (pts.length < 2) retirerBrief(); else envoyerBrief(); }, 1200); };
+$('rc-brief').addEventListener('click', () => { if (RC.brief) retirerBrief(); else { envoyerBrief(); avis('Route envoyée : la Météo et les NOTAM la suivent.'); } });
+
+/* ---------- Data card : log de nav et terrains de déroutement le long de la route (format A5, à imprimer ou en PDF) ---------- */
+let ADI = null;
+const chargerAdi = () => ADI ? Promise.resolve(ADI) : fetch('adinfo.json').then(r => r.json()).then(j => (ADI = j)).catch(() => null);
+const DC_DEF = a => /^pc/i.test(a.id || '') || (a.unite === 'lb') ? { L: 25, min: 1000, dur: true, sec: 1600 } : { L: 15, min: 500, dur: false, sec: 0 };
+const dcCfg = () => Object.assign(DC_DEF(avion()), (lire('eb_nav_card', {}) || {})[avion().id] || {});
+const dcSave = o => { const t = lire('eb_nav_card', {}) || {}; t[avion().id] = o; ecrire('eb_nav_card', t); };
+const DUR = /rev[êe]tue|b[ée]ton|bitum|enrob|asphalt|macadam/i;
+function deroutements(k) {
+  if (!ADI) return [];
+  const out = [];
+  for (const [id, a] of Object.entries(ADI.ad)) {
+    if (!a.pos || a.pos[0] == null || /^Priv/.test(a.st)) continue;
+    const rw = a.rw.filter(r => r.L >= k.min && (!k.dur || DUR.test(r.rev)));
+    if (!rw.length) continue;
+    const r = surRoute(a.pos); if (r.d > k.L) continue;
+    const lda = Math.max(...rw.map(x => Math.max(...(x.lda || [x.L]))));
+    out.push({ id, a, rw, r, lda, secours: k.sec > 0 && lda < k.sec });
+  }
+  return out.sort((x, y) => x.r.pk - y.r.pk);
+}
+const ESC = s => esc(s == null ? '' : s);
+function fqTxt(a) {
+  const vus = new Set(), out = [];
+  for (const [svc, nom, fs] of a.fq || []) {
+    const v = fs.filter(f => +f < 137 && !vus.has(f)).slice(0, 2), u = fs.filter(f => +f >= 225 && !vus.has(f)).slice(0, 1);
+    if (!v.length && !u.length) continue;
+    v.concat(u).forEach(f => vus.add(f));
+    out.push(`<span class="dq"><i>${svc}</i>${nom && svc !== 'A/A' ? ' ' + ESC(nom.replace(/\s+(Approche|Tour|Information|Info|Sol|Approach)$/i, '')) : ''} ${v.join(' – ')}${u.length ? ` <u>U</u> ${u[0]}` : ''}</span>`);
+  }
+  return out.join(' · ') || '—';
+}
+function carteHtml() {
+  const c = calcul(), a = avion(), k = dcCfg(), fd = fuelDep(), mini = +a.fuelMini || 0, hd = heureDeco();
+  const fin = fd == null ? null : fd - c.F, jour = new Date().toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const lignes = pts.map((x, i) => {
+    const l = c.legs[i], kk = c.cumul[i], reste = fd == null ? null : fd - kk.f;
+    return `<tr><td class="dp"><b>${ESC(adDe(x) && !x.label ? adDe(x) : x.label || x.nom)}</b><small>${gps(x.p)}</small></td>
+      <td>${i || x.alt != null ? ft(kk.h).replace(' ft', '') : ''}</td><td>${hd ? heureDe(kk.t).slice(0, 5) : '<span class="vide"></span>'}</td><td>${hhmmss(kk.t).slice(0, 5)}</td>
+      <td class="${reste != null && reste < c.F - kk.f + mini ? 'al' : ''}">${reste == null ? '' : L1(reste)}</td>
+      <td class="br">${l ? `<b>${trois(l.rm)}°</b>` : ''}</td><td class="br">${l ? l.d.toFixed(1).replace('.', ',') : ''}</td><td class="br">${l ? court(l.tvol) : ''}</td>
+      <td class="nt">${ESC(x.cons || '')}${x.att ? (x.cons ? ' · ' : '') + 'attente ' + court(x.att / 60) : ''}</td></tr>`;
+  }).join('');
+  const der = deroutements(k);
+  const dl = der.map(o => {
+    const st = /Milit/.test(o.a.st) ? 'MIL' : /Mixte/.test(o.a.st) ? 'MIXTE' : '', res = /R[ée]serv/.test(o.a.st) ? 'réservé État' : /Restreint/.test(o.a.st) ? 'restreint' : '';
+    return `<tr class="${o.secours ? 'sec' : ''}"><td class="da"><b>${ESC(o.a.nom)}</b><small><em>${o.id}</em> · ${o.a.alt != null ? o.a.alt + ' ft' : ''}${st ? ' · <strong>' + st + '</strong>' : ''}${res ? ' · ' + res : ''}${o.secours ? ' · <strong class="s">SECOURS</strong>' : ''}</small></td>
+      <td class="dr">${o.rw.map(r => `<span><b>${r.q}</b> ${r.L}×${r.l}${r.lda ? ` · LDA ${r.lda.map(v => v || '?').join('/')}` : ''}${DUR.test(r.rev) ? '' : ' · herbe'}</span>`).join('')}</td>
+      <td class="df">${fqTxt(o.a)}</td><td class="dk">${Math.round(o.r.pk)}<small>${o.r.d < 1 ? 'sur la route' : Math.round(o.r.d) + ' NM ' + o.r.cote}</small></td></tr>`;
+  }).join('');
+  return `<article class="dc">
+  <header class="dc-h"><span class="dc-k">Data card</span><h1>${ESC(nomRoute())}</h1>
+    <p>${ESC(a.nom)}${a.immat ? ' · ' + ESC(a.immat) : ''} · ${jour}${hd ? ' · décollage ' + hd + ' UTC' : ''}</p></header>
+  <div class="dc-t">
+    <span><small>Distance</small><b>${c.D.toFixed(0)} NM</b></span><span><small>Temps</small><b>${court(c.T)}</b></span>
+    <span><small>Carburant</small><b>${L1(c.F)}</b></span><span class="${fin != null && fin < mini ? 'al' : ''}"><small>À l'arrivée</small><b>${fin == null ? '—' : L1(fin)}</b></span><span><small>Mini</small><b>${L1(mini)}</b></span>
+  </div>
+  <h2>Log de navigation</h2>
+  <table class="dc-log"><thead><tr><th>Point</th><th>Alt. ft</th><th>HE UTC</th><th>Cumul</th><th>Fuel</th><th>Rm</th><th>NM</th><th>Temps</th><th>Notes</th></tr></thead><tbody>${lignes}</tbody></table>
+  <p class="dc-n">Rm, NM et temps : branche vers le point suivant. Fuel : restant au point (plein ${fd == null ? '—' : L1(fd)}, roulage compris).</p>
+  <h2>Terrains de déroutement et secours <small>à ${k.L} NM ou moins de la route · pistes ≥ ${k.min} m${k.dur ? ' en dur' : ''}${k.sec ? ' · secours : LDA &lt; ' + k.sec + ' m' : ''}</small></h2>
+  ${der.length ? `<table class="dc-der"><thead><tr><th>Aérodrome · OACI · alt</th><th>Pistes (m)</th><th>Fréquences (MHz)</th><th>PK NM</th></tr></thead><tbody>${dl}</tbody></table>` : `<p class="dc-n">${ADI ? 'Aucun terrain dans ce couloir.' : 'Liste des terrains indisponible (hors connexion).'}</p>`}
+  <footer class="dc-f">EasyBrief · AIP France AIRAC ${ADI ? ADI.airac.split('-').reverse().join('/') : '—'} · PK : distance depuis le départ, G/D : côté de la route · à vérifier avec les documents officiels</footer>
+</article>`;
+}
+function dessinerCarte() {
+  const k = dcCfg();
+  $('dc-L').value = k.L; $('dc-min').value = k.min; $('dc-sec').value = k.sec || ''; $('dc-dur').setAttribute('aria-pressed', String(!!k.dur));
+  $('card-ap').innerHTML = carteHtml();
+  const p = $('card-ap').firstElementChild, w = $('card-ap').clientWidth;
+  if (p) p.style.zoom = Math.min(1, (w - 2) / p.offsetWidth);
+}
+$('rc-card').addEventListener('click', () => {
+  if (pts.length < 2) return avis('Pose au moins deux points pour faire la data card.');
+  fermerPanneaux(); $('dlg-card').hidden = false; dessinerCarte(); chargerAdi().then(() => { if (!$('dlg-card').hidden) dessinerCarte(); });
+});
+$('card-ok').addEventListener('click', () => { $('dlg-card').hidden = true; });
+$('dlg-card').addEventListener('click', e => {
+  if (e.target.id === 'dlg-card') $('dlg-card').hidden = true;
+  if (e.target.id === 'dc-dur') { const k = dcCfg(); k.dur = !k.dur; dcSave(k); dessinerCarte(); }
+});
+$('dlg-card').addEventListener('change', e => {
+  const k = dcCfg(), v = +e.target.value;
+  if (e.target.id === 'dc-L' && v > 0 && v <= 100) k.L = v;
+  else if (e.target.id === 'dc-min' && v >= 0) k.min = v;
+  else if (e.target.id === 'dc-sec' && v >= 0) k.sec = v;
+  else return;
+  dcSave(k); dessinerCarte();
+});
+$('card-print').addEventListener('click', () => {
+  $('imp').innerHTML = carteHtml();
+  const t = document.title; document.title = 'Data card ' + nomRoute().replace(' → ', '-');
+  setTimeout(() => { print(); document.title = t; }, 50);
+});
 
 /* ---------- Coupe verticale : relief (altimétrie IGN), zones dans un couloir de part et d'autre de la route, profil de vol ---------- */
 const CP = Object.assign({ ouvert: false, lat: 15 }, lire('eb_nav_coupe', {}));
