@@ -490,7 +490,7 @@
   .fr-sat.on input{display:block}
   .sat-on .terre{fill:none !important;stroke:rgba(255,255,255,.7) !important;filter:none !important}
   .sat-on #fr-svg .st .oaci{stroke:rgba(0,0,0,.65);fill:#fff;opacity:1}
-  .fr-zone{position:relative;overflow:hidden;border-radius:18px;touch-action:none;aspect-ratio:500/480;cursor:grab;user-select:none;-webkit-user-select:none;
+  .fr-zone{position:relative;overflow:hidden;border-radius:18px;touch-action:none;overscroll-behavior:contain;aspect-ratio:500/480;cursor:grab;user-select:none;-webkit-user-select:none;
     background:radial-gradient(120% 90% at 30% 20%,var(--fill),var(--fill)); background:radial-gradient(120% 90% at 30% 20%,color-mix(in srgb,var(--blue) 9%,var(--fill)),color-mix(in srgb,var(--blue) 15%,var(--fill)));
     box-shadow:inset 0 0 0 1px var(--sep)}
   .fr-zone:active{cursor:grabbing}
@@ -1743,7 +1743,7 @@ html.verrou #porte{display:grid}
     if (v === 'meteo' && meteoPerimee) { try { localStorage.setItem('vue_app', 'meteo'); } catch (e) {} location.reload(); return; }
     const notam = v === 'notam', nav = v === 'nav';
     if (notam) chargerNotam();
-    if (nav && !cadreNav.src) cadreNav.src = 'nav.html?v=164';   // numéro de version : jamais une ancienne copie
+    if (nav && !cadreNav.src) cadreNav.src = 'nav.html?v=165';   // numéro de version : jamais une ancienne copie
     document.body.classList.toggle('notam', notam || nav);       // vue plein écran (la page Météo est masquée)
     document.body.classList.toggle('vnav', nav);
     bas.classList.toggle('notam', notam);
@@ -2114,6 +2114,18 @@ if ('serviceWorker' in navigator) {
     else dessiner(false);
   };
   zone.addEventListener('pointerup', fini); zone.addEventListener('pointercancel', fini);
+  // iPhone : le geste sur la carte ne doit jamais faire défiler la page (touch-action ne suffit pas toujours)
+  zone.addEventListener('touchmove', e => { if (!e.target.closest('.fr-pop')) e.preventDefault(); }, { passive: false });
+  // Les fiches METAR/TAF au-dessus se remplissent ou rétrécissent pendant qu'on regarde la carte ; Safari ne compense pas
+  // le défilement : on garde la carte au même endroit de l'écran quand le contenu au-dessus change de hauteur.
+  let hautCarte = zone.getBoundingClientRect().top + scrollY;
+  new ResizeObserver(() => {
+    const r = zone.getBoundingClientRect(), haut = r.top + scrollY, d = haut - hautCarte;
+    hautCarte = haut;
+    if (!d || document.body.classList.contains('notam')) return;
+    const avant = r.top - d;                                       // position à l'écran avant le changement
+    if (avant < innerHeight && avant + r.height > 0) scrollBy(0, d);  // la carte était visible : elle ne bouge pas
+  }).observe(document.body);
   zone.addEventListener('wheel', e => { if (e.target.closest('.fr-pop')) return; e.preventDefault(); const r = zone.getBoundingClientRect();
     zoomAutour(Math.exp(-e.deltaY * 0.0025), e.clientX - r.left, e.clientY - r.top); planif(); }, { passive: false });
   zone.addEventListener('dblclick', e => { const r = zone.getBoundingClientRect(); zoomAutour(2, e.clientX - r.left, e.clientY - r.top); dessiner(false); });
