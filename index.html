@@ -823,6 +823,9 @@ html.verrou #porte{display:grid}
 
 <script>
   const CLE = 'af8e322af416495eb32409ac198a05a4';
+  // Relais Cloudflare (dossier relais-meteo/) vers aviationweather.gov : gratuit et sans quota journalier.
+  // Vide : l'appli interroge CheckWX directement, comme avant. Le relais tombe en panne : CheckWX prend le relais.
+  const RELAIS_METEO = '';
   // route envoyée par la carte Navigation : ses terrains remplacent la liste, tant qu'on ne revient pas à « Ma liste »
   const routeWx = (() => { try { const r = JSON.parse(localStorage.getItem('eb_route_brief') || 'null'); return r && r.wx && r.wx.length && localStorage.getItem('eb_route_meteo') !== '0' ? r : null; } catch (e) { return null; } })();
   const ids = routeWx ? routeWx.wx.slice() : (localStorage.getItem('cwx_ids') || 'LFBG,LFBL,LFBU,LFBH').split(',').filter(Boolean);
@@ -1655,10 +1658,27 @@ html.verrou #porte{display:grid}
   chargerWebcams();
   setInterval(chargerWebcams, 9 * 60000);   // les liens d'images Windy expirent après 10 min
 
-  /* ---------- METAR / TAF : API CheckWX, par lots de 10 aérodromes ----------
+  /* ---------- METAR / TAF : relais aviationweather.gov, sinon API CheckWX par lots de 10 aérodromes ----------
      Le widget CheckWX envoyait une seule demande pour tous les aérodromes : au-delà d'une vingtaine,
-     l'API répond 422 et chaque case affichait « HTTP Error: 422 ». */
-  const CWX_LOT = 10;
+     l'API répond 422 et chaque case affichait « HTTP Error: 422 ».
+     CheckWX gratuit : 200 demandes par jour seulement depuis juin 2026, d'où le relais. */
+  const CWX_LOT = 10, RELAIS_LOT = 100;
+  let relaisOk = !!RELAIS_METEO;
+  async function relaisLot(type, st) {
+    const r = await fetch(`${RELAIS_METEO.replace(/\/$/, '')}/${type.toLowerCase()}/${st.join(',')}`);
+    if (!r.ok) throw new Error('relais HTTP ' + r.status);
+    const j = await r.json();
+    return Array.isArray(j.data) ? j.data.filter(x => typeof x === 'string') : [];
+  }
+  async function meteoLot(type, st) {
+    if (relaisOk) {
+      try { return await relaisLot(type, st); }
+      catch (e) { relaisOk = false; console.warn('Relais météo indisponible, CheckWX en secours', e); }   // jusqu'au prochain chargement
+    }
+    const out = [];
+    for (let i = 0; i < st.length; i += CWX_LOT) out.push(...await cwxLot(type, st.slice(i, i + CWX_LOT)));
+    return out;
+  }
   async function cwxLot(type, st) {
     const r = await fetch(`https://api.checkwx.com/${type.toLowerCase()}/${st.join(',')}`, { headers: { 'X-API-Key': CLE } });
     if (r.status === 422 && st.length > 1) {                       // lot refusé : on le coupe en deux (un code inconnu ne bloque que lui)
@@ -1678,10 +1698,11 @@ html.verrou #porte{display:grid}
   let cwxWidget = false;
   async function chargerMeteo() {
     if (cwxWidget) return;
-    const lots = []; for (let i = 0; i < ids.length; i += CWX_LOT) lots.push(ids.slice(i, i + CWX_LOT));
+    const n = relaisOk ? RELAIS_LOT : CWX_LOT;
+    const lots = []; for (let i = 0; i < ids.length; i += n) lots.push(ids.slice(i, i + n));
     for (const type of ['METAR', 'TAF']) for (const st of lots) {
       try {
-        const brut = {}; (await cwxLot(type, st)).forEach(t => { const k = cwxStation(t); if (k && !brut[k]) brut[k] = t.trim(); });
+        const brut = {}; (await meteoLot(type, st)).forEach(t => { const k = cwxStation(t); if (k && !brut[k]) brut[k] = t.trim(); });
         st.forEach(id => cwxCase(type, id, brut[id] ? `<div class="checkwx-item">${esc(brut[id])}</div>` : ''));
       } catch (e) {
         if (!e.statut || e.statut === 401 || e.statut === 403) { secoursWidget(); return; }   // API injoignable depuis ce navigateur : widget CheckWX
