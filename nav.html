@@ -7,11 +7,16 @@
 <link rel="stylesheet" href="lib/maplibre/maplibre-gl.css">
 <style>
 /* Section Navigation : carte MapLibre (WebGL) avec MBTiles 500k / 100k importées + photo IGN, couches de l'AIP, route avec fiches de point, avions */
+/* charte EasyBrief : verre, pilules, bleu #0071E3 */
 :root{color-scheme:light dark;
-  --bg:#f2f2f7;--card:#fff;--fill:rgba(118,118,128,.12);--ink:#000;--sub:#8e8e93;--sep:rgba(60,60,67,.18);
-  --blue:#007aff;--red:#ff3b30;--ok:#34c759;--mag:#d0109a;--glass:rgba(255,255,255,.88);--sh:0 2px 10px rgba(0,0,0,.18);--off:#e5e5ea}
+  --bg:#f5f5f7;--card:#fff;--fill:rgba(118,118,128,.12);--ink:#1d1d1f;--sub:#6e6e73;--sep:rgba(0,0,0,.09);
+  --blue:#0071e3;--soft:rgba(0,113,227,.10);--red:#ff3b30;--ok:#34c759;--mag:#d0109a;
+  --glass:rgba(255,255,255,.80);--edge:rgba(0,0,0,.06);--hi:rgba(255,255,255,.95);
+  --sh:inset 0 1px 0 var(--hi),inset 0 0 0 .5px var(--edge),0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.10);--off:#e5e5ea;--sel:#fff}
 @media (prefers-color-scheme: dark){
-  :root{--bg:#000;--card:#1c1c1e;--fill:#2c2c2e;--ink:#fff;--sep:rgba(84,84,88,.6);--blue:#0a84ff;--red:#ff453a;--glass:rgba(30,30,32,.88);--off:#39393d}
+  :root{--bg:#000;--card:#1c1c1e;--fill:rgba(118,118,128,.24);--ink:#f5f5f7;--sub:#98989d;--sep:rgba(255,255,255,.10);
+    --blue:#0a84ff;--soft:rgba(10,132,255,.18);--red:#ff453a;--glass:rgba(36,36,38,.78);--edge:rgba(255,255,255,.08);--hi:rgba(255,255,255,.10);
+    --sh:inset 0 1px 0 var(--hi),inset 0 0 0 .5px var(--edge),0 8px 24px rgba(0,0,0,.4);--off:#39393d;--sel:#636366}
 }
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
@@ -25,7 +30,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 .maplibregl-ctrl-attrib{font-size:10px}
 .mk{cursor:pointer;-webkit-touch-callout:none}.mk.leg{pointer-events:none;cursor:default}
 
-.flot{position:absolute;z-index:900;background:var(--glass);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:var(--sh);border-radius:14px}
+.flot{position:absolute;z-index:900;background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:var(--sh);border-radius:14px}
 
 /* menu Couches, en haut à gauche */
 #btn-couches{top:10px;left:max(10px,env(safe-area-inset-left));height:36px;padding:0 7px 0 8px;border:0;border-radius:10px;display:flex;align-items:center;gap:2px;color:var(--blue)}
@@ -34,38 +39,44 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 #btn-couches[aria-expanded=true] .fl{transform:rotate(180deg)}
 #outils{position:absolute;top:10px;left:calc(max(10px,env(safe-area-inset-left)) + 50px);display:flex;gap:6px;z-index:900}
 .outil{position:static;width:36px;height:36px;border:0;border-radius:10px;display:grid;place-items:center;color:var(--blue);padding:0}
-.outil svg{width:19px;height:19px}.outil[aria-expanded=true]{background:var(--blue);color:#fff}
-#menu{top:52px;left:max(10px,env(safe-area-inset-left));width:172px;max-height:calc(100% - 70px);overflow:auto;padding:4px;display:none;border-radius:10px}
+.outil svg{width:18px;height:18px}.outil[aria-expanded=true]{background:var(--blue);color:#fff}
+#outils .outil,#btn-couches{transition:transform .15s}#outils .outil:active,#btn-couches:active{transform:scale(.94)}
+#menu{top:52px;left:max(10px,env(safe-area-inset-left));width:190px;max-height:calc(100% - 70px);overflow:auto;padding:4px;display:none;border-radius:10px}
 #menu.ouvert{display:block}
-#menu hr{border:0;border-top:.5px solid var(--sep);margin:3px 4px}
-.ligne{display:flex;align-items:center;gap:8px;width:100%;min-height:30px;padding:4px 9px;border:0;border-radius:6px;background:transparent;text-align:left;color:var(--sub);font:600 13px -apple-system,sans-serif;transition:background .12s,color .12s}
-.ligne i{width:8px;height:8px;border-radius:2px;flex:none;background:var(--c);opacity:.45}
-.ligne[aria-checked=true]{background:var(--blue);color:#fff}
-.ligne[aria-checked=true] i{opacity:1;box-shadow:0 0 0 1.5px #fff}
+#menu hr{border:0;border-top:.5px solid var(--sep);margin:4px 8px}
+.ligne{display:flex;align-items:center;gap:9px;width:100%;min-height:30px;padding:4px 9px;border:0;border-radius:7px;background:transparent;text-align:left;color:var(--sub);font:500 13px/1.2 -apple-system,sans-serif;letter-spacing:-.01em;transition:background .15s,color .15s}
+.ligne i{width:9px;height:9px;border-radius:50%;flex:none;border:1.5px solid var(--c);opacity:.55}
+.ligne[aria-checked=true]{background:var(--soft);color:var(--ink);font-weight:600}
+.ligne[aria-checked=true] i{opacity:1;background:var(--c)}
+.ligne::after{content:"";width:12px;height:12px;flex:none;order:3}
+.ligne[aria-checked=true]::after{background:var(--blue);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
 .ligne span.t{flex:1}
-.pan{top:52px;left:calc(max(10px,env(safe-area-inset-left)) + 50px);width:min(300px,calc(100% - 70px));padding:10px 12px 12px;border-radius:12px;max-height:calc(100% - 70px);overflow:auto}
-.ph{font:600 12px -apple-system,sans-serif;color:var(--sub);margin:8px 0 5px}.ph:first-child{margin-top:0}
-.chips{display:flex;flex-wrap:wrap;gap:5px}
-.chips button{border:0;border-radius:7px;padding:5px 9px;background:var(--fill);color:var(--sub);font:600 12px -apple-system,sans-serif}
-.chips button[aria-pressed=true]{background:var(--blue);color:#fff}
-.couls{display:flex;gap:7px;flex-wrap:wrap}
-.couls button{width:26px;height:26px;border-radius:50%;border:2px solid var(--card);box-shadow:0 0 0 1px var(--sep);padding:0}
+.pan{z-index:960;top:52px;left:calc(max(10px,env(safe-area-inset-left)) + 50px);width:min(300px,calc(100% - 70px));padding:10px 12px 12px;border-radius:12px;max-height:calc(100% - 70px);overflow:auto}
+.ph{font:600 11px -apple-system,sans-serif;color:var(--sub);text-transform:uppercase;letter-spacing:.06em;margin:12px 2px 6px}.ph:first-child{margin-top:2px}
+.chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--fill);border-radius:9px;padding:2px;gap:2px}
+.chips button{border:0;border-radius:7px;padding:5px 2px;background:transparent;color:var(--ink);font:500 12px -apple-system,sans-serif}
+.chips button[aria-pressed=true]{background:var(--sel);font-weight:600;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+.couls{display:flex;gap:8px;flex-wrap:wrap;padding:0 2px}
+.couls button{width:24px;height:24px;border-radius:50%;border:2px solid var(--card);box-shadow:0 0 0 1px var(--sep);padding:0}
 .couls button[aria-pressed=true]{box-shadow:0 0 0 2.5px var(--blue)}
 .rg{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--sub);margin-top:8px}.rg input{flex:1;padding:0;background:none}.rg b{width:2.2em;text-align:right;color:var(--ink);font-size:13px}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
 .g2 label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--sub);font-weight:500}.g2 input{padding:7px 8px;font-size:15px}
 
 /* fiche d'un point, sur le modèle du schéma d'Olivier */
-.fiche{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1.5px solid var(--sep);border-radius:12px;overflow:hidden}
-.fiche .c{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:6px 8px;border-right:1px solid var(--sep);border-bottom:1px solid var(--sep);font-size:12px;color:var(--sub);font-weight:500;min-height:54px}
+.fiche{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--card);border-radius:12px;overflow:hidden;box-shadow:inset 0 0 0 .5px var(--sep)}
+.fiche .c{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:7px 9px;border-right:.5px solid var(--sep);border-bottom:.5px solid var(--sep);font-size:11px;color:var(--sub);font-weight:500;min-height:54px;letter-spacing:.01em}
+.fiche .c>span:first-child{text-transform:uppercase;letter-spacing:.05em;font-size:10px;font-weight:600}
 .fiche .c1{grid-column:span 1}.fiche .c2{grid-column:span 2}.fiche .c3{grid-column:span 3}.fiche .c4{grid-column:span 4}.fiche .c6{grid-column:1/-1;border-right:0;border-bottom:0}
 .fiche .c4,.fiche .c3,.fiche .fin{border-right:0}
-.fiche input,.fiche textarea{padding:5px 7px;font-size:15px;border-radius:7px}
+.fiche input,.fiche textarea{padding:5px 7px;font-size:15px;border-radius:7px;background:transparent;box-shadow:inset 0 0 0 .5px var(--sep)}
+.fiche input:focus,.fiche textarea:focus{background:var(--soft);box-shadow:inset 0 0 0 1px var(--blue);outline:0}
 .fiche b{color:var(--ink);font-size:14px}.fiche b.gros{font-size:17px}.fiche small{font-size:12px}
 .mono{font-family:ui-monospace,Menlo,monospace}
 .segv{padding:4px!important;gap:3px!important}
-.segv button{flex:1;border:0;border-radius:7px;background:var(--fill);color:var(--sub);font:600 12px -apple-system,sans-serif;padding:3px 4px;line-height:1.15}
-.segv button[aria-pressed=true]{background:var(--blue);color:#fff}
+.segv{background:var(--card)}
+.segv button{flex:1;border:0;border-radius:7px;background:var(--fill);color:var(--ink);font:500 12px -apple-system,sans-serif;padding:3px 4px;line-height:1.15}
+.segv button[aria-pressed=true]{background:var(--soft);color:var(--blue);font-weight:700;box-shadow:inset 0 0 0 1px var(--blue)}
 .fiche .note textarea{min-height:76px}
 .alerte{color:var(--red)!important}
 
@@ -91,6 +102,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 .feuille{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));max-width:560px;margin:0 auto;padding:12px 14px 14px;z-index:950;max-height:calc(100% - 24px);overflow:auto;overscroll-behavior:contain}
 #info{max-height:46%}
 .ft{display:flex;align-items:center;gap:10px;margin-bottom:8px}.ft h3{flex:1;margin:0;font:700 19px -apple-system,"SF Pro Display",sans-serif}
+.lien{border:0;background:none;padding:6px 2px;font-weight:600;font-size:14px;color:var(--blue)}
 .pill{border:0;background:var(--fill);min-height:36px;padding:0 12px;border-radius:18px;font-weight:600;font-size:14px;color:var(--blue)}
 .rouge{color:var(--red)!important}
 .grille{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px}
@@ -109,6 +121,15 @@ input,textarea{font:16px -apple-system,sans-serif;color:var(--ink);background:va
 .zn{display:block;font-size:15px}.zr{display:block;color:var(--sub);font-size:13px;margin:2px 0 6px}
 .zc .tg{display:inline-block;font:700 11px -apple-system,sans-serif;color:#fff;border-radius:5px;padding:1px 6px;margin-right:6px;vertical-align:1px}
 #info-alt:empty{display:none}#info-alt{margin:-4px 0 6px}
+.adq{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px}
+.adq a,.adq button{display:inline-flex;align-items:center;gap:5px;text-decoration:none;border:0;border-radius:980px;padding:7px 13px;background:var(--soft);color:var(--blue);font:600 13px -apple-system,sans-serif}
+.adq a::after{content:"↗";font-size:11px;opacity:.7}
+.adb{background:var(--card);border-radius:12px;box-shadow:inset 0 0 0 .5px var(--sep);padding:2px 12px;margin-bottom:10px}
+.adb h5{margin:10px 0 2px;font:600 10px -apple-system,sans-serif;color:var(--sub);text-transform:uppercase;letter-spacing:.06em}
+.adr{display:flex;align-items:baseline;gap:10px;padding:7px 0;border-top:.5px solid var(--sep);font-size:14px}.adb h5+.adr{border-top:0}
+.adr b{font:700 14px ui-monospace,Menlo,monospace;min-width:5.2em}.adr span{flex:none;color:var(--ink);white-space:nowrap}.adr small{flex:1;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.adr>span:only-of-type:last-child{flex:1}
+.adr.ap{flex-wrap:wrap;gap:6px 8px}.adr.ap b{min-width:4em}.adr.ap a{background:var(--soft);border-radius:980px;padding:3px 10px;font-size:12px}.adr small{color:var(--sub);font-size:12px}
+.adr a{color:var(--blue);text-decoration:none;font-weight:600;font-size:13px}
 .znav{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:4px;border-radius:12px;background:var(--fill)}.znav>span{flex:1;text-align:center;line-height:1.2}
 .znav b{display:block;font-size:13px}.znav small{display:block;color:var(--sub);font-size:12px}.znav .pill{min-width:44px;min-height:32px;background:var(--card)}.znav .pill:disabled{opacity:.35}
 .zl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;font-size:14px;padding:3px 0}.zl>span:first-child{color:var(--sub)}
@@ -176,13 +197,15 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
       <label><span>Carburant au départ <small>L</small></span><input id="rc-fuel" type="number" inputmode="decimal" min="0" placeholder="—"></label>
       <label><span>Heure de départ</span><input id="rc-heure" type="time" step="60"></label>
     </div>
-    <button type="button" class="pill rouge" id="wp-tout">Effacer la route</button>
+    <button type="button" class="lien rouge" id="wp-tout">Effacer la route</button>
   </div>
   <div class="flot" id="fonds" role="group" aria-label="Fonds de carte"></div>
 
   <div class="flot feuille" id="info" hidden>
     <div class="ft"><h3 id="info-t">Infos</h3><button type="button" class="pill" id="info-x">Fermer</button></div>
     <p class="exp" id="info-alt"></p>
+    <div id="info-ad" hidden></div>
+    <button type="button" class="lien" id="info-ret" hidden></button>
     <div class="znav" id="info-nav" hidden><button type="button" class="pill" id="info-bas" aria-label="Zone du dessous">‹</button><span><b id="info-pos"></b><small id="info-aide"></small></span><button type="button" class="pill" id="info-haut" aria-label="Zone du dessus">›</button></div>
     <div id="info-l"></div>
     <button type="button" class="pill" id="info-add">Poser un point ici</button>
@@ -193,7 +216,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <div class="fiche">
       <label class="c c2"><span>Nom</span><input id="wp-label" maxlength="24" placeholder="ex. Château d'eau"></label>
       <label class="c c4"><span>Coordonnées GPS</span><input id="wp-gps" class="mono" spellcheck="false" autocapitalize="characters" placeholder="N43° 48.991' E001° 44.340'"><small id="wp-elev"></small></label>
-      <label class="c c2"><span>Vitesse à partir de ce point <small>kt</small></span><input id="wp-vit" type="number" inputmode="numeric" placeholder="avion"></label>
+      <label class="c c2"><span>Vitesse dès ce point · kt</span><input id="wp-vit" type="number" inputmode="numeric" placeholder="avion"></label>
       <div class="c c4"><span id="wp-br-t">Branche suivante</span><b id="wp-br" class="mono"></b><small id="wp-br2"></small></div>
       <label class="c c2"><span>Altitude</span><input id="wp-alt" type="number" inputmode="numeric" step="100" placeholder="—"></label>
       <div class="c c1 segv" role="group" aria-label="Unité" id="wp-unite"><button type="button" data-u="AGL">AGL</button><button type="button" data-u="ft">Alt</button><button type="button" data-u="FL">FL</button></div>
@@ -448,6 +471,7 @@ const donner = (id, data) => pret.then(() => map.getSource(id).setData(data));
 fetch('frontiere.json').then(r => r.json()).then(p => donner('front', { type: 'Feature', geometry: { type: 'LineString', coordinates: p.map(ll) } })).catch(() => {});
 fetch('zinfo.json').then(r => r.json()).then(j => { ZI = j; }).catch(() => {});
 fetch('terrains.json').then(r => r.json()).then(t => {
+  TER = t;
   for (const [id, v] of Object.entries(t.ad || {})) {
     const p = (v.pistes || []).filter(x => x.pos).map(x => x.pos); if (!p.length) continue;
     ADS.push({ id, nom: v.nom || id, p: [p.reduce((s, x) => s + x[0], 0) / p.length, p.reduce((s, x) => s + x[1], 0) / p.length], alt: v.alt });
@@ -527,6 +551,36 @@ function bornes(z) {
   return { bas: inf.length ? inf[0] : v.length > 1 ? v[v.length - 1] : Infinity, haut: sup.length ? sup[0] : v.length ? v[0] : Infinity };
 }
 let zoneI = 0;
+let TER = { ad: {}, base: '' };
+const urlVac = id => TER.base ? TER.base.replace(/FRANCE\/AIRAC[^/]*\/html\/eAIP\/?$/, '') + 'Atlas-VAC/PDF_AIPparSSection/VAC/AD/AD-2.' + id + '.pdf' : null;
+function pistesTxt(ps) {
+  const vus = new Set(), out = [];
+  ps.forEach((p, i) => {
+    if (vus.has(i)) return; vus.add(i);
+    const j = ps.findIndex((o, k) => !vus.has(k) && o.L === p.L && o.l === p.l && o.rev === p.rev); if (j >= 0) vus.add(j);
+    const q = j >= 0 ? [p, ps[j]] : [p];
+    out.push(`<div class="adr"><b>${q.map(o => esc(o.q)).join('/')}</b><span>${p.L ? p.L.toLocaleString('fr-FR') + (p.l ? ' × ' + p.l : '') + ' m' : '—'}</span><small>${[q.some(o => o.mag) && 'QFU ' + q.map(o => esc(o.mag || '—')).join('/'), p.rev && p.rev !== 'unk' && esc(p.rev)].filter(Boolean).join(' · ')}</small></div>`);
+  });
+  return out.join('');
+}
+function vueAd(ad) {
+  const t = TER.ad[ad.id] || {}, vac = /^LF/.test(ad.id) && urlVac(ad.id), ad2 = t.src === 'AIP' && TER.base ? TER.base + 'FR-AD-2.' + ad.id + '-fr-FR.html' : null;
+  const parRwy = {};                                         // approches groupées par piste : RWY 14L  ILS Y · ILS Z · RNP
+  (t.iac || []).forEach(c => { const k = c.rwy || '—'; (parRwy[k] = parRwy[k] || []).push(c); });
+  const iac = Object.entries(parRwy).map(([k, l]) => `<div class="adr ap"><b>${k === '—' ? 'AD' : 'RWY ' + esc(k)}</b>${l.map(c => `<a href="${esc(TER.base + c.pdf)}" target="_blank" rel="noopener">${esc(c.carte.replace(/^IAC\s*/, '').replace(/^RWY\w+\s*/, '').replace(/FNA\s*/, '').replace(/CAT\s*[\d_ ]+/, '').replace(/\s+(LOC|DME)\b.*$/, '').trim() || 'Carte')}</a>`).join('')}</div>`).join('');
+  $('info-ad').innerHTML = `<div class="adq">${vac ? `<a href="${esc(vac)}" target="_blank" rel="noopener">Carte VAC</a>` : ''}${ad2 ? `<a href="${esc(ad2)}" target="_blank" rel="noopener">Fiche AD 2</a>` : ''}<button type="button" id="ad-route">Ajouter à la route</button></div>
+    <div class="adb"><h5>Pistes</h5>${pistesTxt(t.pistes || []) || '<div class="adr"><span>Non publiées</span></div>'}</div>
+    ${iac ? `<div class="adb"><h5>Approches aux instruments</h5>${iac}</div>` : ''}
+    ${infoZ.length ? `<button type="button" class="lien" id="ad-zones">Espaces aériens à cet endroit (${infoZ.length}) ›</button>` : ''}
+    ${t.src !== 'AIP' ? '<p class="exp">Terrain hors eAIP : pistes d\'après OurAirports, base libre non officielle.</p>' : TER.airac ? `<p class="exp">eAIP France, AIRAC ${esc(TER.airac)}.</p>` : ''}`;
+  $('info-ad').hidden = false; $('info-nav').hidden = true; $('info-l').innerHTML = ''; $('info-add').hidden = true; $('info-ret').hidden = true;
+  donner('surb', VIDEFC);
+}
+$('info-ad').addEventListener('click', e => {
+  if (e.target.id === 'ad-route') { fermerInfo(); ajouter(infoAd.p, infoAd.id); }
+  if (e.target.id === 'ad-zones') { $('info-ad').hidden = true; $('info-add').hidden = false; $('info-ret').hidden = false; $('info-ret').textContent = '‹ ' + infoAd.id; choisirZone(0, ''); }
+});
+$('info-ret').addEventListener('click', () => vueAd(infoAd));
 function montrerInfo(p, ad) {
   infoP = p; infoAd = ad || null;
   const on = Object.fromEntries(COUCHES.map(k => [k.id, k.on]));
@@ -537,7 +591,7 @@ function montrerInfo(p, ad) {
   $('info-alt').textContent = ad && ad.alt != null ? `Altitude du terrain : ${ad.alt} ft` : '';
   $('info-add').textContent = ad ? 'Ajouter ' + ad.id + ' à la route' : 'Poser un point ici';
   $('info').hidden = false;
-  choisirZone(0, '');
+  if (ad) vueAd(ad); else { $('info-ad').hidden = true; $('info-ret').hidden = true; $('info-add').hidden = false; choisirZone(0, ''); }
   const y = ecran(p).y, h = map.getContainer().clientHeight; if (y > h * 0.45) map.panBy([0, y - h * 0.28]);
 }
 function choisirZone(i, sens) {
@@ -866,7 +920,7 @@ $('wp').addEventListener('submit', e => { e.preventDefault(); fermerWp(); });
 $('wp-ok').addEventListener('click', fermerWp);
 $('wp-tout').addEventListener('click', () => { if ($('wp-tout').dataset.ok) { ouvert = null; pts.length = 0; $('wp').hidden = true; fermerRoute(); delete $('wp-tout').dataset.ok; $('wp-tout').textContent = 'Effacer la route'; tracer(); } else { $('wp-tout').dataset.ok = '1'; $('wp-tout').textContent = 'Confirmer : tout effacer'; } });
 /* ---------- Panneau Route ---------- */
-const AFF = [['cap', 'Track'], ['dist', 'Distance'], ['temps', 'Temps'], ['fuel', 'Fuel']];
+const AFF = [['cap', 'Track'], ['dist', 'Dist.'], ['temps', 'Temps'], ['fuel', 'Fuel']];
 const COULEURS = ['#d0109a', '#e8590c', '#f2c200', '#2f9e44', '#1971c2', '#7048e8', '#111111'];
 function dessinerRoute() {
   const tout = AFF.every(([k]) => RC.aff[k]);
