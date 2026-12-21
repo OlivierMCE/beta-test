@@ -150,6 +150,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 .act[aria-pressed=true] .ai{background:var(--mag);color:#fff}
 .act[aria-pressed=true] .coche{border-color:var(--mag);background:var(--mag) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center/12px no-repeat}
 .act:disabled{opacity:.45;cursor:default}
+.act.cl{cursor:default;padding-left:48px}.cl-v{display:flex;align-items:center;gap:4px;font-size:12.5px;color:var(--sub)}
+.cl-v input{width:3.6em;border:0;border-radius:7px;background:var(--card);color:var(--ink);font:600 13px -apple-system,sans-serif;padding:5px 6px;text-align:right}
 .log-d{overflow:auto;border-radius:10px;border:1px solid var(--sep)}
 .log{border-collapse:collapse;width:100%;font-size:12.5px;white-space:nowrap}
 .log th{position:sticky;top:0;background:var(--fill);backdrop-filter:blur(8px);text-align:left;font-weight:600;color:var(--sub);padding:6px 8px;font-size:11.5px;line-height:1.2;white-space:normal;min-width:4.5em}
@@ -276,6 +278,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <div class="ph">Briefing</div>
     <div class="acts">
       <button type="button" class="act" id="rc-brief" aria-pressed="false"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 1 1 .9-7.9A5.5 5.5 0 0 1 18.5 12 3 3 0 0 1 18 18z"/></svg></span><span class="at"><b id="rc-brief-t">Utiliser pour le briefing</b><small id="rc-brief-s">Météo et NOTAM de cette route</small></span><span class="coche" aria-hidden="true"></span></button>
+      <label class="act cl"><span class="at"><b>Couloir</b><small>De part et d'autre de la route</small></span><span class="cl-v">±<input id="rc-L" type="number" inputmode="numeric" min="1" max="100" step="1">NM</span></label>
     </div>
     <button type="button" class="lien rouge" id="wp-tout">Effacer la route</button>
   </div>
@@ -321,7 +324,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <div class="ft"><h3 id="reg-t">Réglages de la carte</h3><button type="button" class="pill" id="reg-ok">OK</button></div>
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
-    <p class="exp" id="version" style="float:right;margin:0">Version 147</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 148</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -1164,7 +1167,7 @@ function dessinerRoute() {
   const tout = AFF.every(([k]) => RC.aff[k]);
   $('rc-aff').innerHTML = AFF.map(([k, n]) => `<button type="button" data-a="${k}" aria-pressed="${!!RC.aff[k]}">${n}</button>`).join('') + `<button type="button" data-a="*" aria-pressed="${tout}">Tout</button>`;
   $('rc-coul').innerHTML = COULEURS.map(c => `<button type="button" data-c="${c}" aria-pressed="${c === RC.couleur}" style="background:${c}" aria-label="Couleur ${c}"></button>`).join('');
-  $('rc-ep').value = RC.ep; $('rc-ep-v').textContent = RC.ep + ' px';
+  $('rc-ep').value = RC.ep; $('rc-ep-v').textContent = RC.ep + ' px'; $('rc-L').value = briefL();
 }
 function sauverRC() {
   ecrire('eb_nav_routecfg', RC); document.documentElement.style.setProperty('--mag', RC.couleur);
@@ -1260,19 +1263,19 @@ $('rc-gpx').addEventListener('click', exporterGpx);
 
 /* Briefing : la route est écrite dans eb_route_brief ; la Météo prend ses terrains, les NOTAM la tracent et la filtrent.
    Tant que le lien est actif, chaque changement de la route met le briefing à jour. */
-const BRIEF_L = 10;                                          // NM de part et d'autre de la route
+const briefL = () => +RC.briefL > 0 ? +RC.briefL : 10;      // NM de part et d'autre de la route (réglable dans Route)
 function terrainsMeteo() {
   const ids = [], add = id => { if (id && !ids.includes(id)) ids.push(id); };
   add(adDe(pts[0])); add(adDe(pts[pts.length - 1]));
   pts.slice(1, -1).forEach(x => add(adDe(x)));
   ADS.filter(a => TER.ad[a.id] && TER.ad[a.id].src === 'AIP').map(a => ({ id: a.id, r: surRoute(a.p) }))
-    .filter(o => o.r.d <= BRIEF_L).sort((a, b) => a.r.pk - b.r.pk).forEach(o => { if (ids.length < 10) add(o.id); });
+    .filter(o => o.r.d <= briefL()).sort((a, b) => a.r.pk - b.r.pk).forEach(o => { if (ids.length < 10) add(o.id); });
   return ids;
 }
 function envoyerBrief() {
   if (pts.length < 2) return;
   const c = calcul(), ads = [...new Set(pts.map(adDe).filter(Boolean))];
-  const r = { t: Date.now(), nom: nomRoute(), c: RC.couleur, L: BRIEF_L, D: c.D, pts: pts.map(x => [+x.p[0].toFixed(5), +x.p[1].toFixed(5)]), ads, wx: terrainsMeteo() };
+  const r = { t: Date.now(), nom: nomRoute(), c: RC.couleur, L: briefL(), D: c.D, pts: pts.map(x => [+x.p[0].toFixed(5), +x.p[1].toFixed(5)]), ads, wx: terrainsMeteo() };
   try { localStorage.setItem('eb_route_brief', JSON.stringify(r)); localStorage.setItem('eb_route_meteo', '1'); localStorage.setItem('eb_route_only', '1'); } catch (e) {}
   RC.brief = r.t; ecrire('eb_nav_routecfg', RC); etatBrief();
 }
@@ -1288,6 +1291,7 @@ function etatBrief() {
 }
 let briefT = null;
 const suivreBrief = () => { if (!RC.brief) return; clearTimeout(briefT); briefT = setTimeout(() => { if (pts.length < 2) retirerBrief(); else envoyerBrief(); }, 1200); };
+$('rc-L').addEventListener('change', e => { const v = Math.round(+e.target.value); if (v >= 1 && v <= 100) { RC.briefL = v; ecrire('eb_nav_routecfg', RC); if (RC.brief) envoyerBrief(); } else e.target.value = briefL(); });
 $('rc-brief').addEventListener('click', () => { if (RC.brief) retirerBrief(); else { envoyerBrief(); avis('Route envoyée : la Météo et les NOTAM la suivent.'); } });
 
 /* ---------- Data card : log de nav et terrains de déroutement le long de la route (format A5, à imprimer ou en PDF) ---------- */
