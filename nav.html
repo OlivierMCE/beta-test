@@ -333,7 +333,8 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <div class="ft"><h3 id="reg-t">Réglages de la carte</h3><button type="button" class="pill" id="reg-ok">OK</button></div>
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
-    <p class="exp" id="version" style="float:right;margin:0">Version 150</p>
+    <label class="rg"><span>Opacité des cartes</span><input type="range" id="reg-op" min="20" max="100" step="5"><b id="reg-op-v" style="width:3.4em;white-space:nowrap"></b></label>
+    <p class="exp" id="version" style="float:right;margin:0">Version 151</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -411,6 +412,16 @@ const map = new maplibregl.Map({
 map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
 let styleOk = false;
 const pret = new Promise(r => map.on('load', () => { styleOk = true; r(); }));
+/* opacité des cartes (Réglages) : un voile de la couleur du thème passe sur les fonds, sous les zones et la route */
+const OPC = () => { const v = +lire('eb_nav_opacite', 100); return v >= 20 && v <= 100 ? v : 100; };
+function majOpacite() {
+  const v = OPC(), sombre = matchMedia('(prefers-color-scheme: dark)').matches;
+  $('reg-op').value = v; $('reg-op-v').textContent = v + ' %';
+  pret.then(() => { map.setPaintProperty('fonds-fin', 'background-color', sombre ? '#1c1c1e' : '#ffffff'); map.setPaintProperty('fonds-fin', 'background-opacity', 1 - v / 100); });
+}
+$('reg-op').addEventListener('input', e => { ecrire('eb_nav_opacite', +e.target.value); majOpacite(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', majOpacite);
+majOpacite();
 map.on('error', e => { if (!(e && e.sourceId)) console.warn('Carte :', e && e.error); });   // tuile absente ou hors connexion : rien à signaler
 map.on('moveend', () => { const c = map.getCenter(); ecrire('eb_nav_vue2', { c: [c.lat, c.lng], z: map.getZoom() }); });
 const ll = p => [p[1], p[0]];                         // [lat, lon] → [lon, lat]
