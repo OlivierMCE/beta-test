@@ -377,7 +377,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
     <label class="rg"><span>Opacité des cartes</span><input type="range" id="reg-op" min="20" max="100" step="5"><b id="reg-op-v" style="width:3.4em;white-space:nowrap"></b></label>
-    <p class="exp" id="version" style="float:right;margin:0">Version 165</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 166</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -1118,7 +1118,7 @@ function ajouter(p, nom) { if (ouvert != null) fermerWp(); pts.push(nouveau(p, n
 
 /* profil : altitude à tenir, vitesse en cours, attente, carburant */
 function calcul() {
-  const a = avion(), legs = [], h0 = !pts[0] ? 0 : pts[0].mode === 'arr' && pts[0].alt != null ? altFt(pts[0]) : pts[0].elev || 0, cumul = [{ t: 0, f: 0, h: h0 }];
+  const a = avion(), legs = [], h0 = !pts[0] ? 0 : pts[0].alt != null ? altFt(pts[0]) : pts[0].elev || 0, cumul = [{ t: 0, f: 0, h: h0 }];
   let h = h0, v = +a.croisiere || 100, T = 0, F = +a.roulage || 0, D = 0, agl = null, reprise = null;   // mise en route et roulage avant le premier point ; agl : hauteur suivie au-dessus du sol
   cumul[0].f = F;
   for (let i = 1; i < pts.length; i++) {
@@ -1126,7 +1126,7 @@ function calcul() {
     const d = seg.reduce((t, g) => t + g.d, 0), rv = route(A.p, tr[1]), rm = rv - declinaison(A.p);
     if (A.vit) v = +A.vit;
     let cible = h, k0 = null;
-    if (A.alt != null && A.mode === 'dep') k0 = A;
+    if (A.alt != null && (A.mode === 'dep' || i === 1)) k0 = A;   // consigne du premier point : tenue dès le départ, puis sur toute la suite
     if (B.alt != null && B.mode === 'arr') k0 = B;
     if (k0) { agl = k0.unite === 'AGL' ? +k0.alt : null; cible = altFt(k0); }
     if (agl != null) cible = (B.elev || 0) + agl;             // hauteur AGL : on suit le relief jusqu'à la consigne suivante
@@ -1204,7 +1204,6 @@ function ouvrirWp(i) {
   $('wp-n').textContent = i + 1; $('wp-titre').textContent = x.label || x.nom;
   $('wp-label').value = x.label || ''; $('wp-alt').value = x.alt == null ? '' : x.alt; $('wp-vit').value = x.vit == null ? '' : x.vit;
   $('wp-att').value = x.att ? hhmmss(x.att / 60) : ''; $('wp-cons').value = x.cons || '';
-  $('wp-vit').placeholder = (avion().croisiere || '') + ' kt';
   majSeg(x); $('wp').hidden = false; tracer();
 }
 function majSeg(x) {
@@ -1215,7 +1214,11 @@ function majSeg(x) {
   $('wp-popd').value = x.popD == null ? '' : x.popD; $('wp-popa').value = x.popA == null ? '' : x.popA;
   $('wp-unite').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.u === (x.unite || 'ft'))));
   $('wp-mode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === x.mode)));
-  $('wp-alt').step = x.unite === 'FL' ? 5 : 100; $('wp-alt').placeholder = x.unite === 'FL' ? 'ex. 65' : '—';
+  $('wp-alt').step = x.unite === 'FL' ? 5 : 100;
+  // champs vides : on montre en gris la consigne reprise des points précédents (elle reste valable jusqu'à la prochaine)
+  const i = pts.indexOf(x), avant = pts.slice(0, Math.max(0, i)).reverse(), pa = avant.find(q => q.alt != null), pv = avant.find(q => q.vit);
+  $('wp-alt').placeholder = pa ? (pa.unite === 'FL' ? 'FL' + String(pa.alt).padStart(3, '0') : pa.alt + (pa.unite === 'AGL' ? ' ft AGL' : ' ft')) + ' (repris)' : x.unite === 'FL' ? 'ex. 65' : '—';
+  $('wp-vit').placeholder = pv ? pv.vit + ' kt (repris)' : (avion().croisiere || '') + ' kt';
 }
 function fermerWp() { if (ouvert == null) return; ouvert = null; $('wp').hidden = true; tracer(); }
 function expliquer(c) {
