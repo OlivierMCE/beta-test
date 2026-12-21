@@ -818,7 +818,7 @@ html.verrou #porte{display:grid}
     </div>
   </section>
 
-  <p class="foot">Données CheckWX · actualisation automatique toutes les 10 min</p>
+  <p class="foot" id="source-meteo">Données aviationweather.gov (NOAA) · actualisation automatique toutes les 30 min</p>
 </main>
 
 <script>
@@ -827,7 +827,15 @@ html.verrou #porte{display:grid}
   // Vide : l'appli interroge CheckWX directement, comme avant. Le relais tombe en panne : CheckWX prend le relais.
   const RELAIS_METEO = 'https://easybrief-meteo.easybrief.workers.dev';
   // route envoyée par la carte Navigation : ses terrains remplacent la liste, tant qu'on ne revient pas à « Ma liste »
-  const routeWx = (() => { try { const r = JSON.parse(localStorage.getItem('eb_route_brief') || 'null'); return r && r.wx && r.wx.length && localStorage.getItem('eb_route_meteo') !== '0' ? r : null; } catch (e) { return null; } })();
+  // la route ne vaut que si la carte Navigation la tient encore pour « Route du briefing » (au moins 2 points) ;
+  // sinon c'est un reste d'une ancienne route (effacée, ou retirée sans repasser par Navigation) : on l'oublie
+  window.routeBrief = () => { try {
+    const r = JSON.parse(localStorage.getItem('eb_route_brief') || 'null'); if (!r) return null;
+    const cfg = JSON.parse(localStorage.getItem('eb_nav_routecfg') || '{}') || {}, p = JSON.parse(localStorage.getItem('eb_nav_route') || '[]');
+    if (!cfg.brief || !Array.isArray(p) || p.length < 2) { localStorage.removeItem('eb_route_brief'); return null; }
+    return r.wx && r.wx.length && localStorage.getItem('eb_route_meteo') !== '0' ? r : null;
+  } catch (e) { return null; } };
+  const routeWx = routeBrief();
   const ids = routeWx ? routeWx.wx.slice() : (localStorage.getItem('cwx_ids') || 'LFBG,LFBL,LFBU,LFBH').split(',').filter(Boolean);
   window.EB_LISTE_METEO = routeWx ? routeWx.wx.join(',') : '';
   const champ = document.getElementById('ids');
@@ -1664,6 +1672,10 @@ html.verrou #porte{display:grid}
      CheckWX gratuit : 200 demandes par jour seulement depuis juin 2026, d'où le relais. */
   const CWX_LOT = 10, RELAIS_LOT = 100;
   let relaisOk = !!RELAIS_METEO;
+  // bas de page : la source réellement utilisée
+  const sourceMeteo = () => { const el = document.getElementById('source-meteo');
+    if (el) el.textContent = (relaisOk ? 'Données aviationweather.gov (NOAA)' : 'Données CheckWX') + ' · actualisation automatique toutes les 30 min'; };
+  sourceMeteo();
   async function relaisLot(type, st) {
     const r = await fetch(`${RELAIS_METEO.replace(/\/$/, '')}/${type.toLowerCase()}/${st.join(',')}`);
     if (!r.ok) throw new Error('relais HTTP ' + r.status);
@@ -1673,7 +1685,7 @@ html.verrou #porte{display:grid}
   async function meteoLot(type, st) {
     if (relaisOk) {
       try { return await relaisLot(type, st); }
-      catch (e) { relaisOk = false; console.warn('Relais météo indisponible, CheckWX en secours', e); }   // jusqu'au prochain chargement
+      catch (e) { relaisOk = false; sourceMeteo(); console.warn('Relais météo indisponible, CheckWX en secours', e); }   // jusqu'au prochain chargement
     }
     const out = [];
     for (let i = 0; i < st.length; i += CWX_LOT) out.push(...await cwxLot(type, st.slice(i, i + CWX_LOT)));
@@ -1702,7 +1714,7 @@ html.verrou #porte{display:grid}
     const lots = []; for (let i = 0; i < ids.length; i += n) lots.push(ids.slice(i, i + n));
     for (const type of ['METAR', 'TAF']) for (const st of lots) {
       try {
-        const brut = {}; (await meteoLot(type, st)).forEach(t => { const k = cwxStation(t); if (k && !brut[k]) brut[k] = t.trim(); });
+        const brut = {}; (await meteoLot(type, st)).forEach(t => { const k = cwxStation(t); if (k && !brut[k]) brut[k] = t.trim().replace(/^METAR\s+/, ''); });
         st.forEach(id => cwxCase(type, id, brut[id] ? `<div class="checkwx-item">${esc(brut[id])}</div>` : ''));
       } catch (e) {
         if (!e.statut || e.statut === 401 || e.statut === 403) { secoursWidget(); return; }   // API injoignable depuis ce navigateur : widget CheckWX
@@ -1752,7 +1764,7 @@ html.verrou #porte{display:grid}
   window.ouvrirReglagesNav = () => { try { cadreNav.contentWindow.ouvrirReglagesNav(); return true; } catch (e) { return false; } };
   // nouvelle route envoyée par la carte Navigation : la page Météo se recharge avec ses terrains (tout de suite si elle est affichée)
   let meteoPerimee = false;
-  const listeChangee = () => { let l = ''; try { const r = JSON.parse(localStorage.getItem('eb_route_brief') || 'null'); l = r && r.wx && r.wx.length && localStorage.getItem('eb_route_meteo') !== '0' ? r.wx.join(',') : ''; } catch (er) {} return l !== (window.EB_LISTE_METEO || ''); };
+  const listeChangee = () => { const r = window.routeBrief ? routeBrief() : null; return (r ? r.wx.join(',') : '') !== (window.EB_LISTE_METEO || ''); };
   addEventListener('storage', e => {
     if (e.key !== 'eb_route_brief' && e.key !== 'eb_route_meteo') return;
     if (!listeChangee()) return;   // ne recharger que si la liste de terrains affichée change vraiment
