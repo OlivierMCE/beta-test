@@ -32,18 +32,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 #btn-couches svg{width:19px;height:19px}
 #btn-couches .fl{width:12px;height:12px;transition:transform .2s}
 #btn-couches[aria-expanded=true] .fl{transform:rotate(180deg)}
-#menu{top:52px;left:max(10px,env(safe-area-inset-left));width:min(290px,calc(100% - 80px));max-height:calc(100% - 70px);overflow:auto;padding:6px 0;display:none}
+#menu{top:52px;left:max(10px,env(safe-area-inset-left));width:172px;max-height:calc(100% - 70px);overflow:auto;padding:4px;display:none;border-radius:10px;background:rgba(28,28,30,.86);color:#fff}
 #menu.ouvert{display:block}
-#menu h4{margin:10px 16px 4px;font:600 12px -apple-system,sans-serif;color:var(--sub)}
-.ligne{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:6px 16px;border:0;background:transparent;text-align:left}
-.ligne+.ligne{border-top:.5px solid var(--sep)}
-.ligne .pastille{width:18px;height:18px;border-radius:5px;flex:none;border:2px solid currentColor}
+#menu hr{border:0;border-top:.5px solid rgba(255,255,255,.18);margin:3px 4px}
+.ligne{display:flex;align-items:center;gap:8px;width:100%;min-height:30px;padding:4px 9px;border:0;border-radius:6px;background:transparent;text-align:left;color:rgba(255,255,255,.62);font:600 13px -apple-system,sans-serif;transition:background .12s,color .12s}
+.ligne i{width:8px;height:8px;border-radius:2px;flex:none;background:var(--c);opacity:.45}
+.ligne[aria-checked=true]{background:#2f7fd8;color:#fff}
+.ligne[aria-checked=true] i{opacity:1;box-shadow:0 0 0 1.5px #fff}
 .ligne span.t{flex:1}
-.ligne small{color:var(--sub);font-size:13px}
-.inter{width:44px;height:26px;border-radius:13px;background:var(--off);position:relative;flex:none;transition:background .2s}
-.inter::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
-.ligne[aria-checked=true] .inter{background:var(--ok)}
-.ligne[aria-checked=true] .inter::after{transform:translateX(18px)}
 
 /* fonds de carte, sur le côté droit */
 #fonds{top:10px;right:max(10px,env(safe-area-inset-right));display:flex;flex-direction:column;padding:3px;gap:2px;border-radius:10px}
@@ -67,10 +63,14 @@ input,textarea{font:16px -apple-system,sans-serif;color:var(--ink);background:va
 .seg button{border:0;background:transparent;border-radius:8px;font-size:14px;font-weight:600;color:var(--sub)}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .exp{color:var(--sub);font-size:13px;margin:10px 0}
-.zi{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px 10px;border-radius:10px;margin:2px 0}
-.zi.on{background:var(--fill)}
-.zi b{font-size:15px}.zi .tg{display:inline-block;font:700 11px -apple-system,sans-serif;color:#fff;border-radius:5px;padding:1px 6px;margin-right:6px;vertical-align:1px}
-.zi>small{display:block;color:var(--sub);font-size:13px}
+.zc{animation:.28s ease-out both}.zc.monte{animation-name:zMonte}.zc.descend{animation-name:zDescend}
+@keyframes zMonte{from{opacity:0;transform:translateY(36px)}to{opacity:1;transform:none}}
+@keyframes zDescend{from{opacity:0;transform:translateY(-36px)}to{opacity:1;transform:none}}
+.zn{display:block;font-size:15px}.zr{display:block;color:var(--sub);font-size:13px;margin:2px 0 6px}
+.zc .tg{display:inline-block;font:700 11px -apple-system,sans-serif;color:#fff;border-radius:5px;padding:1px 6px;margin-right:6px;vertical-align:1px}
+#info-alt:empty{display:none}#info-alt{margin:-4px 0 6px}
+.znav{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:4px;border-radius:12px;background:var(--fill)}.znav>span{flex:1;text-align:center;line-height:1.2}
+.znav b{display:block;font-size:13px}.znav small{display:block;color:var(--sub);font-size:12px}.znav .pill{min-width:44px;min-height:32px;background:var(--card)}.znav .pill:disabled{opacity:.35}
 .zl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;font-size:14px;padding:3px 0}.zl>span:first-child{color:var(--sub)}
 .zf{padding:1px 0}.zf b{font:700 15px ui-monospace,Menlo,monospace}.zf small{color:var(--sub);font-size:12px}
 .zd:not(:empty){margin-top:6px}
@@ -79,7 +79,12 @@ input,textarea{font:16px -apple-system,sans-serif;color:var(--ink);background:va
 .wp{width:26px;height:26px;border-radius:50%;background:var(--mag);border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4);color:#fff;font:700 12px -apple-system,sans-serif;display:grid;place-items:center}
 .wp.sel{outline:3px solid var(--blue)}
 .wp-lab{position:absolute;left:0;top:13px;font:700 12px -apple-system,sans-serif;color:#fff;background:var(--mag);border-radius:6px;padding:1px 6px;white-space:nowrap;transform:translate(16px,-50%);box-shadow:0 1px 3px rgba(0,0,0,.3)}
-.leg-l{background:#fff;color:#000;border:1.5px solid var(--mag);border-radius:7px;padding:1px 6px;font:700 12px ui-monospace,Menlo,monospace;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.25);display:inline-block}
+.mk.leg{width:0;height:0}
+/* « dog house » : cap, distance, temps, posé le long de la branche, pointe dans le sens du vol */
+.dh{position:absolute;left:0;top:0;transform-origin:0 0;filter:drop-shadow(0 0 .6px var(--mag)) drop-shadow(0 0 .6px var(--mag)) drop-shadow(0 1px 1.5px rgba(0,0,0,.3))}
+.dh span{position:absolute;left:0;bottom:8px;transform:translateX(-50%);display:block;white-space:nowrap;background:rgba(255,255,255,.9);color:#1a1a1a;font:700 10px/1 ui-monospace,Menlo,monospace;padding:3px 11px 3px 6px;clip-path:polygon(0 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,0 100%)}
+.dh.inv span{padding:3px 6px 3px 11px;clip-path:polygon(7px 0,100% 0,100% 100%,7px 100%,0 50%)}
+.dh b{color:var(--mag);font-weight:800}
 
 /* Réglages de la carte : cartes importées, avions */
 .voile{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.35);display:grid;place-items:center;padding:16px}
@@ -115,6 +120,8 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
 
   <div class="flot feuille" id="info" hidden>
     <div class="ft"><h3 id="info-t">Infos</h3><button type="button" class="pill" id="info-x">Fermer</button></div>
+    <p class="exp" id="info-alt"></p>
+    <div class="znav" id="info-nav" hidden><button type="button" class="pill" id="info-bas" aria-label="Zone du dessous">▼</button><span><b id="info-pos"></b><small id="info-aide"></small></span><button type="button" class="pill" id="info-haut" aria-label="Zone du dessus">▲</button></div>
     <div id="info-l"></div>
     <button type="button" class="pill" id="info-add">Poser un point ici</button>
   </div>
@@ -214,7 +221,8 @@ async function oublier(k) {
   try { await idbFaire('readwrite', s => s.delete(k)); } catch (e) {}
 }
 
-const NOMS = { '500': 'Carte 1:500 000', '100': 'Carte 1:100 000' };
+const NOMS = { '1000': 'Carte 1:1 000 000', '500': 'Carte 1:500 000', '100': 'Carte 1:100 000' };
+const CARTES = ['1000', '500', '100'];          // de la plus générale à la plus détaillée
 let infosCartes = lire('eb_nav_cartes', {});           // nom, taille, zooms : pour l'affichage dans Réglages
 const mb = {}, etat = {};                               // MBTiles ouvertes ; état du chargement par carte
 /* tuiles des MBTiles servies à MapLibre par l'adresse mbt://500/{z}/{x}/{y} */
@@ -230,15 +238,19 @@ async function ouvrirCarte(k, f) {
 }
 
 /* ---------- Fonds : 500k et 100k (importées) puis photo IGN, selon le zoom ---------- */
-const FONDS = [{ id: '500', nom: '500k' }, { id: '100', nom: '100k' }, { id: 'sat', nom: 'Sat' }];
-const permis = Object.assign({ '500': true, '100': true, sat: true }, lire('eb_nav_fonds', {}));
+const FONDS_TOUS = [{ id: '1000', nom: '1M' }, { id: '500', nom: '500k' }, { id: '100', nom: '100k' }, { id: 'sat', nom: 'Sat' }];
+const permis = Object.assign({ '1000': true, '500': true, '100': true, sat: true }, lire('eb_nav_fonds', {}));
+/* la carte million ne prend place que si elle est importée : sans elle, la 500k (ou le plan IGN) couvre les petits zooms */
+let FONDS = FONDS_TOUS.filter(f => f.id !== '1000');
+const majListeFonds = () => { FONDS = FONDS_TOUS.filter(f => f.id !== '1000' || mb['1000']); };
 /* zooms : la 500k jusqu'à son zoom maximal, la 100k ensuite jusqu'au sien, puis la photo */
 function plages() {
-  const a = mb['500'], b = mb['100'];
+  const u = mb['1000'], a = mb['500'], b = mb['100'];
+  const s500 = u ? u.maxzoom + 1 : 0;
   const s100 = a ? a.maxzoom + 1 : b ? b.minzoom : 10;
   const sSat = b ? Math.max(b.maxzoom + 1, s100 + 1) : s100 + 2;
   /* niveaux des tuiles (256 px) → zoom MapLibre, qui compte en tuiles de 512 px : un cran de moins */
-  return { '500': [0, s100 - 1], '100': [s100 - 1, sSat - 1], sat: [sSat - 1, 24] };
+  return { '1000': [0, Math.max(0, s500 - 1)], '500': [Math.max(0, s500 - 1), s100 - 1], '100': [s100 - 1, sSat - 1], sat: [sSat - 1, 24] };
 }
 /* plage réellement affichée : un fond retiré laisse sa place aux fonds voisins */
 function plagesEffectives() {
@@ -254,10 +266,11 @@ function poserCouche(id, source, lo, hi) {
 }
 function retirerCouche(id) { if (map.getLayer(id)) map.removeLayer(id); }
 function majFonds() {
+  majListeFonds();
   if (!styleOk) return;                              // appelée à nouveau au chargement de la carte
-  for (const k of ['500', '100']) {                   // source MBTiles (recréée si la carte a changé)
+  for (const k of CARTES) {                   // source MBTiles (recréée si la carte a changé)
     const id = 'mb' + k, m = mb[k];
-    if (map.getSource(id) && (!m || map.getSource(id)._eb !== m)) { ['f-500', 'f-500-bas', 'f-100', 'f-100-bas'].forEach(l => sourcesFond[l] === id && retirerCouche(l)); map.removeSource(id); }
+    if (map.getSource(id) && (!m || map.getSource(id)._eb !== m)) { ['f-1000', 'f-1000-bas', 'f-500', 'f-500-bas', 'f-100', 'f-100-bas'].forEach(l => sourcesFond[l] === id && retirerCouche(l)); map.removeSource(id); }
     if (m && !map.getSource(id)) {
       const o = { type: 'raster', tiles: ['mbt://' + k + '/{z}/{x}/{y}'], tileSize: 256, minzoom: m.minzoom, maxzoom: m.maxzoom,
         attribution: esc(m.meta.attribution ? String(m.meta.attribution).replace(/<[^>]+>/g, '') : NOMS[k]) };
@@ -266,7 +279,7 @@ function majFonds() {
     }
   }
   const P = plagesEffectives();
-  for (const k of ['500', '100', 'sat']) {
+  for (const k of [...CARTES, 'sat']) {
     const id = 'f-' + k, r = P[k];
     if (!r) { retirerCouche(id); retirerCouche(id + '-bas'); continue; }
     /* chaque fond déborde d'un niveau sous le suivant : il reste visible le temps que les tuiles du suivant arrivent */
@@ -275,7 +288,7 @@ function majFonds() {
     poserCouche(id, m ? 'mb' + k : 'plan', r[0], hi);
     if (m && r[0] < m.minzoom) poserCouche(id + '-bas', 'plan', r[0], Math.min(hi, m.minzoom)); else retirerCouche(id + '-bas');
   }
-  ['f-500-bas', 'f-500', 'f-100-bas', 'f-100', 'f-sat'].forEach(id => map.getLayer(id) && map.moveLayer(id, 'fonds-fin'));
+  ['f-1000-bas', 'f-1000', 'f-500-bas', 'f-500', 'f-100-bas', 'f-100', 'f-sat'].forEach(id => map.getLayer(id) && map.moveLayer(id, 'fonds-fin'));
   boutonsFonds();
 }
 function boutonsFonds() {
@@ -290,21 +303,28 @@ pret.then(majFonds);
 
 /* ---------- Couches du menu ---------- */
 const COUCHES = [
-  { id: 'ad', nom: 'Aérodromes', c: '#1f5fbf', on: true, grp: 'Terrains', l: ['ad-pt', 'ad-nom'] },
-  { id: 'tma', nom: 'TMA', c: '#2a6fdb', on: true, grp: 'Espaces aériens', l: ['tma-f', 'tma-l'] },
-  { id: 'rdp', nom: 'Zones R, D, P', c: '#d12f2f', on: true, grp: 'Espaces aériens', l: ['rdp-f', 'rdp-l'] },
-  { id: 'tra', nom: 'TRA, CBA', c: '#8a3fd1', on: false, grp: 'Espaces aériens', l: ['tra-f', 'tra-l'] },
-  { id: 'sup', nom: 'Zones SUP AIP', c: '#e07b00', on: false, grp: 'Espaces aériens', l: ['sup-f', 'sup-l'] },
+  { id: 'ad', nom: 'Aérodromes', c: '#1f5fbf', on: true, grp: 'Terrains', l: ['ad-pt'] },
+  { id: 'adn', nom: 'Noms des terrains', c: '#123a75', on: true, grp: 'Terrains', l: ['ad-nom'] },
+  { id: 'tma', nom: 'TMA', c: '#2a6fdb', on: true, grp: 'Espaces', t: ['TMA'] },
+  { id: 'p', nom: 'Zones P', c: '#b0001e', on: true, grp: 'Espaces', t: ['P'] },
+  { id: 'r', nom: 'Zones R', c: '#d12f2f', on: true, grp: 'Espaces', t: ['R'] },
+  { id: 'd', nom: 'Zones D', c: '#e8590c', on: true, grp: 'Espaces', t: ['D'] },
+  { id: 'tra', nom: 'TRA', c: '#8a3fd1', on: false, grp: 'Espaces', t: ['TRA'] },
+  { id: 'cba', nom: 'CBA', c: '#6741d9', on: false, grp: 'Espaces', t: ['CBA'] },
+  { id: 'aut', nom: 'Autres (LI, EB)', c: '#868e96', on: false, grp: 'Espaces', t: ['LI', 'EB'] },
+  { id: 'sup', nom: 'SUP AIP', c: '#c88a00', on: false, grp: 'Espaces', tirets: true },
   { id: 'fr', nom: 'Frontière', c: '#555', on: false, grp: 'Divers', l: ['fr-l'] }
 ];
+COUCHES.forEach(k => { if (!k.l) k.l = [k.id + '-f', k.id + '-l']; });
+const CAT = {}; COUCHES.forEach(k => (k.t || []).forEach(t => { CAT[t] = k; }));
 const couchesOn = lire('eb_nav_couches', null);
-if (couchesOn) COUCHES.forEach(k => { if (k.id in couchesOn) k.on = !!couchesOn[k.id]; });
+if (couchesOn) { if ('rdp' in couchesOn) ['p', 'r', 'd'].forEach(x => { if (!(x in couchesOn)) couchesOn[x] = couchesOn.rdp; }); COUCHES.forEach(k => { if (k.id in couchesOn) k.on = !!couchesOn[k.id]; }); }
 const estOn = id => COUCHES.find(k => k.id === id).on;
-function dessinerMenu() {
+function dessinerMenu() {             // liste compacte façon ForeFlight : une ligne allumée = couche affichée
   let grp = '';
   $('menu').innerHTML = COUCHES.map(k => {
-    const h = k.grp !== grp ? `<h4>${k.grp}</h4>` : ''; grp = k.grp;
-    return h + `<button type="button" class="ligne" role="menuitemcheckbox" data-c="${k.id}" aria-checked="${k.on}"><span class="pastille" style="color:${k.c}"></span><span class="t">${k.nom}${k.n ? ` <small>${k.n}</small>` : ''}</span><span class="inter"></span></button>`;
+    const h = k.grp !== grp ? (grp ? '<hr>' : '') : ''; grp = k.grp;
+    return h + `<button type="button" class="ligne" role="menuitemcheckbox" data-c="${k.id}" aria-checked="${k.on}"><i style="--c:${k.c}"></i><span class="t">${k.nom}</span></button>`;
   }).join('');
 }
 const visibilite = () => COUCHES.forEach(k => k.l.forEach(l => map.getLayer(l) && map.setLayoutProperty(l, 'visibility', k.on ? 'visible' : 'none')));
@@ -323,11 +343,11 @@ const multi = p => ({ type: 'MultiPolygon', coordinates: p.map(r => [r.map(ll)])
 pret.then(() => {
   const src = id => map.addSource(id, { type: 'geojson', data: VIDEFC, tolerance: 0.6 });
   ['zones', 'supz', 'front', 'surb', 'route', 'ads'].forEach(src);
-  const zone = (cat, couleur, tirets) => {
-    map.addLayer({ id: cat + '-f', type: 'fill', source: cat === 'sup' ? 'supz' : 'zones', filter: ['==', ['get', 'cat'], cat], paint: { 'fill-color': couleur, 'fill-opacity': .03 } });
-    map.addLayer({ id: cat + '-l', type: 'line', source: cat === 'sup' ? 'supz' : 'zones', filter: ['==', ['get', 'cat'], cat], paint: Object.assign({ 'line-color': couleur, 'line-width': 1.1, 'line-opacity': .8 }, tirets ? { 'line-dasharray': [3, 2] } : {}) });
-  };
-  zone('tma', '#2a6fdb'); zone('rdp', '#d12f2f'); zone('tra', '#8a3fd1'); zone('sup', '#e07b00', true);
+  for (const k of COUCHES) if (k.t || k.id === 'sup') {
+    const source = k.id === 'sup' ? 'supz' : 'zones', filter = ['==', ['get', 'cat'], k.id];
+    map.addLayer({ id: k.id + '-f', type: 'fill', source, filter, paint: { 'fill-color': k.c, 'fill-opacity': .03 } });
+    map.addLayer({ id: k.id + '-l', type: 'line', source, filter, paint: Object.assign({ 'line-color': k.c, 'line-width': 1.1, 'line-opacity': .8 }, k.tirets ? { 'line-dasharray': [3, 2] } : {}) });
+  }
   map.addLayer({ id: 'fr-l', type: 'line', source: 'front', paint: { 'line-color': '#444', 'line-width': 1.4, 'line-opacity': .7 } });
   map.addLayer({ id: 'surb-f', type: 'fill', source: 'surb', paint: { 'fill-color': ['get', 'c'], 'fill-opacity': .22 } });
   map.addLayer({ id: 'surb-l', type: 'line', source: 'surb', paint: { 'line-color': ['get', 'c'], 'line-width': 3.5 } });
@@ -348,26 +368,24 @@ fetch('terrains.json').then(r => r.json()).then(t => {
     ADS.push({ id, nom: v.nom || id, p: [p.reduce((s, x) => s + x[0], 0) / p.length, p.reduce((s, x) => s + x[1], 0) / p.length], alt: v.alt });
   }
   donner('ads', { type: 'FeatureCollection', features: ADS.map(a => ({ type: 'Feature', properties: { id: a.id }, geometry: { type: 'Point', coordinates: ll(a.p) } })) });
-  COUCHES[0].n = ADS.length; dessinerMenu();
+  dessinerMenu();
 }).catch(() => {});
 charger('zones.js').then(() => {
-  const n = { tma: 0, rdp: 0, tra: 0 }, f = [];
+  const f = [];
   for (const z of window.TRI_ZONES.z) {
-    const cat = z.t === 'TMA' ? 'tma' : /^[RDP]$/.test(z.t) ? 'rdp' : 'tra', c = { tma: '#2a6fdb', rdp: '#d12f2f', tra: '#8a3fd1' }[cat];
-    n[cat]++; ZD.push({ cat, c, t: z.t, n: z.n, v: z.v, p: z.p, k: z.k });
+    const k = CAT[z.t] || CAT.LI, cat = k.id;
+    ZD.push({ cat, c: k.c, t: z.t, n: z.n, v: z.v, p: z.p, k: z.k });
     f.push({ type: 'Feature', properties: { cat }, geometry: multi(z.p) });
   }
   donner('zones', { type: 'FeatureCollection', features: f });
-  COUCHES[1].n = n.tma; COUCHES[2].n = n.rdp; COUCHES[3].n = n.tra; dessinerMenu();
 }).catch(() => {});
 charger('supzones.js').then(() => {
   const f = [];
   for (const [k, v] of Object.entries(window.TRI_SUPZ || {})) if (Array.isArray(v)) for (const z of v) {
-    ZD.push({ cat: 'sup', c: '#e07b00', t: 'SUP', n: z.n || 'Zone du SUP AIP ' + k, v: 'SUP AIP ' + k, p: z.p, k: null });
+    ZD.push({ cat: 'sup', c: '#c88a00', t: 'SUP', n: z.n || 'Zone du SUP AIP ' + k, v: 'SUP AIP ' + k, p: z.p, k: null });
     f.push({ type: 'Feature', properties: { cat: 'sup' }, geometry: multi(z.p) });
   }
   donner('supz', { type: 'FeatureCollection', features: f });
-  COUCHES[4].n = f.length; dessinerMenu();
 }).catch(() => {});
 
 /* ---------- Gestes : appui simple = infos, appui long / clic droit = nouveau point ---------- */
@@ -417,30 +435,60 @@ let infoP = null, infoAd = null, infoZ = [];
 const dedans = (pt, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [yi, xi] = r[i], [yj, xj] = r[j]; if ((yi > pt[0]) !== (yj > pt[0]) && pt[1] < (xj - xi) * (pt[0] - yi) / (yj - yi) + xi) c = !c; } return c; };
 const dms = (v, P, N) => { const a = Math.abs(v), d = Math.floor(a), m = (a - d) * 60; return d + '°' + m.toFixed(1).padStart(4, '0') + '′' + (v >= 0 ? P : N); };
 const resume = z => { const d = (z.k && ZI[z.k]) || {}; return [d.cl && 'Classe ' + d.cl, d.sup && d.inf ? d.sup + ' / ' + d.inf : z.v].filter(Boolean).join(' · '); };
+/* niveaux d'un texte de limite, dans l'ordre : « FL 065 » → 6500, « 1500ft AMSL » → 1500, SFC → 0, UNL → très haut */
+const niveaux = t => [...String(t || '').toUpperCase().matchAll(/FL\s*(\d+)|(\d+)\s*FT|(SFC|GND)|(UNL)/g)].map(m => m[1] ? +m[1] * 100 : m[2] ? +m[2] : m[3] ? 0 : 1e6);
+function bornes(z) {
+  const d = (z.k && ZI[z.k]) || {}, v = niveaux(z.v), inf = niveaux(d.inf), sup = niveaux(d.sup);
+  return { bas: inf.length ? inf[0] : v.length > 1 ? v[v.length - 1] : Infinity, haut: sup.length ? sup[0] : v.length ? v[0] : Infinity };
+}
+let zoneI = 0;
 function montrerInfo(p, ad) {
   infoP = p; infoAd = ad || null;
   const on = Object.fromEntries(COUCHES.map(k => [k.id, k.on]));
-  infoZ = ZD.filter(z => on[z.cat] && z.p.some(r => dedans(p, r)));
+  /* de la plus basse à la plus haute : un glissement vers le haut passe à la zone du dessus */
+  infoZ = ZD.filter(z => on[z.cat] && z.p.some(r => dedans(p, r))).map(z => Object.assign({ b: bornes(z) }, z))
+    .sort((a, b) => a.b.bas - b.b.bas || a.b.haut - b.b.haut);
   $('info-t').textContent = ad ? ad.id + ' · ' + ad.nom : dms(p[0], 'N', 'S') + ' ' + dms(p[1], 'E', 'W');
-  $('info-l').innerHTML = (ad && ad.alt != null ? `<p class="exp">Altitude du terrain : ${esc(ad.alt)} ft</p>` : '') + (infoZ.length
-    ? infoZ.map((z, i) => `<button type="button" class="zi" data-i="${i}"><b><span class="tg" style="background:${z.c}">${esc(z.t)}</span>${esc(z.n)}</b><small>${esc(resume(z))}</small><div class="zd"></div></button>`).join('')
-    : '<p class="exp">Aucune zone affichée à cet endroit.</p>');
+  $('info-alt').textContent = ad && ad.alt != null ? `Altitude du terrain : ${ad.alt} ft` : '';
   $('info-add').textContent = ad ? 'Ajouter ' + ad.id + ' à la route' : 'Poser un point ici';
   $('info').hidden = false;
-  if (infoZ.length) choisirZone(0); else donner('surb', VIDEFC);
+  choisirZone(0, '');
   const y = ecran(p).y, h = map.getContainer().clientHeight; if (y > h * 0.45) map.panBy([0, y - h * 0.28]);
 }
-function choisirZone(i) {
-  const z = infoZ[i], d = (z.k && ZI[z.k]) || {};
+function choisirZone(i, sens) {
+  const n = infoZ.length;
+  $('info-nav').hidden = n < 2;
+  if (!n) { $('info-l').innerHTML = '<p class="exp">Aucune zone affichée à cet endroit.</p>'; donner('surb', VIDEFC); return; }
+  zoneI = Math.max(0, Math.min(n - 1, i));
+  const z = infoZ[zoneI], d = (z.k && ZI[z.k]) || {};
   donner('surb', { type: 'Feature', properties: { c: z.c }, geometry: multi(z.p) });
-  $('info-l').querySelectorAll('.zi').forEach(b => { b.classList.toggle('on', +b.dataset.i === i); b.querySelector('.zd').innerHTML = ''; });
   const l = (t, v) => v ? `<div class="zl"><span>${t}</span><span>${v}</span></div>` : '';
   const fr = (d.fr || []).map(f => `<div class="zf"><b>${esc(f.f)}</b>${f.o ? ' <small>' + esc(f.o) + '</small>' : ''}</div>`).join('');
-  $('info-l').querySelector(`.zi[data-i="${i}"] .zd`).innerHTML =
-    l('Contact', esc(d.ind || '')) + (fr ? l('Fréquences', fr) : '') + l('Horaires', esc(d.hor || '')) + l('Nature', esc(d.nat || '')) +
-    l(d.ind ? 'Observations' : 'Organisme', esc((d.ind ? d.obs : d.org) || ''));
+  $('info-l').innerHTML = `<div class="zc ${sens}"><b class="zn"><span class="tg" style="background:${z.c}">${esc(z.t)}</span>${esc(z.n)}</b><small class="zr">${esc(resume(z))}</small>`
+    + l('Contact', esc(d.ind || '')) + (fr ? l('Fréquences', fr) : '') + l('Horaires', esc(d.hor || '')) + l('Nature', esc(d.nat || ''))
+    + l(d.ind ? 'Observations' : 'Organisme', esc((d.ind ? d.obs : d.org) || '')) + '</div>';
+  $('info-pos').textContent = `Zone ${zoneI + 1} sur ${n}`;
+  $('info-haut').disabled = zoneI === n - 1; $('info-bas').disabled = zoneI === 0;
+  $('info-aide').textContent = zoneI < n - 1 ? 'Glisse vers le haut : zone au-dessus' : 'Zone la plus haute';
+  $('info').scrollTop = 0;
 }
-$('info-l').addEventListener('click', e => { const b = e.target.closest('.zi'); if (b) choisirZone(+b.dataset.i); });
+const zoneSuivante = () => { if (zoneI < infoZ.length - 1) choisirZone(zoneI + 1, 'monte'); };
+const zonePrecedente = () => { if (zoneI > 0) choisirZone(zoneI - 1, 'descend'); };
+$('info-haut').addEventListener('click', zoneSuivante);
+$('info-bas').addEventListener('click', zonePrecedente);
+{ /* glissement vertical sur la fiche : vers le haut = zone du dessus, vers le bas = zone du dessous (sauf si la fiche défile) */
+  const el = $('info'); let y0 = null, x0 = 0, t0 = 0, top0 = 0;
+  el.addEventListener('touchstart', e => { if (e.touches.length !== 1) { y0 = null; return; } y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = Date.now(); top0 = el.scrollTop; }, { passive: true });
+  el.addEventListener('touchend', e => {
+    if (y0 == null || infoZ.length < 2) return;
+    const t = e.changedTouches[0], dy = t.clientY - y0, dx = t.clientX - x0; y0 = null;
+    if (Math.abs(dy) < 40 || Math.abs(dx) > Math.abs(dy) || Date.now() - t0 > 800) return;
+    /* dans le détail d'une fiche qui défile, le geste fait défiler ; ailleurs (titre, zone, flèches) il change de zone */
+    const max = el.scrollHeight - el.clientHeight, detail = max > 2 && e.target.closest && e.target.closest('.zl');
+    if (dy < 0 && (!detail || top0 >= max - 2)) zoneSuivante();
+    else if (dy > 0 && (!detail || top0 <= 2)) zonePrecedente();
+  }, { passive: true });
+}
 function fermerInfo() { $('info').hidden = true; donner('surb', VIDEFC); }
 $('info-x').addEventListener('click', fermerInfo);
 $('info-add').addEventListener('click', () => { fermerInfo(); ajouter(infoP, infoAd && infoAd.id); });
@@ -521,12 +569,13 @@ $('av-plus').addEventListener('click', () => {
 const taille = o => o > 1e9 ? (o / 1e9).toFixed(1).replace('.', ',') + ' Go' : Math.max(1, Math.round(o / 1e6)) + ' Mo';
 function dessinerCartes() {
   const P = plages(), zt = (a, b) => a === b ? 'niveau ' + a : 'niveaux ' + a + ' à ' + b;
-  $('cartes').innerHTML = ['500', '100'].map(k => {
+  const aff = k => { const r = P[k]; return k === CARTES.find(x => x === '1000' ? mb[x] : true) ? "jusqu'au niveau " + r[1] : 'du niveau ' + (r[0] + 1) + ' au niveau ' + r[1]; };
+  $('cartes').innerHTML = CARTES.map(k => {
     const c = infosCartes[k], m = mb[k], e = etat[k];
     const ligne = e && e.err ? `<small class="err">${esc(e.err)}</small>`
       : e && e.msg ? `<small>${esc(e.msg)}</small>`
-      : c ? `<small>${esc(c.nom)} · ${taille(c.o)}${m ? ' · ' + zt(m.minzoom, m.maxzoom) + ' · affichée ' + (k === '500' ? "jusqu'au niveau " + P['500'][1] : 'du niveau ' + (P['100'][0] + 1) + ' au niveau ' + P['100'][1]) : ''}</small>`
-      : '<small>Aucune carte importée : le plan IGN la remplace (avec une connexion).</small>';
+      : c ? `<small>${esc(c.nom)} · ${taille(c.o)}${m ? ' · ' + zt(m.minzoom, m.maxzoom) + ' · affichée ' + aff(k) : ''}</small>`
+      : k === '1000' ? '<small>Facultative : affichée aux petits zooms, avant la 500k.</small>' : '<small>Aucune carte importée : le plan IGN la remplace (avec une connexion).</small>';
     return `<div class="ct"><span>${NOMS[k]}${ligne}</span>
       <label class="pill">${c ? 'Remplacer' : 'Importer'}<input type="file" data-k="${k}" accept=".mbtiles,application/vnd.sqlite3,application/x-sqlite3,application/octet-stream" aria-label="Importer la ${NOMS[k]}"></label>
       ${c ? `<button type="button" class="pill rouge" data-retirer="${k}" aria-label="Retirer la ${NOMS[k]}">Retirer</button>` : ''}</div>`;
@@ -569,6 +618,7 @@ function route(a, b) { const φ1 = rad(a[0]), φ2 = rad(b[0]), dλ = rad(b[1] - 
 /* déclinaison magnétique en France métropolitaine (degrés Est), approximation linéaire du modèle WMM pour 2026 */
 const declinaison = p => 1.5 + 0.25 * (p[1] - 2.35) + 0.05 * (p[0] - 46.5);
 const trois = x => String(Math.round(((x % 360) + 360) % 360) || 360).padStart(3, '0');
+const court = h => { const s = Math.round(h * 3600), H = Math.floor(s / 3600), M = Math.floor(s % 3600 / 60), S = String(s % 60).padStart(2, '0'); return H ? `${H}h${String(M).padStart(2, '0')}'${S}"` : `${M}'${S}"`; };
 const hms = h => { const s = Math.round(h * 3600), H = Math.floor(s / 3600), M = Math.floor(s % 3600 / 60), S = s % 60; return (H ? H + ' h ' + String(M).padStart(2, '0') : M) + ' min ' + String(S).padStart(2, '0') + ' s'; };
 const ft = h => Math.round(h).toLocaleString('fr-FR') + ' ft';
 const nouveau = (p, nom) => ({ p, nom, label: nom || '', alt: null, mode: 'arr', vit: null, att: null, cons: '' });
@@ -614,8 +664,12 @@ function tracer() {
     marqueurs.push(m);
   });
   c.legs.forEach(l => {
+    /* angle de la branche à l'écran (la carte ne tourne pas, et une droite garde son angle à tous les zooms) */
+    const A = ecran(l.a.p), B = ecran(l.b.p);
+    let ang = Math.atan2(B.y - A.y, B.x - A.x) * 180 / Math.PI; const inv = Math.abs(ang) > 90;
+    if (inv) ang += ang > 0 ? -180 : 180;                    // texte toujours lisible, la pointe montre le sens
     const el = document.createElement('div'); el.className = 'mk leg';
-    el.innerHTML = `<span class="leg-l">${trois(l.rm)}° · ${l.d.toFixed(1).replace('.', ',')} NM · ${hms(l.tvol)}</span>`;
+    el.innerHTML = `<div class="dh${inv ? ' inv' : ''}" style="transform:rotate(${ang.toFixed(1)}deg)"><span><b>${trois(l.rm)}°</b> ${l.d.toFixed(1).replace('.', ',')} NM ${court(l.tvol)}</span></div>`;
     marqueurs.push(new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([(l.a.p[1] + l.b.p[1]) / 2, (l.a.p[0] + l.b.p[0]) / 2]).addTo(map));
   });
   if (ouvert != null) expliquer(c);
@@ -651,7 +705,7 @@ $('wp-tout').addEventListener('click', () => { if ($('wp-tout').dataset.ok) { ou
 /* ---------- Démarrage ---------- */
 (lire('eb_nav_route', []) || []).forEach(x => x && x.p && pts.push(Object.assign(nouveau(x.p, x.nom), x)));
 dessinerMenu(); boutonsFonds(); tracer();
-['500', '100'].forEach(async k => {
+CARTES.forEach(async k => {
   if (!infosCartes[k]) return;
   const f = await relire(k);
   if (!f) { etat[k] = { err: "Carte introuvable sur l'appareil (effacée par le système ?) : importe-la à nouveau." }; return; }
