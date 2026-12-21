@@ -825,7 +825,7 @@ html.verrou #porte{display:grid}
   const CLE = 'af8e322af416495eb32409ac198a05a4';
   // Relais Cloudflare (dossier relais-meteo/) vers aviationweather.gov : gratuit et sans quota journalier.
   // Vide : l'appli interroge CheckWX directement, comme avant. Le relais tombe en panne : CheckWX prend le relais.
-  const RELAIS_METEO = '';
+  const RELAIS_METEO = 'https://easybrief-meteo.easybrief.workers.dev';
   // route envoyée par la carte Navigation : ses terrains remplacent la liste, tant qu'on ne revient pas à « Ma liste »
   const routeWx = (() => { try { const r = JSON.parse(localStorage.getItem('eb_route_brief') || 'null'); return r && r.wx && r.wx.length && localStorage.getItem('eb_route_meteo') !== '0' ? r : null; } catch (e) { return null; } })();
   const ids = routeWx ? routeWx.wx.slice() : (localStorage.getItem('cwx_ids') || 'LFBG,LFBL,LFBU,LFBH').split(',').filter(Boolean);
