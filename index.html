@@ -827,7 +827,15 @@ html.verrou #porte{display:grid}
   // Vide : l'appli interroge CheckWX directement, comme avant. Le relais tombe en panne : CheckWX prend le relais.
   const RELAIS_METEO = 'https://easybrief-meteo.easybrief.workers.dev';
   // route envoyée par la carte Navigation : ses terrains remplacent la liste, tant qu'on ne revient pas à « Ma liste »
-  const routeWx = (() => { try { const r = JSON.parse(localStorage.getItem('eb_route_brief') || 'null'); return r && r.wx && r.wx.length && localStorage.getItem('eb_route_meteo') !== '0' ? r : null; } catch (e) { return null; } })();
+  // la route ne vaut que si la carte Navigation la tient encore pour « Route du briefing » (au moins 2 points) ;
+  // sinon c'est un reste d'une ancienne route (effacée, ou retirée sans repasser par Navigation) : on l'oublie
+  window.routeBrief = () => { try {
+    const r = JSON.parse(localStorage.getItem('eb_route_brief') || 'null'); if (!r) return null;
+    const cfg = JSON.parse(localStorage.getItem('eb_nav_routecfg') || '{}') || {}, p = JSON.parse(localStorage.getItem('eb_nav_route') || '[]');
+    if (!cfg.brief || !Array.isArray(p) || p.length < 2) { localStorage.removeItem('eb_route_brief'); return null; }
+    return r.wx && r.wx.length && localStorage.getItem('eb_route_meteo') !== '0' ? r : null;
+  } catch (e) { return null; } };
+  const routeWx = routeBrief();
   const ids = routeWx ? routeWx.wx.slice() : (localStorage.getItem('cwx_ids') || 'LFBG,LFBL,LFBU,LFBH').split(',').filter(Boolean);
   window.EB_LISTE_METEO = routeWx ? routeWx.wx.join(',') : '';
   const champ = document.getElementById('ids');
@@ -1756,7 +1764,7 @@ html.verrou #porte{display:grid}
   window.ouvrirReglagesNav = () => { try { cadreNav.contentWindow.ouvrirReglagesNav(); return true; } catch (e) { return false; } };
   // nouvelle route envoyée par la carte Navigation : la page Météo se recharge avec ses terrains (tout de suite si elle est affichée)
   let meteoPerimee = false;
-  const listeChangee = () => { let l = ''; try { const r = JSON.parse(localStorage.getItem('eb_route_brief') || 'null'); l = r && r.wx && r.wx.length && localStorage.getItem('eb_route_meteo') !== '0' ? r.wx.join(',') : ''; } catch (er) {} return l !== (window.EB_LISTE_METEO || ''); };
+  const listeChangee = () => { const r = window.routeBrief ? routeBrief() : null; return (r ? r.wx.join(',') : '') !== (window.EB_LISTE_METEO || ''); };
   addEventListener('storage', e => {
     if (e.key !== 'eb_route_brief' && e.key !== 'eb_route_meteo') return;
     if (!listeChangee()) return;   // ne recharger que si la liste de terrains affichée change vraiment
