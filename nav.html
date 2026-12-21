@@ -377,7 +377,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
     <label class="rg"><span>Opacité des cartes</span><input type="range" id="reg-op" min="20" max="100" step="5"><b id="reg-op-v" style="width:3.4em;white-space:nowrap"></b></label>
-    <p class="exp" id="version" style="float:right;margin:0">Version 168</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 169</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -475,15 +475,27 @@ const ecran = p => map.project(ll(p));
 const BD = 'eb_cartes', OPFS = k => 'carte-' + k + '.mbtiles';
 const idb = () => new Promise((ok, ko) => { const r = indexedDB.open(BD, 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
 const idbFaire = (mode, f) => idb().then(db => new Promise((ok, ko) => { const t = db.transaction('f', mode), s = t.objectStore('f'), r = f(s); t.oncomplete = () => ok(r && r.result); t.onerror = () => ko(t.error); t.onabort = () => ko(t.error); }));
-async function stocker(k, fichier) {
+/* copie de la carte dans le stockage de l'appli : createWritable (Chrome, Firefox), sinon un worker (Safari iPad / iPhone),
+   sinon IndexedDB. avance(x) reçoit la progression (0..1) quand elle est connue. */
+const ecrireParWorker = (k, fichier, avance) => new Promise((ok, ko) => {
+  let w; try { w = new Worker('lib/opfs-ecrire.js'); } catch (e) { return ko(e); }
+  w.onmessage = e => { const m = e.data || {}; if (m.avance != null) avance && avance(m.avance); else { w.terminate(); m.ok ? ok() : ko(new Error(m.err)); } };
+  w.onerror = e => { w.terminate(); ko(new Error(e.message || 'worker indisponible')); };
+  w.postMessage({ nom: OPFS(k), fichier });
+});
+async function stocker(k, fichier, avance) {
   try { navigator.storage && navigator.storage.persist && await navigator.storage.persist(); } catch (e) {}
+  const raisons = [];
   if (navigator.storage && navigator.storage.getDirectory) {
     try {
       const d = await navigator.storage.getDirectory(), fh = await d.getFileHandle(OPFS(k), { create: true });
       if (fh.createWritable) { const w = await fh.createWritable(); await fichier.stream().pipeTo(w); await idbFaire('readwrite', s => s.delete(k)).catch(() => {}); return; }
-    } catch (e) { console.warn('Navigation : stockage OPFS impossible, repli sur IndexedDB', e); }
+    } catch (e) { raisons.push(e.message || e.name); console.warn('Navigation : createWritable impossible', e); }
+    try { await ecrireParWorker(k, fichier, avance); await idbFaire('readwrite', s => s.delete(k)).catch(() => {}); return; }
+    catch (e) { raisons.push(e.message); console.warn('Navigation : copie par worker impossible', e); try { await (await navigator.storage.getDirectory()).removeEntry(OPFS(k)); } catch (x) {} }
   }
-  await idbFaire('readwrite', s => s.put(fichier, k));
+  try { await idbFaire('readwrite', s => s.put(fichier, k)); }
+  catch (e) { raisons.push((e && (e.message || e.name)) || 'IndexedDB'); throw new Error(raisons.filter(Boolean).join(' · ') || 'stockage refusé'); }
 }
 async function relire(k) {
   if (navigator.storage && navigator.storage.getDirectory) {
@@ -1031,16 +1043,28 @@ function dessinerCartes() {
 $('cartes').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0], k = e.target.dataset.k; if (!f) return;
   etat[k] = { msg: 'Lecture de ' + f.name + '…' }; dessinerCartes();
+  let m;
+  try { m = await new MBTiles(f).ouvrir(); }                        // vérifie le fichier avant de le copier
+  catch (x) { etat[k] = { err: (x && x.message) || 'Ce fichier n’est pas une carte MBTiles lisible.' }; dessinerCartes(); return; }
+  let refus = null;
   try {
-    await new MBTiles(f).ouvrir();                                   // vérifie le fichier avant de le copier
-    try { const est = navigator.storage && navigator.storage.estimate && await navigator.storage.estimate(); if (est && est.quota && f.size > est.quota - est.usage) throw new Error("Pas assez de place sur l'appareil pour cette carte (" + taille(f.size) + ').'); } catch (x) { if (x.message.startsWith('Pas assez')) throw x; }
+    const est = navigator.storage && navigator.storage.estimate && await navigator.storage.estimate();
+    if (est && est.quota && f.size > est.quota - (est.usage || 0)) refus = 'pas assez de place : ' + taille(f.size) + ' pour ' + taille(Math.max(0, est.quota - (est.usage || 0))) + ' libres';
+  } catch (x) {}
+  if (!refus) {
     etat[k] = { msg: 'Copie sur l\'appareil (' + taille(f.size) + ')… garde la page ouverte.' }; dessinerCartes();
-    await stocker(k, f);
-    const g = await relire(k) || f;
-    const m = await ouvrirCarte(k, g);
-    infosCartes[k] = { nom: f.name, o: f.size, z: [m.minzoom, m.maxzoom] }; ecrire('eb_nav_cartes', infosCartes);
-    etat[k] = null; majFonds();
-  } catch (x) { etat[k] = { err: x && x.message || 'Import impossible.' }; }
+    const avance = x => { etat[k] = { msg: 'Copie sur l\'appareil : ' + Math.round(x * 100) + ' % de ' + taille(f.size) + '… garde la page ouverte.' }; dessinerCartes(); };
+    try { await stocker(k, f, avance); } catch (x) { refus = (x && x.message) || 'stockage refusé'; }
+  }
+  try {
+    const g = refus ? f : await relire(k) || f;
+    m = await ouvrirCarte(k, g);
+    infosCartes[k] = { nom: f.name, o: f.size, z: [m.minzoom, m.maxzoom] };
+    if (refus) infosCartes[k].session = true;                       // ouverte depuis le fichier choisi : perdue au prochain lancement
+    ecrire('eb_nav_cartes', infosCartes);
+    etat[k] = refus ? { msg: 'Carte ouverte pour cette fois seulement : l’appareil n’a pas pu la garder (' + refus + '). Il faudra la choisir à nouveau à la prochaine ouverture.' } : null;
+    majFonds();
+  } catch (x) { etat[k] = { err: (x && x.message) || 'Import impossible.' }; }
   dessinerCartes();
 });
 $('cartes').addEventListener('click', async e => {
@@ -1835,6 +1859,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if
 dessinerMenu(); boutonsFonds(); tracer();
 CARTES.forEach(async k => {
   if (!infosCartes[k]) return;
+  if (infosCartes[k].session) { delete infosCartes[k]; ecrire('eb_nav_cartes', infosCartes); etat[k] = { err: "Carte de la dernière fois non gardée par l'appareil : choisis-la à nouveau." }; return; }
   const f = await relire(k);
   if (!f) { etat[k] = { err: "Carte introuvable sur l'appareil (effacée par le système ?) : importe-la à nouveau." }; return; }
   try { await ouvrirCarte(k, f); }
