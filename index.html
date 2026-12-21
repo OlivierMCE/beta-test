@@ -826,6 +826,7 @@ html.verrou #porte{display:grid}
   // route envoyée par la carte Navigation : ses terrains remplacent la liste, tant qu'on ne revient pas à « Ma liste »
   const routeWx = (() => { try { const r = JSON.parse(localStorage.getItem('eb_route_brief') || 'null'); return r && r.wx && r.wx.length && localStorage.getItem('eb_route_meteo') !== '0' ? r : null; } catch (e) { return null; } })();
   const ids = routeWx ? routeWx.wx.slice() : (localStorage.getItem('cwx_ids') || 'LFBG,LFBL,LFBU,LFBH').split(',').filter(Boolean);
+  window.EB_LISTE_METEO = routeWx ? routeWx.wx.join(',') : '';
   const champ = document.getElementById('ids');
   champ.value = ids.join(' ');
   if (routeWx) {
@@ -1732,6 +1733,9 @@ html.verrou #porte{display:grid}
   let meteoPerimee = false;
   addEventListener('storage', e => {
     if (e.key !== 'eb_route_brief' && e.key !== 'eb_route_meteo') return;
+    // ne recharger que si la liste de terrains affichée change vraiment (sinon chaque retouche de la route relançait tous les appels météo)
+    const liste = () => { try { const r = JSON.parse(localStorage.getItem('eb_route_brief') || 'null'); return r && r.wx && r.wx.length && localStorage.getItem('eb_route_meteo') !== '0' ? r.wx.join(',') : ''; } catch (er) { return ''; } };
+    if (liste() === (window.EB_LISTE_METEO || '')) return;
     if (vue.hidden && vueNav.hidden) location.reload(); else meteoPerimee = true;
   });
   function montrer(v, memo = true) {
@@ -1739,7 +1743,7 @@ html.verrou #porte{display:grid}
     if (v === 'meteo' && meteoPerimee) { try { localStorage.setItem('vue_app', 'meteo'); } catch (e) {} location.reload(); return; }
     const notam = v === 'notam', nav = v === 'nav';
     if (notam) chargerNotam();
-    if (nav && !cadreNav.src) cadreNav.src = 'nav.html?v=160';   // numéro de version : jamais une ancienne copie
+    if (nav && !cadreNav.src) cadreNav.src = 'nav.html?v=161';   // numéro de version : jamais une ancienne copie
     document.body.classList.toggle('notam', notam || nav);       // vue plein écran (la page Météo est masquée)
     document.body.classList.toggle('vnav', nav);
     bas.classList.toggle('notam', notam);

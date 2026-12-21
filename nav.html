@@ -366,7 +366,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
     <label class="rg"><span>Opacité des cartes</span><input type="range" id="reg-op" min="20" max="100" step="5"><b id="reg-op-v" style="width:3.4em;white-space:nowrap"></b></label>
-    <p class="exp" id="version" style="float:right;margin:0">Version 160</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 161</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -1391,11 +1391,19 @@ function terrainsMeteo() {
     .filter(o => o.r.d <= briefL()).sort((a, b) => a.r.pk - b.r.pk).forEach(o => { if (ids.length < 10) add(o.id); });
   return ids;
 }
-function envoyerBrief() {
+// auto = mise à jour pendant le suivi : on n'écrit que si la route a vraiment changé, et sans toucher aux choix
+// « Seulement ma route » (NOTAM) et « Ma liste » (Météo) que le pilote a pu faire entre-temps
+function envoyerBrief(auto) {
   if (pts.length < 2) return;
   const c = calcul(), ads = [...new Set(pts.map(adDe).filter(Boolean))];
   const r = { t: Date.now(), nom: nomRoute(), c: RC.couleur, L: briefL(), D: c.D, pts: pts.map(x => [+x.p[0].toFixed(5), +x.p[1].toFixed(5)]), ads, wx: terrainsMeteo() };
-  try { localStorage.setItem('eb_route_brief', JSON.stringify(r)); localStorage.setItem('eb_route_meteo', '1'); localStorage.setItem('eb_route_only', '1'); } catch (e) {}
+  const sans = o => JSON.stringify(Object.assign({}, o, { t: 0, D: o && o.D != null ? +(+o.D).toFixed(1) : 0 }));
+  let avant = null; try { avant = JSON.parse(localStorage.getItem('eb_route_brief') || 'null'); } catch (e) {}
+  if (auto && avant && sans(avant) === sans(r)) return;
+  try {
+    localStorage.setItem('eb_route_brief', JSON.stringify(r));
+    if (!auto) { localStorage.setItem('eb_route_meteo', '1'); localStorage.setItem('eb_route_only', '1'); }
+  } catch (e) {}
   RC.brief = r.t; ecrire('eb_nav_routecfg', RC); etatBrief();
 }
 function retirerBrief() {
@@ -1409,8 +1417,8 @@ function etatBrief() {
   $('rc-brief-s').textContent = on ? 'Météo et NOTAM suivent cette route · toucher pour retirer' : pts.length < 2 ? 'Pose au moins deux points' : 'Météo et NOTAM de cette route';
 }
 let briefT = null;
-const suivreBrief = () => { if (!RC.brief) return; clearTimeout(briefT); briefT = setTimeout(() => { if (pts.length < 2) retirerBrief(); else envoyerBrief(); }, 1200); };
-$('rc-L').addEventListener('change', e => { const v = Math.round(+e.target.value); if (v >= 1 && v <= 100) { RC.briefL = v; ecrire('eb_nav_routecfg', RC); if (RC.brief) envoyerBrief(); } else e.target.value = briefL(); });
+const suivreBrief = () => { if (!RC.brief) return; clearTimeout(briefT); briefT = setTimeout(() => { if (pts.length < 2) retirerBrief(); else envoyerBrief(true); }, 1200); };
+$('rc-L').addEventListener('change', e => { const v = Math.round(+e.target.value); if (v >= 1 && v <= 100) { RC.briefL = v; ecrire('eb_nav_routecfg', RC); if (RC.brief) envoyerBrief(true); } else e.target.value = briefL(); });
 $('rc-brief').addEventListener('click', () => { if (RC.brief) retirerBrief(); else { envoyerBrief(); avis('Route envoyée : la Météo et les NOTAM la suivent.'); } });
 
 /* ---------- Data card : log de nav et terrains de déroutement le long de la route (format A5, à imprimer ou en PDF) ---------- */

@@ -2420,7 +2420,17 @@ html.fullmap .toMap { display: none; }
   znInit();
   rtLoad();
   $('#rtOnly').addEventListener('click', function () { RT.on = !RT.on; store.set('eb_route_only', RT.on ? '1' : '0'); render(); });
-  window.addEventListener('storage', function (e) { if (e.key === 'eb_route_brief') { rtLoad(); if (!RT.r) RT.on = false; else if (e.newValue) RT.on = true; store.set('eb_route_only', RT.on ? '1' : '0'); mp.view = null; render(); } });
+  // route modifiée dans Navigation : on retrace, sans recadrer ni réactiver le filtre si le pilote l'a décoché
+  window.addEventListener('storage', function (e) {
+    if (e.key === 'eb_route_only') { var on = e.newValue === '1' && !!RT.r; if (on !== RT.on) { RT.on = on; render(); } return; }
+    if (e.key !== 'eb_route_brief') return;
+    var etait = !!RT.r, avant = RT.r && JSON.stringify(RT.r.pts);
+    rtLoad();
+    if (!RT.r) { RT.on = false; store.set('eb_route_only', '0'); }
+    else if (!etait) RT.on = store.get('eb_route_only') !== '0';
+    if (RT.on && avant !== JSON.stringify(RT.r && RT.r.pts)) mp.view = null;   // recadrer seulement si le tracé a bougé et que le filtre est actif
+    render();
+  });
   render();
 })();
 </script>
