@@ -178,7 +178,7 @@ input[type="search"]::placeholder { color: var(--muted); opacity: .8; }
 .group > h2 span { margin-left: auto; padding: 1px 10px; border-radius: 980px; background: var(--fill); color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .group + .group { margin-top: 18px; }
 
-.strip { contain: layout style; background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); margin-bottom: 12px; cursor: pointer; overflow: hidden; transition: background .3s, opacity .3s, box-shadow .2s; }
+.strip { contain: layout style; content-visibility: auto; contain-intrinsic-size: auto 150px; background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); margin-bottom: 12px; cursor: pointer; overflow: hidden; transition: background .3s, opacity .3s, box-shadow .2s; }
 .strip:hover { box-shadow: var(--shadow-hover); }
 .cols { display: grid; grid-template-columns: 190px minmax(0, 1fr) 150px; grid-template-areas: "idc body when"; gap: 0 4px; }
 .cols > div { padding: 18px 18px; min-width: 0; }
