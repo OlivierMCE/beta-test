@@ -1743,7 +1743,7 @@ html.verrou #porte{display:grid}
     if (v === 'meteo' && meteoPerimee) { try { localStorage.setItem('vue_app', 'meteo'); } catch (e) {} location.reload(); return; }
     const notam = v === 'notam', nav = v === 'nav';
     if (notam) chargerNotam();
-    if (nav && !cadreNav.src) cadreNav.src = 'nav.html?v=167';   // numéro de version : jamais une ancienne copie
+    if (nav && !cadreNav.src) cadreNav.src = 'nav.html?v=168';   // numéro de version : jamais une ancienne copie
     document.body.classList.toggle('notam', notam || nav);       // vue plein écran (la page Météo est masquée)
     document.body.classList.toggle('vnav', nav);
     bas.classList.toggle('notam', notam);
@@ -2187,7 +2187,7 @@ if ('serviceWorker' in navigator) {
       <li><span>🎯</span><div><b>Prépare tes attaques</b>Marque tes IP, targets et touch and go, et choisis une attaque directe ou en pop-up : tout apparaît dans ton log.</div></li>
       <li><span>✈️</span><div><b>Vois ce que tu traverses</b>Les zones s’affichent sur la carte, et la coupe verticale montre le relief et les espaces aériens le long de ta route.</div></li>
       <li><span>📋</span><div><b>Emporte ta nav</b>Imprime ta data card (log de nav, terrains de déroutement) ou exporte ta route pour ton GPS.</div></li>
-      <li><span>🔗</span><div><b>Un briefing taillé pour ta route</b>En un clic, les onglets NOTAM et Météo ne gardent que ce qui concerne ton trajet.</div></li>
+      <li><span>🔗</span><div><b>Un briefing taillé pour ta route</b>En un clic, la Météo affiche les terrains de ton trajet et ta route apparaît sur la carte des NOTAM.</div></li>
     </ul>
     <button type="button" id="nv-go">C’est parti</button>
     <button type="button" id="nv-plus-tard">Plus tard</button>

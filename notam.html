@@ -791,7 +791,7 @@ html.fullmap .toMap { display: none; }
   }
 
   /* ---------- Route envoyée par la carte Navigation (eb_route_brief) : tracé sur la carte et filtre « Seulement ma route » ---------- */
-  var RT = { r: null, on: store.get('eb_route_only') === '1', near: null, cle: null };
+  var RT = { r: null, on: false, near: null, cle: null };   // la route est seulement tracée sur la carte : pas de filtre des NOTAM
   function rtLoad() {
     var r = null; try { r = JSON.parse(store.get('eb_route_brief') || 'null'); } catch (e) { /* ignoré */ }
     RT.r = r && r.pts && r.pts.length > 1 ? r : null; RT.near = null;
@@ -844,7 +844,7 @@ html.fullmap .toMap { display: none; }
     return !!RT.near[keyOf(r.item)];
   }
   function rtBar() {
-    var b = $('#rtbar'); b.hidden = !RT.r; if (!RT.r) return;
+    var b = $('#rtbar'); b.hidden = true; return;               // pas de bandeau : la route apparaît seulement sur la carte
     b.style.setProperty('--rt', RT.r.c || '#d0109a');
     $('#rtNom').textContent = RT.r.nom || 'Ma route';
     $('#rtSous').textContent = (RT.r.D ? String(RT.r.D.toFixed(0)) + ' NM · ' : '') + 'NOTAM à ' + (RT.r.L || 10) + ' NM ou moins de la route et des terrains de la route';
@@ -2419,18 +2419,8 @@ html.fullmap .toMap { display: none; }
   initMap(); bmUiInit();
   znInit();
   rtLoad();
-  $('#rtOnly').addEventListener('click', function () { RT.on = !RT.on; store.set('eb_route_only', RT.on ? '1' : '0'); render(); });
-  // route modifiée dans Navigation : on retrace, sans recadrer ni réactiver le filtre si le pilote l'a décoché
-  window.addEventListener('storage', function (e) {
-    if (e.key === 'eb_route_only') { var on = e.newValue === '1' && !!RT.r; if (on !== RT.on) { RT.on = on; render(); } return; }
-    if (e.key !== 'eb_route_brief') return;
-    var etait = !!RT.r, avant = RT.r && JSON.stringify(RT.r.pts);
-    rtLoad();
-    if (!RT.r) { RT.on = false; store.set('eb_route_only', '0'); }
-    else if (!etait) RT.on = store.get('eb_route_only') !== '0';
-    if (RT.on && avant !== JSON.stringify(RT.r && RT.r.pts)) mp.view = null;   // recadrer seulement si le tracé a bougé et que le filtre est actif
-    render();
-  });
+  // route modifiée dans Navigation : on retrace son tracé, sans recadrer la carte
+  window.addEventListener('storage', function (e) { if (e.key === 'eb_route_brief') { rtLoad(); render(); } });
   render();
 })();
 </script>
