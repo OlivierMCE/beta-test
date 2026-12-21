@@ -159,7 +159,15 @@ label.pill{display:inline-flex;align-items:center;position:relative;overflow:hid
 label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .av-l{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--fill);margin-bottom:8px;width:100%;border:2px solid transparent;text-align:left}
 .av-l[aria-pressed=true]{border-color:var(--blue)}
-.av-l span{flex:1}.av-l small{color:var(--sub);display:block;font-size:13px}
+.av-l span{flex:1}.av-l small{color:var(--sub);display:block;font-size:13px}.av-l em{font-style:normal;font-size:11px;color:var(--sub)}
+#avions{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0 8px}
+.av{display:block!important;margin-top:4px}.av .g2{margin-bottom:8px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.g3 label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--sub);font-weight:500}.g3 input{padding:7px 8px;font-size:15px}
+.adb.wrap .adr small{white-space:normal;text-align:right}
+.av-l{padding:8px 12px!important;margin-bottom:6px!important}.av-l b{font-size:15px}.av-l small{font-size:12px!important}
+.chips.u4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tav{width:100%;border-collapse:collapse}.tav th{text-align:left;font-size:11px;color:var(--sub);font-weight:600;padding:2px 3px}.tav td{padding:2px 3px}.tav input{padding:6px 7px;font-size:15px}
+.adq .rouge{background:rgba(255,59,48,.10)}.adq .gris{background:var(--fill);color:var(--ink)}
 .av{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
 .av h4{grid-column:1/-1;margin:8px 0 0;font:600 13px -apple-system,sans-serif}
 .av table{grid-column:1/-1;border-collapse:collapse;width:100%}
@@ -194,7 +202,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <label class="rg"><span>Épaisseur</span><input type="range" id="rc-ep" min="2" max="9" step="0.5"><b id="rc-ep-v"></b></label>
     <div class="ph">Vol</div>
     <div class="g2">
-      <label><span>Carburant au départ <small>L</small></span><input id="rc-fuel" type="number" inputmode="decimal" min="0" placeholder="—"></label>
+      <label><span>Carburant au départ <small id="rc-u">L</small></span><input id="rc-fuel" type="number" inputmode="decimal" min="0" placeholder="—"></label>
       <label><span>Heure de départ</span><input id="rc-heure" type="time" step="60"></label>
     </div>
     <button type="button" class="lien rouge" id="wp-tout">Effacer la route</button>
@@ -235,7 +243,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <div class="ft"><h3 id="reg-t">Réglages de la carte</h3><button type="button" class="pill" id="reg-ok">OK</button></div>
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
-    <p class="exp" id="version" style="float:right;margin:0">Version 140</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 141</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -655,20 +663,46 @@ function fermerInfo() { $('info').hidden = true; donner('surb', VIDEFC); }
 $('info-x').addEventListener('click', fermerInfo);
 $('info-add').addEventListener('click', () => { fermerInfo(); ajouter(infoP, infoAd && infoAd.id); });
 
-/* ---------- Avions (synchronisés avec le compte, document modeles/{uid}, champ « avions ») ---------- */
-const AV_DEF = [{ id: 'a1', nom: 'DR400-120', immat: 'F-GXXX', palier: 105, reservoir: 110, fuelMini: 20,
-  montee: { v: 75, vz: 600, conso: 30 }, descente: { v: 110, vz: 500, conso: 18 },
-  paliers: [{ alt: 1000, conso: 25 }, { alt: 3000, conso: 24 }, { alt: 5000, conso: 23 }, { alt: 7000, conso: 22 }] }];
-let avions = lire('eb_avions', null), avActif = lire('eb_avion_actif', null), syncAv = 'local';
-if (!Array.isArray(avions) || !avions.length) { avions = JSON.parse(JSON.stringify(AV_DEF)); avActif = 'a1'; }
-const avion = () => avions.find(a => a.id === avActif) || avions[0];
+/* ---------- Avions ----------
+   Profils de base (non modifiables, sauf immatriculation et fuel mini) et avions créés par l'utilisateur,
+   synchronisés avec le compte (document modeles/{uid} : avions, avionsBase, avionActif).
+   Croisière : table altitude / vitesse vraie / débit ; entre deux lignes, interpolation linéaire en vitesse puis en altitude. */
+const T = (alt, l) => l.map(([v, ff]) => ({ alt, v, ff }));
+const BASE = [
+  { id: 'pc21', base: true, nom: 'PC-21', immat: '', unite: 'lb', reservoir: 1100, fuelMini: 200, roulage: 50, croisiere: 300,
+    table: [...T(500, [[150, 380], [200, 470], [300, 770], [320, 890]]), ...T(5000, [[160, 350], [200, 410], [300, 680], [335, 840]]),
+            ...T(15000, [[185, 310], [230, 370], [310, 550], [330, 630]]), ...T(25000, [[220, 290], [255, 320], [300, 400], [325, 490]])],
+    montee: { table: [{ alt: 0, nm: 0, min: 0, f: 0 }, { alt: 5000, nm: 5, min: 2, f: 20 }, { alt: 15000, nm: 14, min: 4, f: 60 }, { alt: 25000, nm: 32, min: 10, f: 100 }] },
+    descente: { v: 250, vz: 3000, ff: 300 },
+    src: "Fiche Fuel economy PC-21 (MTOW, ISA, MAJ 23/11/2023). Capacité et descente estimées : 1 100 lb, 3 000 ft/min à 250 kt." },
+  { id: 'dr400-120', base: true, nom: 'DR400-120', immat: '', unite: 'L', reservoir: 110, fuelMini: 20, roulage: 2, croisiere: 105,
+    table: [...T(1000, [[85, 18], [98, 21], [108, 25]]), ...T(4000, [[88, 18], [101, 21], [112, 25]]), ...T(8000, [[92, 18], [105, 21], [116, 25]])],
+    montee: { v: 70, vz: 590, ff: 27 }, descente: { v: 100, vz: 500, ff: 15 },
+    src: 'Robin : 116 kt à 75 % et 8 000 ft, 25 L/h, montée 590 ft/min, 110 L. Puissances réduites et autres altitudes estimées.' },
+  { id: 'dr400-160', base: true, nom: 'DR400-160', immat: '', unite: 'L', reservoir: 190, fuelMini: 25, roulage: 3, croisiere: 120,
+    table: [...T(1000, [[100, 24], [112, 28], [122, 33]]), ...T(4000, [[103, 24], [116, 28], [126, 33]]), ...T(8000, [[107, 24], [120, 28], [130, 33]])],
+    montee: { v: 75, vz: 830, ff: 38 }, descente: { v: 115, vz: 500, ff: 18 },
+    src: 'Robin : 127 à 132 kt à 75 % et 8 000 ft, 33 L/h, montée 836 ft/min, 190 L. Puissances réduites et autres altitudes estimées.' },
+  { id: 'dr400-180', base: true, nom: 'DR400-180', immat: '', unite: 'L', reservoir: 190, fuelMini: 30, roulage: 3, croisiere: 125,
+    table: [...T(1000, [[105, 28], [118, 33], [128, 38]]), ...T(4000, [[108, 28], [122, 33], [133, 38]]), ...T(8000, [[112, 28], [126, 33], [138, 38]])],
+    montee: { v: 75, vz: 880, ff: 45 }, descente: { v: 120, vz: 500, ff: 20 },
+    src: 'Robin : 138 à 140 kt à 75 % et 8 000 ft, 38 L/h, montée 885 ft/min, 190 L. Puissances réduites et autres altitudes estimées.' }
+];
+/* ancien format (palier + consommation par altitude) → nouveau */
+const migrer = a => a.table ? a : { id: a.id, nom: a.nom || 'Avion', immat: a.immat || '', unite: 'L', reservoir: a.reservoir ?? null, fuelMini: a.fuelMini ?? null, roulage: 0, croisiere: +a.palier || 100,
+  table: (a.paliers || []).filter(p => p.alt != null && p.conso != null).map(p => ({ alt: +p.alt, v: +a.palier || 100, ff: +p.conso })),
+  montee: { v: a.montee && a.montee.v, vz: a.montee && a.montee.vz, ff: a.montee && a.montee.conso }, descente: { v: a.descente && a.descente.v, vz: a.descente && a.descente.vz, ff: a.descente && a.descente.conso } };
+const nettoyer = l => (Array.isArray(l) ? l : []).filter(a => a && !(a.id === 'a1' && a.nom === 'DR400-120' && a.immat === 'F-GXXX')).map(migrer);
+let avions = nettoyer(lire('eb_avions', [])), reglBase = lire('eb_avions_base', {}), avActif = lire('eb_avion_actif', null), syncAv = 'local';
+const tous = () => [...BASE.map(b => Object.assign({}, b, reglBase[b.id] || {})), ...avions];
+const avion = () => tous().find(a => a.id === avActif) || tous()[0];
 const compte = () => { try { return parent && parent !== window ? parent.EB_COMPTE : window.EB_COMPTE; } catch (e) { return null; } };
 let envoi = null;
 function sauverAv() {
-  ecrire('eb_avions', avions); ecrire('eb_avion_actif', avActif);
+  ecrire('eb_avions', avions); ecrire('eb_avions_base', reglBase); ecrire('eb_avion_actif', avActif);
   clearTimeout(envoi); envoi = setTimeout(async () => {
     const c = compte(); if (!c) { syncAv = 'local'; majSync(); return; }
-    try { await c.F.setDoc(c.F.doc(c.db, 'modeles', c.uid), { avions, avionActif: avActif, majAvions: Date.now() }, { merge: true }); syncAv = 'ok'; }
+    try { await c.F.setDoc(c.F.doc(c.db, 'modeles', c.uid), { avions, avionsBase: reglBase, avionActif: avActif, majAvions: Date.now() }, { merge: true }); syncAv = 'ok'; }
     catch (e) { syncAv = 'erreur'; console.warn('Navigation : avions non enregistrés sur le compte', e); }
     majSync();
   }, 800);
@@ -677,8 +711,11 @@ async function chargerAv() {
   const c = compte(); if (!c) return;
   try {
     const s = await c.F.getDoc(c.F.doc(c.db, 'modeles', c.uid)), d = s.exists() ? s.data() : null;
-    if (d && Array.isArray(d.avions) && d.avions.length) { avions = d.avions; avActif = d.avionActif || avions[0].id; ecrire('eb_avions', avions); ecrire('eb_avion_actif', avActif); tracer(); }
-    else if (lire('eb_avions', null)) sauverAv();
+    if (d && (Array.isArray(d.avions) || d.avionsBase)) {
+      avions = nettoyer(d.avions); reglBase = d.avionsBase || {}; avActif = d.avionActif || avActif;
+      ecrire('eb_avions', avions); ecrire('eb_avions_base', reglBase); ecrire('eb_avion_actif', avActif); tracer();
+      if (!$('dlg-av').hidden) dessinerAvions();
+    } else if (avions.length) sauverAv();
     syncAv = 'ok';
   } catch (e) { syncAv = 'erreur'; }
   majSync();
@@ -687,46 +724,100 @@ const majSync = () => { $('av-sync').textContent = syncAv === 'ok' ? 'Avions enr
 try { (parent || window).addEventListener('eb-compte', chargerAv); } catch (e) {}
 setTimeout(chargerAv, 300);
 
-function conso(a, h) {
-  const t = (a.paliers || []).filter(x => x.alt != null && x.conso != null).sort((x, y) => x.alt - y.alt);
-  if (!t.length) return +a.montee.conso || 0;
-  if (h <= t[0].alt) return t[0].conso; if (h >= t[t.length - 1].alt) return t[t.length - 1].conso;
-  for (let i = 1; i < t.length; i++) if (h <= t[i].alt) { const f = (h - t[i - 1].alt) / (t[i].alt - t[i - 1].alt); return t[i - 1].conso + f * (t[i].conso - t[i - 1].conso); }
+/* débit en croisière (unité de l'avion par heure) à l'altitude h et à la vitesse vraie v */
+function ffAt(a, h, v) {
+  const rows = {}; (a.table || []).filter(r => r.alt != null && r.v && r.ff != null).forEach(r => { (rows[r.alt] = rows[r.alt] || []).push(r); });
+  const alts = Object.keys(rows).map(Number).sort((x, y) => x - y); if (!alts.length) return 0;
+  const enV = alt => {
+    const p = rows[alt].slice().sort((x, y) => x.v - y.v); if (p.length === 1) return +p[0].ff;
+    let i = p.findIndex(q => q.v >= v); i = i <= 0 ? (i === 0 ? 1 : p.length - 1) : i;
+    const A = p[i - 1], B = p[i]; return Math.max(0, +A.ff + (B.ff - A.ff) * (v - A.v) / ((B.v - A.v) || 1));
+  };
+  if (h <= alts[0]) return enV(alts[0]); if (h >= alts[alts.length - 1]) return enV(alts[alts.length - 1]);
+  const j = alts.findIndex(x => x >= h), a0 = alts[j - 1], a1 = alts[j];
+  return enV(a0) + (enV(a1) - enV(a0)) * (h - a0) / (a1 - a0);
 }
-const resumeAv = a => `${+a.palier || '—'} kt en palier · ${Math.round(conso(a, 3000))} L/h à 3 000 ft`;
+/* montée d'après une table cumulée depuis le niveau de la mer (distance, temps, carburant) */
+function montCum(a, h) {
+  const t = a.montee.table; let i = t.findIndex(r => r.alt >= h); i = i <= 0 ? (i === 0 ? 1 : t.length - 1) : i;
+  const A = t[i - 1], B = t[i], k = (h - A.alt) / ((B.alt - A.alt) || 1);
+  return { nm: A.nm + (B.nm - A.nm) * k, min: A.min + (B.min - A.min) * k, f: A.f + (B.f - A.f) * k };
+}
+const UNITES = { L: 'L', lb: 'lb', kg: 'kg', USG: 'USG' };
+const fq = (v, a) => { a = a || avion(); if (v == null || isNaN(v)) return '—'; const u = a.unite || 'L'; return (u === 'L' || u === 'USG' ? v.toFixed(1).replace('.', ',') : Math.round(v).toLocaleString('fr-FR')) + ' ' + u; };
+const L1 = v => fq(v);
+const resumeAv = a => `${a.croisiere} kt · ${fq(ffAt(a, a.unite === 'lb' ? 5000 : 3000, a.croisiere), a)}/h · ${a.reservoir != null ? fq(+a.reservoir, a) : '—'}`;
+
+let brouillon = null;                                          // avion en cours de création ou de modification
+const VIDE_AV = () => ({ id: '', nom: '', immat: '', unite: 'L', reservoir: null, fuelMini: null, roulage: null, croisiere: null, table: [{ alt: 2000, v: null, ff: null }, { alt: 6000, v: null, ff: null }], montee: { v: null, vz: null, ff: null }, descente: { v: null, vz: null, ff: null } });
 function dessinerAvions() {
-  $('avions').innerHTML = avions.map(a => `<button type="button" class="av-l" data-a="${esc(a.id)}" aria-pressed="${a.id === avion().id}"><span><b class="av-n">${esc(a.nom)} ${esc(a.immat)}</b><small>${resumeAv(a)}</small></span>${a.id === avion().id ? '<b style="color:var(--blue)">Actif</b>' : ''}</button>`).join('');
-  const a = avion(), n = (k, v, l, u) => `<label><span>${l} <small>${u}</small></span><input data-k="${k}" type="${u ? 'number' : 'text'}" inputmode="${u ? 'decimal' : 'text'}" value="${esc(v == null ? '' : v)}"></label>`;
-  $('av-ed').innerHTML = `<h4>Avion</h4>${n('nom', a.nom, 'Type', '')}${n('immat', a.immat, 'Immatriculation', '')}${n('palier', a.palier, 'Vitesse palier', 'kt')}
-    <h4>Carburant</h4>${n('reservoir', a.reservoir, 'Capacité', 'L')}${n('fuelMini', a.fuelMini, "Fuel mini à l'arrivée", 'L')}
-    <h4>Montée</h4>${n('montee.v', a.montee.v, 'Vitesse', 'kt')}${n('montee.vz', a.montee.vz, 'Vario', 'ft/min')}${n('montee.conso', a.montee.conso, 'Conso', 'L/h')}
-    <h4>Descente</h4>${n('descente.v', a.descente.v, 'Vitesse', 'kt')}${n('descente.vz', a.descente.vz, 'Vario', 'ft/min')}${n('descente.conso', a.descente.conso, 'Conso', 'L/h')}
-    <h4>Consommation en palier selon l'altitude</h4>
-    <table><thead><tr><th>Altitude (ft)</th><th>Conso (L/h)</th><th></th></tr></thead><tbody>${a.paliers.map((p, i) => `<tr><td><input data-p="${i}" data-c="alt" type="number" inputmode="numeric" step="500" value="${esc(p.alt == null ? '' : p.alt)}" aria-label="Altitude"></td><td><input data-p="${i}" data-c="conso" type="number" inputmode="decimal" step="0.5" value="${esc(p.conso == null ? '' : p.conso)}" aria-label="Consommation"></td><td><button type="button" class="pill rouge" data-sup-p="${i}" aria-label="Retirer la ligne">✕</button></td></tr>`).join('')}</tbody></table>
-    <button type="button" class="pill" id="av-palier">Ajouter une altitude</button>${avions.length > 1 ? '<button type="button" class="pill rouge" id="av-sup">Supprimer cet avion</button>' : ''}`;
+  const a = avion();
+  $('avions').innerHTML = tous().map(x => `<button type="button" class="av-l" data-a="${esc(x.id)}" aria-pressed="${x.id === a.id}"><span><b>${esc(x.nom)}${x.immat ? ' · ' + esc(x.immat) : ''}</b><small>${esc(resumeAv(x))}</small></span><em>${x.base ? 'Profil de base' : 'Perso'}</em></button>`).join('');
+  $('av-plus').hidden = !!brouillon;
+  if (brouillon) { formulaire(); return; }
+  const u = a.unite, ligne = (t, v) => `<div class="adr"><span>${t}</span><small>${v}</small></div>`;
+  const alts = [...new Set(a.table.map(r => r.alt))].sort((x, y) => x - y);
+  const crois = alts.map(h => `<div class="adr"><b>${h.toLocaleString('fr-FR')} ft</b><small>${a.table.filter(r => r.alt === h).sort((x, y) => x.v - y.v).map(r => `${r.v} kt ${fq(+r.ff, a)}/h`).join(' · ')}</small></div>`).join('');
+  const mt = a.montee.table ? a.montee.table.filter(r => r.alt).map(r => `${(r.alt / 1000)}k ft : ${r.nm} NM, ${r.min}', ${fq(r.f, a)}`).join(' · ') : `${a.montee.v || '—'} kt, ${a.montee.vz || '—'} ft/min, ${fq(+a.montee.ff, a)}/h`;
+  $('av-ed').innerHTML = `<div class="adb"><h5>Réglages</h5>
+      <div class="g2"><label><span>Immatriculation</span><input data-r="immat" value="${esc(a.immat || '')}" placeholder="F-…" autocapitalize="characters"></label>
+      <label><span>Fuel mini à l'arrivée <small>${u}</small></span><input data-r="fuelMini" type="number" inputmode="decimal" value="${esc(a.fuelMini ?? '')}"></label></div></div>
+    <div class="adb wrap"><h5>Croisière (vitesse vraie, débit)</h5>${crois}</div>
+    <div class="adb wrap"><h5>Montée et descente</h5>${ligne('Montée', mt)}${ligne('Descente', `${a.descente.v || '—'} kt, ${a.descente.vz || '—'} ft/min, ${fq(+a.descente.ff, a)}/h`)}${ligne('Mise en route et roulage', fq(+a.roulage || 0, a))}${ligne('Capacité', a.reservoir != null ? fq(+a.reservoir, a) : '—')}</div>
+    ${a.src ? `<p class="exp">${esc(a.src)}</p>` : ''}
+    <div class="adq">${a.base ? '' : '<button type="button" id="av-mod">Modifier</button>'}<button type="button" id="av-dup">Dupliquer</button>${a.base ? '' : '<button type="button" id="av-sup" class="rouge">Supprimer</button>'}</div>`;
 }
-$('avions').addEventListener('click', e => { const b = e.target.closest('.av-l'); if (!b) return; avActif = b.dataset.a; sauverAv(); dessinerAvions(); tracer(); });
+function formulaire() {
+  const b = brouillon, n = (k, l, u, t = 'number') => { const v = k.split('.').reduce((o, x) => o && o[x], b); return `<label><span>${l}${u ? ` <small>${u}</small>` : ''}</span><input data-k="${k}" type="${t}" ${t === 'number' ? 'inputmode="decimal"' : ''} value="${esc(v ?? '')}"></label>`; };
+  const u = b.unite;
+  $('av-ed').innerHTML = `<div class="adb"><h5>${b.id ? 'Modifier ' + esc(b.nom) : 'Nouvel avion'}</h5>
+      <div class="g2">${n('nom', 'Type', '', 'text')}${n('immat', 'Immatriculation', '', 'text')}</div></div>
+    <div class="adb"><h5>Carburant</h5><div class="chips u4">${Object.keys(UNITES).map(k => `<button type="button" data-u="${k}" aria-pressed="${k === u}">${k}</button>`).join('')}</div>
+      <div class="g2" style="margin-top:8px">${n('reservoir', 'Capacité', u)}${n('fuelMini', "Fuel mini à l'arrivée", u)}${n('roulage', 'Mise en route et roulage', u)}${n('croisiere', 'Vitesse de croisière', 'kt TAS')}</div></div>
+    <div class="adb"><h5>Croisière : une ligne par altitude et par régime</h5>
+      <table class="tav"><thead><tr><th>Altitude <small>ft</small></th><th>Vitesse <small>kt TAS</small></th><th>Débit <small>${u}/h</small></th><th></th></tr></thead><tbody>
+      ${b.table.map((r, i) => `<tr><td><input data-t="${i}" data-c="alt" type="number" inputmode="numeric" value="${esc(r.alt ?? '')}"></td><td><input data-t="${i}" data-c="v" type="number" inputmode="numeric" value="${esc(r.v ?? '')}"></td><td><input data-t="${i}" data-c="ff" type="number" inputmode="decimal" value="${esc(r.ff ?? '')}"></td><td><button type="button" class="lien rouge" data-supt="${i}" aria-label="Retirer la ligne">✕</button></td></tr>`).join('')}
+      </tbody></table><button type="button" class="lien" id="av-ligne">+ Ajouter une ligne</button>
+      <p class="exp">Entre deux vitesses ou deux altitudes, le débit est interpolé.</p></div>
+    <div class="adb"><h5>Montée</h5><div class="g3">${n('montee.v', 'Vitesse', 'kt')}${n('montee.vz', 'Vario', 'ft/min')}${n('montee.ff', 'Débit', u + '/h')}</div></div>
+    <div class="adb"><h5>Descente</h5><div class="g3">${n('descente.v', 'Vitesse', 'kt')}${n('descente.vz', 'Vario', 'ft/min')}${n('descente.ff', 'Débit', u + '/h')}</div></div>
+    <p class="exp alerte" id="av-err"></p>
+    <div class="adq"><button type="button" id="av-enr">Enregistrer</button><button type="button" id="av-ann" class="gris">Annuler</button></div>`;
+}
+$('avions').addEventListener('click', e => { const b = e.target.closest('.av-l'); if (!b) return; avActif = b.dataset.a; brouillon = null; sauverAv(); dessinerAvions(); tracer(); });
 $('av-ed').addEventListener('input', e => {
-  const el = e.target, a = avion(), v = el.type === 'number' ? (el.value === '' ? null : +el.value) : el.value;
-  if (el.dataset.k) { const [k1, k2] = el.dataset.k.split('.'); if (k2) a[k1][k2] = v; else a[k1] = v; }
-  if (el.dataset.p) a.paliers[+el.dataset.p][el.dataset.c] = v;
-  sauverAv(); tracer();
-  const b = $('avions').querySelector('[aria-pressed=true]');
-  if (b) { b.querySelector('.av-n').textContent = a.nom + ' ' + a.immat; b.querySelector('small').textContent = resumeAv(a); }
+  const el = e.target, num = v => v === '' ? null : +v;
+  if (el.dataset.r) { const a = avion(), v = el.dataset.r === 'immat' ? el.value : num(el.value);
+    if (a.base) { reglBase[a.id] = Object.assign(reglBase[a.id] || {}, { [el.dataset.r]: v }); } else { avions.find(x => x.id === a.id)[el.dataset.r] = v; }
+    sauverAv(); tracer(); const c = $('avions').querySelector('[aria-pressed=true] b'); if (c) c.textContent = a.nom + (avion().immat ? ' · ' + avion().immat : ''); return; }
+  if (!brouillon) return;
+  if (el.dataset.k) { const [k1, k2] = el.dataset.k.split('.'), v = el.type === 'number' ? num(el.value) : el.value; if (k2) brouillon[k1][k2] = v; else brouillon[k1] = v; }
+  if (el.dataset.t) brouillon.table[+el.dataset.t][el.dataset.c] = num(el.value);
 });
 $('av-ed').addEventListener('submit', e => e.preventDefault());
 $('av-ed').addEventListener('click', e => {
-  const a = avion();
-  if (e.target.id === 'av-palier') { const d = a.paliers[a.paliers.length - 1]; a.paliers.push({ alt: d ? d.alt + 2000 : 1000, conso: d ? d.conso : 20 }); }
-  else if (e.target.dataset.supP) a.paliers.splice(+e.target.dataset.supP, 1);
-  else if (e.target.id === 'av-sup') { avions = avions.filter(x => x !== a); avActif = avions[0].id; }
-  else return;
-  sauverAv(); dessinerAvions(); tracer();
+  const t = e.target, a = avion();
+  if (t.id === 'av-mod') brouillon = JSON.parse(JSON.stringify(a));
+  else if (t.id === 'av-dup') { brouillon = JSON.parse(JSON.stringify(a)); brouillon.id = ''; brouillon.base = false; brouillon.nom = a.nom + ' (copie)'; if (brouillon.montee.table) brouillon.montee = { v: null, vz: null, ff: null }; delete brouillon.src; }
+  else if (t.id === 'av-sup') { avions = avions.filter(x => x.id !== a.id); avActif = BASE[0].id; sauverAv(); tracer(); }
+  else if (t.dataset.u) { brouillon.unite = t.dataset.u; }
+  else if (t.id === 'av-ligne') { const d = brouillon.table[brouillon.table.length - 1]; brouillon.table.push({ alt: d ? d.alt : 2000, v: null, ff: null }); }
+  else if (t.dataset.supt != null) brouillon.table.splice(+t.dataset.supt, 1);
+  else if (t.id === 'av-ann') brouillon = null;
+  else if (t.id === 'av-enr') {
+    const b = brouillon, manque = [];
+    if (!String(b.nom || '').trim()) manque.push('le type');
+    b.table = b.table.filter(r => r.alt != null && r.v && r.ff != null); if (!b.table.length) manque.push('au moins une ligne de croisière complète');
+    if (!b.croisiere) b.croisiere = b.table[0] ? b.table[0].v : null; if (!b.croisiere) manque.push('la vitesse de croisière');
+    if (!(b.montee.vz > 0) || !b.montee.v) manque.push('la vitesse et le vario de montée');
+    if (!(b.descente.vz > 0) || !b.descente.v) manque.push('la vitesse et le vario de descente');
+    if (manque.length) { formulaire(); $('av-err').textContent = 'Il manque ' + manque.join(', ') + '.'; return; }
+    if (b.id) avions[avions.findIndex(x => x.id === b.id)] = b; else { b.id = 'a' + Date.now().toString(36); avions.push(b); }
+    avActif = b.id; brouillon = null; sauverAv(); tracer();
+  } else return;
+  dessinerAvions();
 });
-$('av-plus').addEventListener('click', () => {
-  const b = JSON.parse(JSON.stringify(avion())); b.id = 'a' + Date.now().toString(36); b.nom = 'Nouvel avion'; b.immat = 'F-';
-  avions.push(b); avActif = b.id; sauverAv(); dessinerAvions(); tracer(); $('av-ed').querySelector('input').focus();
-});
+$('av-plus').addEventListener('click', () => { brouillon = VIDE_AV(); dessinerAvions(); $('av-ed').querySelector('input').focus(); });
 
 /* ---------- Réglages de la carte (ouverts par la roue dentée de l'appli) ---------- */
 const taille = o => o > 1e9 ? (o / 1e9).toFixed(1).replace('.', ',') + ' Go' : Math.max(1, Math.round(o / 1e6)) + ' Mo';
@@ -787,7 +878,6 @@ const ft = h => Math.round(h).toLocaleString('fr-FR') + ' ft';
 const nouveau = (p, nom) => ({ p, nom, label: nom || '', alt: null, unite: 'ft', mode: 'arr', vit: null, att: null, cons: '' });
 /* altitude à tenir en ft : FL × 100 (sans correction de QNH), AGL + altitude du sol au point */
 const altFt = x => x.alt == null ? null : x.unite === 'FL' ? x.alt * 100 : x.unite === 'AGL' ? x.alt + (x.elev || 0) : +x.alt;
-const L1 = v => v == null || isNaN(v) ? '—' : v.toFixed(1).replace('.', ',') + ' L';
 const dm = (v, P, N, w) => { const a = Math.abs(v), d = Math.floor(a), m = (a - d) * 60; return (v >= 0 ? P : N) + String(d).padStart(w, '0') + '° ' + m.toFixed(3).padStart(6, '0') + "'"; };
 const gps = p => dm(p[0], 'N', 'S', 2) + ' ' + dm(p[1], 'E', 'W', 3);
 const hhmmss = h => { const s = Math.round(h * 3600); return [s / 3600 | 0, s % 3600 / 60 | 0, s % 60].map(v => String(v).padStart(2, '0')).join(':'); };
@@ -814,19 +904,23 @@ function ajouter(p, nom) { if (ouvert != null) fermerWp(); pts.push(nouveau(p, n
 /* profil : altitude à tenir, vitesse en cours, attente, carburant */
 function calcul() {
   const a = avion(), legs = [], h0 = !pts[0] ? 0 : pts[0].mode === 'arr' && pts[0].alt != null ? altFt(pts[0]) : pts[0].elev || 0, cumul = [{ t: 0, f: 0, h: h0 }];
-  let h = h0, v = +a.palier || 100, T = 0, F = 0, D = 0;
+  let h = h0, v = +a.croisiere || 100, T = 0, F = +a.roulage || 0, D = 0;   // mise en route et roulage avant le premier point
+  cumul[0].f = F;
   for (let i = 1; i < pts.length; i++) {
     const A = pts[i - 1], B = pts[i], d = dist(A.p, B.p), rv = route(A.p, B.p), rm = rv - declinaison(A.p);
     if (A.vit) v = +A.vit;
     let cible = h;
     if (A.alt != null && A.mode === 'dep') cible = altFt(A);
     if (B.alt != null && B.mode === 'arr') cible = altFt(B);
-    const monte = cible > h, p = monte ? a.montee : a.descente, dh = Math.abs(cible - h), vv = +p.v || v;
-    let tv = p.vz ? dh / p.vz / 60 : 0, dv = tv * vv, atteint = true;
-    if (dv > d) { atteint = false; tv = d / vv; dv = d; }
-    const hFin = atteint ? cible : h + (monte ? 1 : -1) * tv * 60 * p.vz;
-    const tp = (d - dv) / v, cp = conso(a, hFin);
-    const tvol = tv + tp, att = +B.att || 0, t = tvol + att / 60, f = tv * (+p.conso || cp) + tp * cp + att / 60 * cp;
+    const monte = cible > h, dh = Math.abs(cible - h);
+    let tv = 0, dv = 0, fv = 0, atteint = true, hFin = cible;
+    if (dh) {
+      if (monte && a.montee.table) { const c0 = montCum(a, h), c1 = montCum(a, cible); dv = c1.nm - c0.nm; tv = (c1.min - c0.min) / 60; fv = c1.f - c0.f; }
+      else { const p = monte ? a.montee : a.descente, vv = +p.v || v; tv = p.vz ? dh / p.vz / 60 : 0; dv = tv * vv; fv = tv * (+p.ff || ffAt(a, h, vv)); }
+      if (dv > d && dv > 0) { const k = d / dv; atteint = false; tv *= k; fv *= k; dv = d; hFin = h + (cible - h) * k; }
+    }
+    const tp = (d - dv) / v, cp = ffAt(a, hFin, v);
+    const tvol = tv + tp, att = +B.att || 0, t = tvol + att / 60, f = fv + tp * cp + att / 60 * cp;
     T += t; F += f; D += d; h = hFin;
     legs.push({ a: A, b: B, d, rv, rm, t, tvol, f, h: hFin, dh, monte, atteint, att });
     cumul.push({ t: T, f: F, h });
@@ -881,7 +975,7 @@ function ouvrirWp(i) {
   $('wp-n').textContent = i + 1; $('wp-titre').textContent = x.label || x.nom;
   $('wp-label').value = x.label || ''; $('wp-alt').value = x.alt == null ? '' : x.alt; $('wp-vit').value = x.vit == null ? '' : x.vit;
   $('wp-att').value = x.att ? hhmmss(x.att / 60) : ''; $('wp-cons').value = x.cons || '';
-  $('wp-vit').placeholder = (avion().palier || '') + ' kt';
+  $('wp-vit').placeholder = (avion().croisiere || '') + ' kt';
   majSeg(x); $('wp').hidden = false; tracer();
 }
 function majSeg(x) {
@@ -954,7 +1048,7 @@ function dessinerRoute() {
   $('rc-coul').innerHTML = COULEURS.map(c => `<button type="button" data-c="${c}" aria-pressed="${c === RC.couleur}" style="background:${c}" aria-label="Couleur ${c}"></button>`).join('');
   $('rc-ep').value = RC.ep; $('rc-ep-v').textContent = RC.ep + ' px';
   $('rc-fuel').value = RC.fuelDep == null ? '' : RC.fuelDep; $('rc-fuel').placeholder = avion().reservoir != null ? avion().reservoir + ' (plein)' : '—';
-  $('rc-heure').value = RC.heure || '';
+  $('rc-heure').value = RC.heure || ''; $('rc-u').textContent = avion().unite || 'L';
 }
 function sauverRC() {
   ecrire('eb_nav_routecfg', RC); document.documentElement.style.setProperty('--mag', RC.couleur);
@@ -976,7 +1070,7 @@ $('pan-route').addEventListener('input', e => {
 });
 
 /* ---------- Panneau Avion ---------- */
-$('btn-avion').addEventListener('click', () => { fermerPanneaux(); $('dlg-av').hidden = false; dessinerAvions(); majSync(); $('av-ok').focus(); });
+$('btn-avion').addEventListener('click', () => { fermerPanneaux(); brouillon = null; $('dlg-av').hidden = false; dessinerAvions(); majSync(); $('av-ok').focus(); });
 $('av-ok').addEventListener('click', () => { $('dlg-av').hidden = true; });
 $('dlg-av').addEventListener('click', e => { if (e.target.id === 'dlg-av') $('dlg-av').hidden = true; });
 
@@ -990,14 +1084,14 @@ function dessinerLog(c) {
   const rows = pts.map((x, i) => {
     const k = c.cumul[i], l = c.legs[i - 1], reste = fd == null ? null : fd - k.f, besoin = c.F - k.f + mini;
     return `<tr><td class="pt">${esc(x.label || x.nom)}</td><td class="inf">${esc(x.cons || '')}${x.att ? (x.cons ? '<br>' : '') + 'Attente ' + hhmmss(x.att / 60) : ''}</td>
-      <td class="n${reste != null && reste < besoin ? ' alerte' : ''}">${i ? L1(reste) : fd == null ? '—' : L1(fd)}</td><td class="n">${L1(besoin)}</td>
+      <td class="n${reste != null && reste < besoin ? ' alerte' : ''}">${L1(reste)}</td><td class="n">${L1(besoin)}</td>
       <td class="n">${heureDe(k.t)}</td><td class="n">${hhmmss(k.t)}</td>
       <td class="n">${l ? trois(l.rm) + '°' : ''}</td><td class="n">${l ? l.d.toFixed(1).replace('.', ',') : ''}</td><td class="n">${l ? hhmmss(l.tvol) : ''}</td><td class="n">${l ? L1(l.f) : ''}</td>
       <td class="n">${i || x.alt != null ? ft(k.h) : ''}</td><td class="n">${gps(x.p)}</td><td class="n">${x.elev != null ? ft(x.elev) : '—'}</td></tr>`;
   }).join('');
   $('log').innerHTML = head + '<tbody>' + rows + '</tbody>';
   const fin = fd == null ? null : fd - c.F;
-  $('log-res').innerHTML = `${esc(a.nom)} ${esc(a.immat)} · ${c.D.toFixed(1).replace('.', ',')} NM · ${hhmmss(c.T)} · ${L1(c.F)} consommés`
+  $('log-res').innerHTML = `${esc(a.nom)}${a.immat ? ' ' + esc(a.immat) : ''} · ${c.D.toFixed(1).replace('.', ',')} NM · ${hhmmss(c.T)} · ${L1(c.F)} consommés`
     + (fin == null ? ' · carburant au départ à saisir dans Route' : ` · <b class="${fin < mini ? 'alerte' : ''}">${L1(fin)} à l'arrivée</b> (mini ${L1(mini)})`);
 }
 $('btn-log').addEventListener('click', () => { fermerPanneaux(); $('dlg-log').hidden = false; dessinerLog(); $('log-ok').focus(); });
