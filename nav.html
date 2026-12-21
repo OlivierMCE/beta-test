@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<script src="diag.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EasyBrief · Navigation</title>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="lib/maplibre/maplibre-gl.css">
+<style>
+/* Section Navigation : carte MapLibre (WebGL) avec MBTiles 500k / 100k importées + photo IGN, couches de l'AIP, route avec fiches de point, avions */
+:root{color-scheme:light dark;
+  --bg:#f2f2f7;--card:#fff;--fill:rgba(118,118,128,.12);--ink:#000;--sub:#8e8e93;--sep:rgba(60,60,67,.18);
+  --blue:#007aff;--red:#ff3b30;--ok:#34c759;--mag:#d0109a;--glass:rgba(255,255,255,.88);--sh:0 2px 10px rgba(0,0,0,.18);--off:#e5e5ea}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#000;--card:#1c1c1e;--fill:#2c2c2e;--ink:#fff;--sep:rgba(84,84,88,.6);--blue:#0a84ff;--red:#ff453a;--glass:rgba(30,30,32,.88);--off:#39393d}
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus-within{outline:3px solid color-mix(in srgb,var(--blue) 50%,transparent);outline-offset:2px}
+[hidden]{display:none!important}
+
+#carte{position:absolute;inset:0;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;background:#a9cbe0}
+@media (prefers-color-scheme: dark){#carte{background:#1b2a35}}
+.maplibregl-ctrl-attrib{font-size:10px}
+.mk{cursor:pointer;-webkit-touch-callout:none}.mk.leg{pointer-events:none;cursor:default}
+
+.flot{position:absolute;z-index:900;background:var(--glass);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:var(--sh);border-radius:14px}
+
+/* menu Couches, en haut à gauche */
+#btn-couches{top:10px;left:max(10px,env(safe-area-inset-left));height:36px;padding:0 7px 0 8px;border:0;border-radius:10px;display:flex;align-items:center;gap:2px;color:var(--blue)}
+#btn-couches svg{width:19px;height:19px}
+#btn-couches .fl{width:12px;height:12px;transition:transform .2s}
+#btn-couches[aria-expanded=true] .fl{transform:rotate(180deg)}
+#menu{top:52px;left:max(10px,env(safe-area-inset-left));width:min(290px,calc(100% - 80px));max-height:calc(100% - 70px);overflow:auto;padding:6px 0;display:none}
+#menu.ouvert{display:block}
+#menu h4{margin:10px 16px 4px;font:600 12px -apple-system,sans-serif;color:var(--sub)}
+.ligne{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:6px 16px;border:0;background:transparent;text-align:left}
+.ligne+.ligne{border-top:.5px solid var(--sep)}
+.ligne .pastille{width:18px;height:18px;border-radius:5px;flex:none;border:2px solid currentColor}
+.ligne span.t{flex:1}
+.ligne small{color:var(--sub);font-size:13px}
+.inter{width:44px;height:26px;border-radius:13px;background:var(--off);position:relative;flex:none;transition:background .2s}
+.inter::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.ligne[aria-checked=true] .inter{background:var(--ok)}
+.ligne[aria-checked=true] .inter::after{transform:translateX(18px)}
+
+/* fonds de carte, sur le côté droit */
+#fonds{top:10px;right:max(10px,env(safe-area-inset-right));display:flex;flex-direction:column;padding:3px;gap:2px;border-radius:10px}
+#fonds button{width:38px;height:30px;border:0;border-radius:7px;background:transparent;font:700 11px -apple-system,sans-serif;color:var(--ink)}
+#fonds button.actif{background:var(--blue);color:#fff}
+#fonds button[aria-pressed=false]{text-decoration:line-through;opacity:.5}
+#fonds .z{font:600 9px -apple-system,sans-serif;color:var(--sub);text-align:center;padding:1px 0 2px;border-top:.5px solid var(--sep)}
+
+/* feuilles du bas : infos d'une zone, fiche d'un point */
+.feuille{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));max-width:560px;margin:0 auto;padding:12px 14px 14px;z-index:950;max-height:calc(100% - 24px);overflow:auto;overscroll-behavior:contain}
+#info{max-height:46%}
+.ft{display:flex;align-items:center;gap:10px;margin-bottom:8px}.ft h3{flex:1;margin:0;font:700 19px -apple-system,"SF Pro Display",sans-serif}
+.pill{border:0;background:var(--fill);min-height:36px;padding:0 12px;border-radius:18px;font-weight:600;font-size:14px;color:var(--blue)}
+.rouge{color:var(--red)!important}
+.grille{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px}
+.grille label,.av label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--sub);font-weight:500}
+.grille label small,.av label small{font-weight:400}
+.pl{grid-column:1/-1}
+input,textarea{font:16px -apple-system,sans-serif;color:var(--ink);background:var(--fill);border:0;border-radius:10px;padding:9px 10px;width:100%;resize:vertical}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--fill);border-radius:10px;padding:2px;align-self:end;height:40px}
+.seg button{border:0;background:transparent;border-radius:8px;font-size:14px;font-weight:600;color:var(--sub)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.exp{color:var(--sub);font-size:13px;margin:10px 0}
+.zi{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px 10px;border-radius:10px;margin:2px 0}
+.zi.on{background:var(--fill)}
+.zi b{font-size:15px}.zi .tg{display:inline-block;font:700 11px -apple-system,sans-serif;color:#fff;border-radius:5px;padding:1px 6px;margin-right:6px;vertical-align:1px}
+.zi>small{display:block;color:var(--sub);font-size:13px}
+.zl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;font-size:14px;padding:3px 0}.zl>span:first-child{color:var(--sub)}
+.zf{padding:1px 0}.zf b{font:700 15px ui-monospace,Menlo,monospace}.zf small{color:var(--sub);font-size:12px}
+.zd:not(:empty){margin-top:6px}
+
+/* marqueurs */
+.wp{width:26px;height:26px;border-radius:50%;background:var(--mag);border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4);color:#fff;font:700 12px -apple-system,sans-serif;display:grid;place-items:center}
+.wp.sel{outline:3px solid var(--blue)}
+.wp-lab{position:absolute;left:0;top:13px;font:700 12px -apple-system,sans-serif;color:#fff;background:var(--mag);border-radius:6px;padding:1px 6px;white-space:nowrap;transform:translate(16px,-50%);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.leg-l{background:#fff;color:#000;border:1.5px solid var(--mag);border-radius:7px;padding:1px 6px;font:700 12px ui-monospace,Menlo,monospace;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.25);display:inline-block}
+
+/* Réglages de la carte : cartes importées, avions */
+.voile{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.35);display:grid;place-items:center;padding:16px}
+.dlg{background:var(--card);border-radius:16px;box-shadow:var(--sh);width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:14px 16px 16px;overscroll-behavior:contain}
+.rt{margin:14px 0 8px;font:700 15px -apple-system,sans-serif}
+.ct{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--fill);margin-bottom:8px;flex-wrap:wrap}
+.ct>span{flex:1 1 180px}.ct small{display:block;color:var(--sub);font-size:13px}
+.ct small.err{color:var(--red)}
+label.pill{display:inline-flex;align-items:center;position:relative;overflow:hidden}
+label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.av-l{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--fill);margin-bottom:8px;width:100%;border:2px solid transparent;text-align:left}
+.av-l[aria-pressed=true]{border-color:var(--blue)}
+.av-l span{flex:1}.av-l small{color:var(--sub);display:block;font-size:13px}
+.av{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.av h4{grid-column:1/-1;margin:8px 0 0;font:600 13px -apple-system,sans-serif}
+.av table{grid-column:1/-1;border-collapse:collapse;width:100%}
+.av td,.av th{padding:3px 4px;font-size:13px;text-align:left;color:var(--sub);font-weight:500}
+.av td input{padding:7px 8px}
+.av .pill{justify-self:start}
+@media(max-width:480px){.av{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="carte"></div>
+<div id="ui">
+  <button type="button" class="flot" id="btn-couches" aria-expanded="false" aria-controls="menu" aria-label="Couches affichées">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 13 10 5 10-5"/><path d="m2 17.5 10 5 10-5" opacity=".5"/></svg>
+    <svg class="fl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+  </button>
+  <div class="flot" id="menu" role="menu" aria-label="Couches affichées"></div>
+  <div class="flot" id="fonds" role="group" aria-label="Fonds de carte"></div>
+
+  <div class="flot feuille" id="info" hidden>
+    <div class="ft"><h3 id="info-t">Infos</h3><button type="button" class="pill" id="info-x">Fermer</button></div>
+    <div id="info-l"></div>
+    <button type="button" class="pill" id="info-add">Poser un point ici</button>
+  </div>
+
+  <form class="flot feuille" id="wp" hidden autocomplete="off">
+    <div class="ft"><span class="wp" id="wp-n">1</span><h3 id="wp-titre">Point</h3><button type="button" class="pill" id="wp-ok">OK</button></div>
+    <div class="grille">
+      <label class="pl"><span>Nom du point, affiché sur la carte</span><input id="wp-label" maxlength="24" placeholder="ex. Château d'eau"></label>
+      <label><span>Altitude <small>ft</small></span><input id="wp-alt" type="number" inputmode="numeric" step="100" placeholder="—"></label>
+      <div class="seg" role="group" aria-label="Altitude à tenir"><button type="button" data-m="arr" aria-pressed="true">à l'arrivée</button><button type="button" data-m="dep" aria-pressed="false">au départ</button></div>
+      <label><span>Vitesse à partir d'ici <small>kt</small></span><input id="wp-vit" type="number" inputmode="numeric" placeholder="avion"></label>
+      <label><span>Attente sur zone <small>min</small></span><input id="wp-att" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+      <label class="pl"><span>Consignes</span><textarea id="wp-cons" rows="2" placeholder="ex. Contacter Bordeaux Info 120,1, verticale à 2 500 ft"></textarea></label>
+    </div>
+    <p class="exp" id="wp-exp"></p>
+    <button type="button" class="pill rouge" id="wp-sup">Retirer ce point</button>
+    <button type="button" class="pill rouge" id="wp-tout">Effacer la route</button>
+  </form>
+</div>
+
+<div class="voile" id="reg" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="reg-t">
+    <div class="ft"><h3 id="reg-t">Réglages de la carte</h3><button type="button" class="pill" id="reg-ok">OK</button></div>
+    <h4 class="rt">Cartes</h4>
+    <div id="cartes"></div>
+    <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
+    <h4 class="rt">Avions</h4>
+    <div id="avions"></div>
+    <button type="button" class="pill" id="av-plus">Créer un avion</button>
+    <form id="av-ed" class="av" autocomplete="off"></form>
+    <p class="exp" id="av-sync"></p>
+  </div>
+</div>
+
+<script src="lib/maplibre/maplibre-gl.js"></script>
+<script src="lib/mbtiles.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const lire = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+const vue = lire('eb_nav_vue2', null);
+const DPR = window.devicePixelRatio || 1;
+const WMTS = l => 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=' + l + '&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=';
+const VIDE = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='), c => c.charCodeAt(0)).buffer;
+
+/* Carte MapLibre (WebGL) : zoom continu et fluide, dessinée par la puce graphique */
+const map = new maplibregl.Map({
+  container: 'carte',
+  style: {
+    version: 8,
+    glyphs: new URL('lib/fonts/', location.href).href + '{fontstack}/{range}.pbf',
+    sources: {
+      plan: { type: 'raster', tiles: [WMTS('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2') + 'image/png'], tileSize: 256, maxzoom: 19, attribution: '© IGN' },
+      /* photo IGN jusqu'au niveau 19 ; sur écran Retina, tuiles du niveau suivant affichées en demi-taille, plus nettes */
+      sat: { type: 'raster', tiles: [WMTS('ORTHOIMAGERY.ORTHOPHOTOS') + 'image/jpeg'], tileSize: DPR > 1 ? 128 : 256, maxzoom: 19, attribution: '© IGN' }
+    },
+    layers: [{ id: 'fond-mer', type: 'background', paint: { 'background-color': matchMedia('(prefers-color-scheme: dark)').matches ? '#1b2a35' : '#a9cbe0' } },
+             { id: 'fonds-fin', type: 'background', paint: { 'background-opacity': 0 } }]
+  },
+  center: vue ? [vue.c[1], vue.c[0]] : [2.4, 46.6], zoom: vue ? vue.z : 5.5,
+  minZoom: 4.5, maxZoom: 19, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0,
+  renderWorldCopies: false, attributionControl: { compact: true }, fadeDuration: 200
+});
+map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
+let styleOk = false;
+const pret = new Promise(r => map.on('load', () => { styleOk = true; r(); }));
+map.on('error', e => { if (!(e && e.sourceId)) console.warn('Carte :', e && e.error); });   // tuile absente ou hors connexion : rien à signaler
+map.on('moveend', () => { const c = map.getCenter(); ecrire('eb_nav_vue2', { c: [c.lat, c.lng], z: map.getZoom() }); });
+const ll = p => [p[1], p[0]];                         // [lat, lon] → [lon, lat]
+const ecran = p => map.project(ll(p));
+
+/* ---------- Cartes importées (MBTiles), gardées sur l'appareil ---------- */
+const BD = 'eb_cartes', OPFS = k => 'carte-' + k + '.mbtiles';
+const idb = () => new Promise((ok, ko) => { const r = indexedDB.open(BD, 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+const idbFaire = (mode, f) => idb().then(db => new Promise((ok, ko) => { const t = db.transaction('f', mode), s = t.objectStore('f'), r = f(s); t.oncomplete = () => ok(r && r.result); t.onerror = () => ko(t.error); t.onabort = () => ko(t.error); }));
+async function stocker(k, fichier) {
+  try { navigator.storage && navigator.storage.persist && await navigator.storage.persist(); } catch (e) {}
+  if (navigator.storage && navigator.storage.getDirectory) {
+    try {
+      const d = await navigator.storage.getDirectory(), fh = await d.getFileHandle(OPFS(k), { create: true });
+      if (fh.createWritable) { const w = await fh.createWritable(); await fichier.stream().pipeTo(w); await idbFaire('readwrite', s => s.delete(k)).catch(() => {}); return; }
+    } catch (e) { console.warn('Navigation : stockage OPFS impossible, repli sur IndexedDB', e); }
+  }
+  await idbFaire('readwrite', s => s.put(fichier, k));
+}
+async function relire(k) {
+  if (navigator.storage && navigator.storage.getDirectory) {
+    try { const d = await navigator.storage.getDirectory(), f = await (await d.getFileHandle(OPFS(k))).getFile(); if (f.size) return f; } catch (e) {}
+  }
+  try { return await idbFaire('readonly', s => s.get(k)) || null; } catch (e) { return null; }
+}
+async function oublier(k) {
+  try { const d = await navigator.storage.getDirectory(); await d.removeEntry(OPFS(k)); } catch (e) {}
+  try { await idbFaire('readwrite', s => s.delete(k)); } catch (e) {}
+}
+
+const NOMS = { '500': 'Carte 1:500 000', '100': 'Carte 1:100 000' };
+let infosCartes = lire('eb_nav_cartes', {});           // nom, taille, zooms : pour l'affichage dans Réglages
+const mb = {}, etat = {};                               // MBTiles ouvertes ; état du chargement par carte
+/* tuiles des MBTiles servies à MapLibre par l'adresse mbt://500/{z}/{x}/{y} */
+maplibregl.addProtocol('mbt', async p => {
+  const m = /^mbt:\/\/(\w+)\/(\d+)\/(\d+)\/(\d+)/.exec(p.url), c = m && mb[m[1]];
+  const b = c && await c.tuile(+m[2], +m[3], +m[4]);
+  return { data: b ? await b.arrayBuffer() : VIDE.slice(0) };
+});
+async function ouvrirCarte(k, f) {
+  const m = await new MBTiles(f).ouvrir();
+  mb[k] = m; await pret; majFonds();
+  return m;
+}
+
+/* ---------- Fonds : 500k et 100k (importées) puis photo IGN, selon le zoom ---------- */
+const FONDS = [{ id: '500', nom: '500k' }, { id: '100', nom: '100k' }, { id: 'sat', nom: 'Sat' }];
+const permis = Object.assign({ '500': true, '100': true, sat: true }, lire('eb_nav_fonds', {}));
+/* zooms : la 500k jusqu'à son zoom maximal, la 100k ensuite jusqu'au sien, puis la photo */
+function plages() {
+  const a = mb['500'], b = mb['100'];
+  const s100 = a ? a.maxzoom + 1 : b ? b.minzoom : 10;
+  const sSat = b ? Math.max(b.maxzoom + 1, s100 + 1) : s100 + 2;
+  /* niveaux des tuiles (256 px) → zoom MapLibre, qui compte en tuiles de 512 px : un cran de moins */
+  return { '500': [0, s100 - 1], '100': [s100 - 1, sSat - 1], sat: [sSat - 1, 24] };
+}
+/* plage réellement affichée : un fond retiré laisse sa place aux fonds voisins */
+function plagesEffectives() {
+  const P = plages(), E = FONDS.map(f => f.id).filter(k => permis[k]), out = {};
+  E.forEach((k, i) => { out[k] = [i === 0 ? 0 : P[k][0], i === E.length - 1 ? 24 : P[E[i + 1]][0]]; });
+  return out;
+}
+const sourcesFond = {};
+function poserCouche(id, source, lo, hi) {
+  if (map.getLayer(id) && sourcesFond[id] !== source) map.removeLayer(id);
+  if (!map.getLayer(id)) { map.addLayer({ id, type: 'raster', source, paint: { 'raster-fade-duration': 200 } }, 'fonds-fin'); sourcesFond[id] = source; }
+  map.setLayerZoomRange(id, lo, hi);
+}
+function retirerCouche(id) { if (map.getLayer(id)) map.removeLayer(id); }
+function majFonds() {
+  if (!styleOk) return;                              // appelée à nouveau au chargement de la carte
+  for (const k of ['500', '100']) {                   // source MBTiles (recréée si la carte a changé)
+    const id = 'mb' + k, m = mb[k];
+    if (map.getSource(id) && (!m || map.getSource(id)._eb !== m)) { ['f-500', 'f-500-bas', 'f-100', 'f-100-bas'].forEach(l => sourcesFond[l] === id && retirerCouche(l)); map.removeSource(id); }
+    if (m && !map.getSource(id)) {
+      const o = { type: 'raster', tiles: ['mbt://' + k + '/{z}/{x}/{y}'], tileSize: 256, minzoom: m.minzoom, maxzoom: m.maxzoom,
+        attribution: esc(m.meta.attribution ? String(m.meta.attribution).replace(/<[^>]+>/g, '') : NOMS[k]) };
+      if (m.bounds) o.bounds = m.bounds;
+      map.addSource(id, o); map.getSource(id)._eb = m;
+    }
+  }
+  const P = plagesEffectives();
+  for (const k of ['500', '100', 'sat']) {
+    const id = 'f-' + k, r = P[k];
+    if (!r) { retirerCouche(id); retirerCouche(id + '-bas'); continue; }
+    /* chaque fond déborde d'un niveau sous le suivant : il reste visible le temps que les tuiles du suivant arrivent */
+    const hi = Math.min(24, r[1] + 1), m = mb[k];
+    if (k === 'sat') { poserCouche(id, 'sat', r[0], hi); continue; }
+    poserCouche(id, m ? 'mb' + k : 'plan', r[0], hi);
+    if (m && r[0] < m.minzoom) poserCouche(id + '-bas', 'plan', r[0], Math.min(hi, m.minzoom)); else retirerCouche(id + '-bas');
+  }
+  ['f-500-bas', 'f-500', 'f-100-bas', 'f-100', 'f-sat'].forEach(id => map.getLayer(id) && map.moveLayer(id, 'fonds-fin'));
+  boutonsFonds();
+}
+function boutonsFonds() {
+  const z = map.getZoom(), P = plagesEffectives(), actif = FONDS.find(f => P[f.id] && z >= P[f.id][0] && z < P[f.id][1]);
+  const h = FONDS.map(x => `<button type="button" data-f="${x.id}" aria-pressed="${permis[x.id]}" class="${x === actif ? 'actif' : ''}" aria-label="Fond ${x.nom}${x.id !== 'sat' && !mb[x.id] ? ' (non importée : plan IGN)' : ''}">${x.nom}</button>`).join('')
+    + `<div class="z">z${(Math.round(z * 2) / 2).toFixed(1).replace('.0', '')}</div>`;
+  if ($('fonds').innerHTML !== h) $('fonds').innerHTML = h;
+}
+$('fonds').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; permis[b.dataset.f] = !permis[b.dataset.f]; ecrire('eb_nav_fonds', permis); majFonds(); });
+map.on('zoom', boutonsFonds);
+pret.then(majFonds);
+
+/* ---------- Couches du menu ---------- */
+const COUCHES = [
+  { id: 'ad', nom: 'Aérodromes', c: '#1f5fbf', on: true, grp: 'Terrains', l: ['ad-pt', 'ad-nom'] },
+  { id: 'tma', nom: 'TMA', c: '#2a6fdb', on: true, grp: 'Espaces aériens', l: ['tma-f', 'tma-l'] },
+  { id: 'rdp', nom: 'Zones R, D, P', c: '#d12f2f', on: true, grp: 'Espaces aériens', l: ['rdp-f', 'rdp-l'] },
+  { id: 'tra', nom: 'TRA, CBA', c: '#8a3fd1', on: false, grp: 'Espaces aériens', l: ['tra-f', 'tra-l'] },
+  { id: 'sup', nom: 'Zones SUP AIP', c: '#e07b00', on: false, grp: 'Espaces aériens', l: ['sup-f', 'sup-l'] },
+  { id: 'fr', nom: 'Frontière', c: '#555', on: false, grp: 'Divers', l: ['fr-l'] }
+];
+const couchesOn = lire('eb_nav_couches', null);
+if (couchesOn) COUCHES.forEach(k => { if (k.id in couchesOn) k.on = !!couchesOn[k.id]; });
+const estOn = id => COUCHES.find(k => k.id === id).on;
+function dessinerMenu() {
+  let grp = '';
+  $('menu').innerHTML = COUCHES.map(k => {
+    const h = k.grp !== grp ? `<h4>${k.grp}</h4>` : ''; grp = k.grp;
+    return h + `<button type="button" class="ligne" role="menuitemcheckbox" data-c="${k.id}" aria-checked="${k.on}"><span class="pastille" style="color:${k.c}"></span><span class="t">${k.nom}${k.n ? ` <small>${k.n}</small>` : ''}</span><span class="inter"></span></button>`;
+  }).join('');
+}
+const visibilite = () => COUCHES.forEach(k => k.l.forEach(l => map.getLayer(l) && map.setLayoutProperty(l, 'visibility', k.on ? 'visible' : 'none')));
+$('menu').addEventListener('click', e => {
+  const b = e.target.closest('.ligne'); if (!b) return;
+  const k = COUCHES.find(k => k.id === b.dataset.c); k.on = !k.on; visibilite();
+  ecrire('eb_nav_couches', Object.fromEntries(COUCHES.map(k => [k.id, k.on]))); dessinerMenu();
+});
+const fermerMenu = () => { $('menu').classList.remove('ouvert'); $('btn-couches').setAttribute('aria-expanded', 'false'); };
+$('btn-couches').addEventListener('click', () => { const o = $('menu').classList.toggle('ouvert'); $('btn-couches').setAttribute('aria-expanded', String(o)); });
+
+const charger = s => new Promise((ok, ko) => { const e = document.createElement('script'); e.src = s; e.onload = ok; e.onerror = ko; document.head.appendChild(e); });
+const ZD = [], ADS = []; let ZI = {};
+const VIDEFC = { type: 'FeatureCollection', features: [] };
+const multi = p => ({ type: 'MultiPolygon', coordinates: p.map(r => [r.map(ll)]) });
+pret.then(() => {
+  const src = id => map.addSource(id, { type: 'geojson', data: VIDEFC, tolerance: 0.6 });
+  ['zones', 'supz', 'front', 'surb', 'route', 'ads'].forEach(src);
+  const zone = (cat, couleur, tirets) => {
+    map.addLayer({ id: cat + '-f', type: 'fill', source: cat === 'sup' ? 'supz' : 'zones', filter: ['==', ['get', 'cat'], cat], paint: { 'fill-color': couleur, 'fill-opacity': .03 } });
+    map.addLayer({ id: cat + '-l', type: 'line', source: cat === 'sup' ? 'supz' : 'zones', filter: ['==', ['get', 'cat'], cat], paint: Object.assign({ 'line-color': couleur, 'line-width': 1.1, 'line-opacity': .8 }, tirets ? { 'line-dasharray': [3, 2] } : {}) });
+  };
+  zone('tma', '#2a6fdb'); zone('rdp', '#d12f2f'); zone('tra', '#8a3fd1'); zone('sup', '#e07b00', true);
+  map.addLayer({ id: 'fr-l', type: 'line', source: 'front', paint: { 'line-color': '#444', 'line-width': 1.4, 'line-opacity': .7 } });
+  map.addLayer({ id: 'surb-f', type: 'fill', source: 'surb', paint: { 'fill-color': ['get', 'c'], 'fill-opacity': .22 } });
+  map.addLayer({ id: 'surb-l', type: 'line', source: 'surb', paint: { 'line-color': ['get', 'c'], 'line-width': 3.5 } });
+  map.addLayer({ id: 'route-l', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#d0109a', 'line-width': 4 } });
+  map.addLayer({ id: 'ad-pt', type: 'circle', source: 'ads', paint: {
+    'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 3.5, 8, 6], 'circle-color': '#fff', 'circle-stroke-color': '#1f5fbf', 'circle-stroke-width': 2.5 } });
+  map.addLayer({ id: 'ad-nom', type: 'symbol', source: 'ads', minzoom: 7.5, layout: {
+    'text-field': ['get', 'id'], 'text-font': ['Open Sans Bold'], 'text-size': 11, 'text-anchor': 'left', 'text-offset': [0.9, 0], 'text-optional': true },
+    paint: { 'text-color': '#123a75', 'text-halo-color': 'rgba(255,255,255,.92)', 'text-halo-width': 1.6 } });
+  visibilite();
+});
+const donner = (id, data) => pret.then(() => map.getSource(id).setData(data));
+fetch('frontiere.json').then(r => r.json()).then(p => donner('front', { type: 'Feature', geometry: { type: 'LineString', coordinates: p.map(ll) } })).catch(() => {});
+fetch('zinfo.json').then(r => r.json()).then(j => { ZI = j; }).catch(() => {});
+fetch('terrains.json').then(r => r.json()).then(t => {
+  for (const [id, v] of Object.entries(t.ad || {})) {
+    const p = (v.pistes || []).filter(x => x.pos).map(x => x.pos); if (!p.length) continue;
+    ADS.push({ id, nom: v.nom || id, p: [p.reduce((s, x) => s + x[0], 0) / p.length, p.reduce((s, x) => s + x[1], 0) / p.length], alt: v.alt });
+  }
+  donner('ads', { type: 'FeatureCollection', features: ADS.map(a => ({ type: 'Feature', properties: { id: a.id }, geometry: { type: 'Point', coordinates: ll(a.p) } })) });
+  COUCHES[0].n = ADS.length; dessinerMenu();
+}).catch(() => {});
+charger('zones.js').then(() => {
+  const n = { tma: 0, rdp: 0, tra: 0 }, f = [];
+  for (const z of window.TRI_ZONES.z) {
+    const cat = z.t === 'TMA' ? 'tma' : /^[RDP]$/.test(z.t) ? 'rdp' : 'tra', c = { tma: '#2a6fdb', rdp: '#d12f2f', tra: '#8a3fd1' }[cat];
+    n[cat]++; ZD.push({ cat, c, t: z.t, n: z.n, v: z.v, p: z.p, k: z.k });
+    f.push({ type: 'Feature', properties: { cat }, geometry: multi(z.p) });
+  }
+  donner('zones', { type: 'FeatureCollection', features: f });
+  COUCHES[1].n = n.tma; COUCHES[2].n = n.rdp; COUCHES[3].n = n.tra; dessinerMenu();
+}).catch(() => {});
+charger('supzones.js').then(() => {
+  const f = [];
+  for (const [k, v] of Object.entries(window.TRI_SUPZ || {})) if (Array.isArray(v)) for (const z of v) {
+    ZD.push({ cat: 'sup', c: '#e07b00', t: 'SUP', n: z.n || 'Zone du SUP AIP ' + k, v: 'SUP AIP ' + k, p: z.p, k: null });
+    f.push({ type: 'Feature', properties: { cat: 'sup' }, geometry: multi(z.p) });
+  }
+  donner('supz', { type: 'FeatureCollection', features: f });
+  COUCHES[4].n = f.length; dessinerMenu();
+}).catch(() => {});
+
+/* ---------- Gestes : appui simple = infos, appui long / clic droit = nouveau point ---------- */
+let bloqueClic = 0, dernierToucher = 0;
+const sansClic = () => Date.now() < bloqueClic;
+function plusProche(p, max = 22) {                 // un appui long près d'un aérodrome pose l'aérodrome lui-même
+  if (!estOn('ad')) return null;
+  const q = ecran(p); let best = null, d = max;
+  for (const a of ADS) { const r = ecran(a.p), e = Math.hypot(r.x - q.x, r.y - q.y); if (e < d) { d = e; best = a; } }
+  return best;
+}
+function poserIci(p) {
+  fermerInfo(); fermerMenu();
+  const a = plusProche(p);
+  ajouter(a ? a.p : p, a && a.id);
+}
+map.on('contextmenu', e => { if (Date.now() - dernierToucher < 1500) return; poserIci([e.lngLat.lat, e.lngLat.lng]); });
+{
+  const el = $('carte'); let t = null, x0 = 0, y0 = 0, tire = false;
+  const stop = () => { clearTimeout(t); t = null; };
+  el.addEventListener('touchstart', e => {
+    dernierToucher = Date.now(); stop(); tire = false;
+    if (e.touches.length !== 1 || e.target.closest('.mk')) return;
+    const tc = e.touches[0]; x0 = tc.clientX; y0 = tc.clientY;
+    t = setTimeout(() => {
+      t = null; tire = true; bloqueClic = Date.now() + 60000;
+      const r = el.getBoundingClientRect(), q = map.unproject([x0 - r.left, y0 - r.top]);
+      poserIci([q.lat, q.lng]);
+      if (navigator.vibrate) navigator.vibrate(15);
+    }, 550);
+  }, { passive: true });
+  el.addEventListener('touchmove', e => { if (t && (e.touches.length !== 1 || Math.hypot(e.touches[0].clientX - x0, e.touches[0].clientY - y0) > 10)) stop(); }, { passive: true });
+  const fin = () => { dernierToucher = Date.now(); stop(); if (tire) { tire = false; bloqueClic = Date.now() + 350; } };   // le « clic » qui suit un appui long ne compte pas
+  el.addEventListener('touchend', fin); el.addEventListener('touchcancel', fin);
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
+map.on('click', e => {
+  if (sansClic() || (e.originalEvent && e.originalEvent.target.closest && e.originalEvent.target.closest('.mk'))) return;
+  if ($('menu').classList.contains('ouvert')) { fermerMenu(); return; }
+  if (ouvert != null) { fermerWp(); return; }
+  const p = [e.lngLat.lat, e.lngLat.lng], a = plusProche(p, 16);
+  a ? montrerInfo(a.p, a) : montrerInfo(p);
+});
+
+/* ---------- Infos sur les zones (et l'aérodrome) à cet endroit ---------- */
+let infoP = null, infoAd = null, infoZ = [];
+const dedans = (pt, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [yi, xi] = r[i], [yj, xj] = r[j]; if ((yi > pt[0]) !== (yj > pt[0]) && pt[1] < (xj - xi) * (pt[0] - yi) / (yj - yi) + xi) c = !c; } return c; };
+const dms = (v, P, N) => { const a = Math.abs(v), d = Math.floor(a), m = (a - d) * 60; return d + '°' + m.toFixed(1).padStart(4, '0') + '′' + (v >= 0 ? P : N); };
+const resume = z => { const d = (z.k && ZI[z.k]) || {}; return [d.cl && 'Classe ' + d.cl, d.sup && d.inf ? d.sup + ' / ' + d.inf : z.v].filter(Boolean).join(' · '); };
+function montrerInfo(p, ad) {
+  infoP = p; infoAd = ad || null;
+  const on = Object.fromEntries(COUCHES.map(k => [k.id, k.on]));
+  infoZ = ZD.filter(z => on[z.cat] && z.p.some(r => dedans(p, r)));
+  $('info-t').textContent = ad ? ad.id + ' · ' + ad.nom : dms(p[0], 'N', 'S') + ' ' + dms(p[1], 'E', 'W');
+  $('info-l').innerHTML = (ad && ad.alt != null ? `<p class="exp">Altitude du terrain : ${esc(ad.alt)} ft</p>` : '') + (infoZ.length
+    ? infoZ.map((z, i) => `<button type="button" class="zi" data-i="${i}"><b><span class="tg" style="background:${z.c}">${esc(z.t)}</span>${esc(z.n)}</b><small>${esc(resume(z))}</small><div class="zd"></div></button>`).join('')
+    : '<p class="exp">Aucune zone affichée à cet endroit.</p>');
+  $('info-add').textContent = ad ? 'Ajouter ' + ad.id + ' à la route' : 'Poser un point ici';
+  $('info').hidden = false;
+  if (infoZ.length) choisirZone(0); else donner('surb', VIDEFC);
+  const y = ecran(p).y, h = map.getContainer().clientHeight; if (y > h * 0.45) map.panBy([0, y - h * 0.28]);
+}
+function choisirZone(i) {
+  const z = infoZ[i], d = (z.k && ZI[z.k]) || {};
+  donner('surb', { type: 'Feature', properties: { c: z.c }, geometry: multi(z.p) });
+  $('info-l').querySelectorAll('.zi').forEach(b => { b.classList.toggle('on', +b.dataset.i === i); b.querySelector('.zd').innerHTML = ''; });
+  const l = (t, v) => v ? `<div class="zl"><span>${t}</span><span>${v}</span></div>` : '';
+  const fr = (d.fr || []).map(f => `<div class="zf"><b>${esc(f.f)}</b>${f.o ? ' <small>' + esc(f.o) + '</small>' : ''}</div>`).join('');
+  $('info-l').querySelector(`.zi[data-i="${i}"] .zd`).innerHTML =
+    l('Contact', esc(d.ind || '')) + (fr ? l('Fréquences', fr) : '') + l('Horaires', esc(d.hor || '')) + l('Nature', esc(d.nat || '')) +
+    l(d.ind ? 'Observations' : 'Organisme', esc((d.ind ? d.obs : d.org) || ''));
+}
+$('info-l').addEventListener('click', e => { const b = e.target.closest('.zi'); if (b) choisirZone(+b.dataset.i); });
+function fermerInfo() { $('info').hidden = true; donner('surb', VIDEFC); }
+$('info-x').addEventListener('click', fermerInfo);
+$('info-add').addEventListener('click', () => { fermerInfo(); ajouter(infoP, infoAd && infoAd.id); });
+
+/* ---------- Avions (synchronisés avec le compte, document modeles/{uid}, champ « avions ») ---------- */
+const AV_DEF = [{ id: 'a1', nom: 'DR400-120', immat: 'F-GXXX', palier: 105,
+  montee: { v: 75, vz: 600, conso: 30 }, descente: { v: 110, vz: 500, conso: 18 },
+  paliers: [{ alt: 1000, conso: 25 }, { alt: 3000, conso: 24 }, { alt: 5000, conso: 23 }, { alt: 7000, conso: 22 }] }];
+let avions = lire('eb_avions', null), avActif = lire('eb_avion_actif', null), syncAv = 'local';
+if (!Array.isArray(avions) || !avions.length) { avions = JSON.parse(JSON.stringify(AV_DEF)); avActif = 'a1'; }
+const avion = () => avions.find(a => a.id === avActif) || avions[0];
+const compte = () => { try { return parent && parent !== window ? parent.EB_COMPTE : window.EB_COMPTE; } catch (e) { return null; } };
+let envoi = null;
+function sauverAv() {
+  ecrire('eb_avions', avions); ecrire('eb_avion_actif', avActif);
+  clearTimeout(envoi); envoi = setTimeout(async () => {
+    const c = compte(); if (!c) { syncAv = 'local'; majSync(); return; }
+    try { await c.F.setDoc(c.F.doc(c.db, 'modeles', c.uid), { avions, avionActif: avActif, majAvions: Date.now() }, { merge: true }); syncAv = 'ok'; }
+    catch (e) { syncAv = 'erreur'; console.warn('Navigation : avions non enregistrés sur le compte', e); }
+    majSync();
+  }, 800);
+}
+async function chargerAv() {
+  const c = compte(); if (!c) return;
+  try {
+    const s = await c.F.getDoc(c.F.doc(c.db, 'modeles', c.uid)), d = s.exists() ? s.data() : null;
+    if (d && Array.isArray(d.avions) && d.avions.length) { avions = d.avions; avActif = d.avionActif || avions[0].id; ecrire('eb_avions', avions); ecrire('eb_avion_actif', avActif); tracer(); }
+    else if (lire('eb_avions', null)) sauverAv();
+    syncAv = 'ok';
+  } catch (e) { syncAv = 'erreur'; }
+  majSync();
+}
+const majSync = () => { $('av-sync').textContent = syncAv === 'ok' ? 'Avions enregistrés sur ton compte.' : syncAv === 'erreur' ? "Avions gardés sur cet appareil : l'enregistrement sur le compte a échoué." : 'Avions gardés sur cet appareil.'; };
+try { (parent || window).addEventListener('eb-compte', chargerAv); } catch (e) {}
+setTimeout(chargerAv, 300);
+
+function conso(a, h) {
+  const t = (a.paliers || []).filter(x => x.alt != null && x.conso != null).sort((x, y) => x.alt - y.alt);
+  if (!t.length) return +a.montee.conso || 0;
+  if (h <= t[0].alt) return t[0].conso; if (h >= t[t.length - 1].alt) return t[t.length - 1].conso;
+  for (let i = 1; i < t.length; i++) if (h <= t[i].alt) { const f = (h - t[i - 1].alt) / (t[i].alt - t[i - 1].alt); return t[i - 1].conso + f * (t[i].conso - t[i - 1].conso); }
+}
+const resumeAv = a => `${+a.palier || '—'} kt en palier · ${Math.round(conso(a, 3000))} L/h à 3 000 ft`;
+function dessinerAvions() {
+  $('avions').innerHTML = avions.map(a => `<button type="button" class="av-l" data-a="${esc(a.id)}" aria-pressed="${a.id === avion().id}"><span><b class="av-n">${esc(a.nom)} ${esc(a.immat)}</b><small>${resumeAv(a)}</small></span>${a.id === avion().id ? '<b style="color:var(--blue)">Actif</b>' : ''}</button>`).join('');
+  const a = avion(), n = (k, v, l, u) => `<label><span>${l} <small>${u}</small></span><input data-k="${k}" type="${u ? 'number' : 'text'}" inputmode="${u ? 'decimal' : 'text'}" value="${esc(v == null ? '' : v)}"></label>`;
+  $('av-ed').innerHTML = `<h4>Avion</h4>${n('nom', a.nom, 'Type', '')}${n('immat', a.immat, 'Immatriculation', '')}${n('palier', a.palier, 'Vitesse palier', 'kt')}
+    <h4>Montée</h4>${n('montee.v', a.montee.v, 'Vitesse', 'kt')}${n('montee.vz', a.montee.vz, 'Vario', 'ft/min')}${n('montee.conso', a.montee.conso, 'Conso', 'L/h')}
+    <h4>Descente</h4>${n('descente.v', a.descente.v, 'Vitesse', 'kt')}${n('descente.vz', a.descente.vz, 'Vario', 'ft/min')}${n('descente.conso', a.descente.conso, 'Conso', 'L/h')}
+    <h4>Consommation en palier selon l'altitude</h4>
+    <table><thead><tr><th>Altitude (ft)</th><th>Conso (L/h)</th><th></th></tr></thead><tbody>${a.paliers.map((p, i) => `<tr><td><input data-p="${i}" data-c="alt" type="number" inputmode="numeric" step="500" value="${esc(p.alt == null ? '' : p.alt)}" aria-label="Altitude"></td><td><input data-p="${i}" data-c="conso" type="number" inputmode="decimal" step="0.5" value="${esc(p.conso == null ? '' : p.conso)}" aria-label="Consommation"></td><td><button type="button" class="pill rouge" data-sup-p="${i}" aria-label="Retirer la ligne">✕</button></td></tr>`).join('')}</tbody></table>
+    <button type="button" class="pill" id="av-palier">Ajouter une altitude</button>${avions.length > 1 ? '<button type="button" class="pill rouge" id="av-sup">Supprimer cet avion</button>' : ''}`;
+}
+$('avions').addEventListener('click', e => { const b = e.target.closest('.av-l'); if (!b) return; avActif = b.dataset.a; sauverAv(); dessinerAvions(); tracer(); });
+$('av-ed').addEventListener('input', e => {
+  const el = e.target, a = avion(), v = el.type === 'number' ? (el.value === '' ? null : +el.value) : el.value;
+  if (el.dataset.k) { const [k1, k2] = el.dataset.k.split('.'); if (k2) a[k1][k2] = v; else a[k1] = v; }
+  if (el.dataset.p) a.paliers[+el.dataset.p][el.dataset.c] = v;
+  sauverAv(); tracer();
+  const b = $('avions').querySelector('[aria-pressed=true]');
+  if (b) { b.querySelector('.av-n').textContent = a.nom + ' ' + a.immat; b.querySelector('small').textContent = resumeAv(a); }
+});
+$('av-ed').addEventListener('submit', e => e.preventDefault());
+$('av-ed').addEventListener('click', e => {
+  const a = avion();
+  if (e.target.id === 'av-palier') { const d = a.paliers[a.paliers.length - 1]; a.paliers.push({ alt: d ? d.alt + 2000 : 1000, conso: d ? d.conso : 20 }); }
+  else if (e.target.dataset.supP) a.paliers.splice(+e.target.dataset.supP, 1);
+  else if (e.target.id === 'av-sup') { avions = avions.filter(x => x !== a); avActif = avions[0].id; }
+  else return;
+  sauverAv(); dessinerAvions(); tracer();
+});
+$('av-plus').addEventListener('click', () => {
+  const b = JSON.parse(JSON.stringify(avion())); b.id = 'a' + Date.now().toString(36); b.nom = 'Nouvel avion'; b.immat = 'F-';
+  avions.push(b); avActif = b.id; sauverAv(); dessinerAvions(); tracer(); $('av-ed').querySelector('input').focus();
+});
+
+/* ---------- Réglages de la carte (ouverts par la roue dentée de l'appli) ---------- */
+const taille = o => o > 1e9 ? (o / 1e9).toFixed(1).replace('.', ',') + ' Go' : Math.max(1, Math.round(o / 1e6)) + ' Mo';
+function dessinerCartes() {
+  const P = plages(), zt = (a, b) => a === b ? 'niveau ' + a : 'niveaux ' + a + ' à ' + b;
+  $('cartes').innerHTML = ['500', '100'].map(k => {
+    const c = infosCartes[k], m = mb[k], e = etat[k];
+    const ligne = e && e.err ? `<small class="err">${esc(e.err)}</small>`
+      : e && e.msg ? `<small>${esc(e.msg)}</small>`
+      : c ? `<small>${esc(c.nom)} · ${taille(c.o)}${m ? ' · ' + zt(m.minzoom, m.maxzoom) + ' · affichée ' + (k === '500' ? "jusqu'au niveau " + P['500'][1] : 'du niveau ' + (P['100'][0] + 1) + ' au niveau ' + P['100'][1]) : ''}</small>`
+      : '<small>Aucune carte importée : le plan IGN la remplace (avec une connexion).</small>';
+    return `<div class="ct"><span>${NOMS[k]}${ligne}</span>
+      <label class="pill">${c ? 'Remplacer' : 'Importer'}<input type="file" data-k="${k}" accept=".mbtiles,application/vnd.sqlite3,application/x-sqlite3,application/octet-stream" aria-label="Importer la ${NOMS[k]}"></label>
+      ${c ? `<button type="button" class="pill rouge" data-retirer="${k}" aria-label="Retirer la ${NOMS[k]}">Retirer</button>` : ''}</div>`;
+  }).join('') + `<div class="ct"><span>Photo satellite<small>Ortho IGN, en ligne, à partir du niveau ${P.sat[0] + 1}</small></span></div>`;
+}
+$('cartes').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0], k = e.target.dataset.k; if (!f) return;
+  etat[k] = { msg: 'Lecture de ' + f.name + '…' }; dessinerCartes();
+  try {
+    await new MBTiles(f).ouvrir();                                   // vérifie le fichier avant de le copier
+    try { const est = navigator.storage && navigator.storage.estimate && await navigator.storage.estimate(); if (est && est.quota && f.size > est.quota - est.usage) throw new Error("Pas assez de place sur l'appareil pour cette carte (" + taille(f.size) + ').'); } catch (x) { if (x.message.startsWith('Pas assez')) throw x; }
+    etat[k] = { msg: 'Copie sur l\'appareil (' + taille(f.size) + ')… garde la page ouverte.' }; dessinerCartes();
+    await stocker(k, f);
+    const g = await relire(k) || f;
+    const m = await ouvrirCarte(k, g);
+    infosCartes[k] = { nom: f.name, o: f.size, z: [m.minzoom, m.maxzoom] }; ecrire('eb_nav_cartes', infosCartes);
+    etat[k] = null; majFonds();
+  } catch (x) { etat[k] = { err: x && x.message || 'Import impossible.' }; }
+  dessinerCartes();
+});
+$('cartes').addEventListener('click', async e => {
+  const k = e.target.dataset.retirer; if (!k) return;
+  await oublier(k); delete mb[k]; delete infosCartes[k]; ecrire('eb_nav_cartes', infosCartes);
+  majFonds(); dessinerCartes();
+});
+const ouvrirReg = () => { fermerMenu(); $('reg').hidden = false; dessinerCartes(); dessinerAvions(); majSync(); $('reg-ok').focus(); };
+const fermerReg = () => { $('reg').hidden = true; };
+window.ouvrirReglagesNav = ouvrirReg;
+$('reg-ok').addEventListener('click', fermerReg);
+$('reg').addEventListener('click', e => { if (e.target.id === 'reg') fermerReg(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') { fermerReg(); fermerWp(); fermerInfo(); fermerMenu(); } });
+
+/* ---------- Route ---------- */
+const pts = [];
+let marqueurs = [];
+const majLigne = () => donner('route', { type: 'Feature', geometry: { type: 'LineString', coordinates: pts.map(x => ll(x.p)) } });
+const R = 3440.065, rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
+function dist(a, b) { const dφ = rad(b[0] - a[0]), dλ = rad(b[1] - a[1]); const h = Math.sin(dφ / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dλ / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
+function route(a, b) { const φ1 = rad(a[0]), φ2 = rad(b[0]), dλ = rad(b[1] - a[1]); return (deg(Math.atan2(Math.sin(dλ) * Math.cos(φ2), Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(dλ))) + 360) % 360; }
+/* déclinaison magnétique en France métropolitaine (degrés Est), approximation linéaire du modèle WMM pour 2026 */
+const declinaison = p => 1.5 + 0.25 * (p[1] - 2.35) + 0.05 * (p[0] - 46.5);
+const trois = x => String(Math.round(((x % 360) + 360) % 360) || 360).padStart(3, '0');
+const hms = h => { const s = Math.round(h * 3600), H = Math.floor(s / 3600), M = Math.floor(s % 3600 / 60), S = s % 60; return (H ? H + ' h ' + String(M).padStart(2, '0') : M) + ' min ' + String(S).padStart(2, '0') + ' s'; };
+const ft = h => Math.round(h).toLocaleString('fr-FR') + ' ft';
+const nouveau = (p, nom) => ({ p, nom, label: nom || '', alt: null, mode: 'arr', vit: null, att: null, cons: '' });
+
+let ouvert = null, glisse = false;
+function ajouter(p, nom) { if (ouvert != null) fermerWp(); pts.push(nouveau(p, nom || 'WPT' + (pts.length + 1))); tracer(); }
+
+/* profil : altitude à tenir, vitesse en cours, attente, carburant */
+function calcul() {
+  const a = avion(), legs = [], h0 = pts[0] && pts[0].mode === 'arr' && pts[0].alt != null ? +pts[0].alt : 0, cumul = [{ t: 0, f: 0, h: h0 }];
+  let h = h0, v = +a.palier || 100, T = 0, F = 0, D = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const A = pts[i - 1], B = pts[i], d = dist(A.p, B.p), rv = route(A.p, B.p), rm = rv - declinaison(A.p);
+    if (A.vit) v = +A.vit;
+    let cible = h;
+    if (A.alt != null && A.mode === 'dep') cible = +A.alt;
+    if (B.alt != null && B.mode === 'arr') cible = +B.alt;
+    const monte = cible > h, p = monte ? a.montee : a.descente, dh = Math.abs(cible - h), vv = +p.v || v;
+    let tv = p.vz ? dh / p.vz / 60 : 0, dv = tv * vv, atteint = true;
+    if (dv > d) { atteint = false; tv = d / vv; dv = d; }
+    const hFin = atteint ? cible : h + (monte ? 1 : -1) * tv * 60 * p.vz;
+    const tp = (d - dv) / v, cp = conso(a, hFin);
+    const tvol = tv + tp, att = +B.att || 0, t = tvol + att / 60, f = tv * (+p.conso || cp) + tp * cp + att / 60 * cp;
+    T += t; F += f; D += d; h = hFin;
+    legs.push({ a: A, b: B, d, rv, rm, t, tvol, f, h: hFin, dh, monte, atteint, att });
+    cumul.push({ t: T, f: F, h });
+  }
+  return { legs, cumul, T, F, D };
+}
+
+function tracer() {
+  majLigne(); marqueurs.forEach(m => m.remove()); marqueurs = [];
+  const c = calcul();
+  pts.forEach((x, i) => {
+    const el = document.createElement('div'); el.className = 'mk';
+    el.innerHTML = `<div class="wp${i === ouvert ? ' sel' : ''}">${i + 1}</div>${x.label ? `<span class="wp-lab">${esc(x.label)}</span>` : ''}`;
+    const m = new maplibregl.Marker({ element: el, draggable: true, anchor: 'center' }).setLngLat(ll(x.p)).addTo(map);
+    el.addEventListener('click', e => { e.stopPropagation(); if (glisse || sansClic()) { glisse = false; return; } fermerInfo(); ouvrirWp(i); });
+    el.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); });
+    m.on('dragstart', () => { glisse = true; });
+    m.on('drag', () => { const l = m.getLngLat(); x.p = [l.lat, l.lng]; majLigne(); });
+    m.on('dragend', () => { if (x.label === x.nom && /^LF[A-Z]{2}$/.test(x.nom)) x.label = ''; x.nom = 'WPT' + (i + 1); tracer(); setTimeout(() => { glisse = false; }, 60); });
+    marqueurs.push(m);
+  });
+  c.legs.forEach(l => {
+    const el = document.createElement('div'); el.className = 'mk leg';
+    el.innerHTML = `<span class="leg-l">${trois(l.rm)}° · ${l.d.toFixed(1).replace('.', ',')} NM · ${hms(l.tvol)}</span>`;
+    marqueurs.push(new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([(l.a.p[1] + l.b.p[1]) / 2, (l.a.p[0] + l.b.p[0]) / 2]).addTo(map));
+  });
+  if (ouvert != null) expliquer(c);
+  ecrire('eb_nav_route', pts);
+}
+
+/* ---------- Fiche d'un point ---------- */
+function ouvrirWp(i) {
+  ouvert = i; const x = pts[i];
+  $('wp-n').textContent = i + 1; $('wp-titre').textContent = x.label || x.nom;
+  $('wp-label').value = x.label || ''; $('wp-alt').value = x.alt == null ? '' : x.alt; $('wp-vit').value = x.vit == null ? '' : x.vit; $('wp-att').value = x.att == null ? '' : x.att; $('wp-cons').value = x.cons || '';
+  $('wp-vit').placeholder = (avion().palier || '') + ' kt';
+  $('wp').querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === x.mode)));
+  $('wp').hidden = false; tracer();
+}
+function fermerWp() { if (ouvert == null) return; ouvert = null; $('wp').hidden = true; tracer(); }
+function expliquer(c) {
+  const i = ouvert, k = c.cumul[i], x = pts[i];
+  $('wp-exp').textContent = i === 0
+    ? (x.alt != null && x.mode === 'dep' ? `Montée vers ${ft(x.alt)} dès le départ.` : x.alt != null ? `Altitude du terrain : ${ft(x.alt)}.` : 'Point de départ.')
+    : `Arrivée au point : ${ft(k.h)}, ${hms(k.t)} après le départ, ${k.f.toFixed(1).replace('.', ',')} L consommés${x.att ? ', attente comprise' : ''}. Total de la route : ${hms(c.T)}, ${c.F.toFixed(1).replace('.', ',')} L.`;
+}
+$('wp').addEventListener('input', () => {
+  const x = pts[ouvert], n = v => v === '' ? null : +v;
+  x.label = $('wp-label').value; x.alt = n($('wp-alt').value); x.vit = n($('wp-vit').value); x.att = n($('wp-att').value); x.cons = $('wp-cons').value;
+  $('wp-titre').textContent = x.label || x.nom; tracer();
+});
+$('wp').addEventListener('click', e => { const b = e.target.closest('.seg button'); if (!b) return; pts[ouvert].mode = b.dataset.m; ouvrirWp(ouvert); });
+$('wp').addEventListener('submit', e => { e.preventDefault(); fermerWp(); });
+$('wp-ok').addEventListener('click', fermerWp);
+$('wp-sup').addEventListener('click', () => { const i = ouvert; ouvert = null; pts.splice(i, 1); $('wp').hidden = true; tracer(); });
+$('wp-tout').addEventListener('click', () => { if ($('wp-tout').dataset.ok) { ouvert = null; pts.length = 0; $('wp').hidden = true; delete $('wp-tout').dataset.ok; $('wp-tout').textContent = 'Effacer la route'; tracer(); } else { $('wp-tout').dataset.ok = '1'; $('wp-tout').textContent = 'Confirmer : tout effacer'; } });
+/* ---------- Démarrage ---------- */
+(lire('eb_nav_route', []) || []).forEach(x => x && x.p && pts.push(Object.assign(nouveau(x.p, x.nom), x)));
+dessinerMenu(); boutonsFonds(); tracer();
+['500', '100'].forEach(async k => {
+  if (!infosCartes[k]) return;
+  const f = await relire(k);
+  if (!f) { etat[k] = { err: "Carte introuvable sur l'appareil (effacée par le système ?) : importe-la à nouveau." }; return; }
+  try { await ouvrirCarte(k, f); }
+  catch (e) { etat[k] = { err: e.message }; }
+});
+}
+</script>
+</body>
+</html>

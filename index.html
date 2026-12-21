@@ -1,0 +1,2121 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<script src="diag.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F5F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A0F1A" media="(prefers-color-scheme: dark)">
+<title>EasyBrief</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="EasyBrief">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root{
+    --bg:#f2f2f7; --card:#ffffff; --fill:#f2f2f7; --ink:#000; --sub:#8e8e93; --sep:rgba(60,60,67,.18);
+    --blue:#007aff; --red:#ff3b30; --orange:#ff9500; --bar:rgba(242,242,247,.72);
+    --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);
+    --spring:cubic-bezier(.2,.9,.25,1.15);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{--bg:#000;--card:#1c1c1e;--fill:#2c2c2e;--ink:#fff;--sub:#8e8e93;--sep:rgba(84,84,88,.6);
+      --blue:#0a84ff;--red:#ff453a;--orange:#ff9f0a;--bar:rgba(22,22,24,.72);--shadow:none}
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
+    -webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom)}
+  .wrap{max-width:720px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left))}
+
+  /* Barre du haut façon iOS : floutée, petit titre qui apparaît au défilement */
+  /* marge de sécurité du haut + 12 px d'air sous la Dynamic Island / l'encoche (rien en plus sur ordinateur) */
+  :root{--haut:calc(env(safe-area-inset-top, 0px) + min(12px, env(safe-area-inset-top, 0px)))}
+  .bar{position:sticky;top:0;z-index:10;padding-top:var(--haut);
+    background:transparent;transition:background .25s,border-color .25s;border-bottom:.5px solid transparent}
+  .bar.on{background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-color:var(--sep)}
+  .bar .wrap{height:48px;display:flex;align-items:center;justify-content:space-between}
+  .mini{font-weight:600;font-size:17px;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .35s var(--spring)}
+  .bar.on .mini{opacity:1;transform:none}
+  .icon{width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:var(--blue);display:grid;place-items:center;cursor:pointer}
+  .icon:active{opacity:.4}
+  .icon svg{width:22px;height:22px}
+  .spin svg{animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  h1{font:700 34px/1.1 -apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif;letter-spacing:.37px;margin:4px 0 2px}
+  .date{color:var(--sub);font-size:15px;margin-bottom:14px}
+
+  /* Champ façon barre de recherche */
+  .search{display:flex;align-items:center;gap:8px;background:var(--fill);border-radius:10px;padding:0 10px;height:40px;margin-bottom:22px;
+    transition:box-shadow .2s}
+  @media (prefers-color-scheme: light){.search{background:rgba(118,118,128,.12)}}
+  .search:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 35%,transparent)}
+  .search svg{width:17px;height:17px;color:var(--sub);flex:none}
+  .search input{flex:1;border:0;background:transparent;font:inherit;color:var(--ink);outline:0;min-width:0;letter-spacing:.5px}
+  .search input::placeholder{color:var(--sub)}
+  .search button{border:0;background:var(--blue);color:#fff;font:600 15px -apple-system,sans-serif;border-radius:8px;padding:5px 12px;cursor:pointer;
+    opacity:0;transform:scale(.8);pointer-events:none;transition:opacity .2s,transform .3s var(--spring)}
+  .search:focus-within button,.search.dirty button{opacity:1;transform:none;pointer-events:auto}
+
+  /* Cartes aérodromes */
+  .ad{background:var(--card);border-radius:16px;box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden;
+    opacity:0;transform:translateY(18px) scale(.98);animation:in .6s var(--spring) forwards}
+  @keyframes in{to{opacity:1;transform:none}}
+  .ad header{display:flex;align-items:baseline;justify-content:space-between;padding:14px 16px 4px}
+  .ad h2{font:700 22px -apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif;margin:0;letter-spacing:.3px}
+  .titre{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .etat{display:inline-block;padding:2px 12px;border-radius:9px;border:1px solid transparent;
+    transition:background .5s ease,color .5s ease,border-color .5s ease}
+  .etat.bleu{background:#1f4fff;color:#fff}
+  .etat.blanc{background:#fff;color:#000;border-color:#c7c7cc}
+  .etat.vert{background:#25d043;color:#000}
+  .etat.jaune{background:#ffd60a;color:#000}
+  .etat.ambre{background:#7a0000;color:#fff}
+  .etat.rouge{background:#ff2d20;color:#fff}
+  .motif{font-size:13px;color:var(--sub)}
+  .ad header a{font-size:15px;color:var(--blue);text-decoration:none}
+  .row{padding:8px 16px 14px}
+  .row+.row{border-top:.5px solid var(--sep);margin-left:16px;padding-left:0}
+  .lbl{font-size:13px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px}
+
+  .checkwx-container{min-height:22px}
+  .checkwx-container:empty{height:44px;border-radius:8px;
+    background:linear-gradient(90deg,var(--fill) 0%,var(--card) 50%,var(--fill) 100%); background:linear-gradient(90deg,var(--fill) 0%,color-mix(in srgb,var(--fill) 40%,var(--card)) 50%,var(--fill) 100%);
+    background-size:200% 100%;animation:shimmer 1.3s ease-in-out infinite}
+  @keyframes shimmer{from{background-position:150% 0}to{background-position:-50% 0}}
+  /* aucune donnée reçue de CheckWX après le chargement : message au lieu de l'animation */
+  .checkwx-container.vide:empty{height:auto;background:none;animation:none}
+  .checkwx-container.vide:empty::after{content:'Pas de données METAR sur cet aérodrome';font-size:13px;color:var(--sub);font-style:italic}
+  .checkwx-container.taf.vide:empty::after{content:'Pas de TAF sur cet aérodrome'}
+  .cwx-err{margin:0;font-size:13px;color:var(--sub);font-style:italic}
+  .checkwx-item,.checkwx-item *{font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace !important}
+  .checkwx-item{font-size:13px;font-weight:400;line-height:1.6;letter-spacing:0;
+    white-space:pre-wrap;overflow-wrap:anywhere;
+    animation:fade .5s ease both}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .checkwx-item a,.checkwx-link{color:inherit;text-decoration:none;font-weight:600}
+  /* Phénomènes : orange discret, dangereux en rouge avec un léger fond */
+  .wx{color:#e07800;font-weight:600}                              /* orange : RA, SHRA, BR, TCU… */
+  .wx.fort{color:#e5281e;background:rgba(255,59,48,.1);border-radius:4px;padding:0 3px}   /* rouge : TS, CB, GR, FZ, + */
+  @media (prefers-color-scheme: dark){.wx{color:#ff9f0a}.wx.fort{color:#ff6961;background:rgba(255,69,58,.16)}}
+  /* Périodes qui ne concernent pas le vol */
+  .loin{opacity:.32;transition:opacity .4s}
+  .hors{font:13px -apple-system,sans-serif;color:var(--sub)}
+  /* Heure de décollage */
+  .deco{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border-radius:12px;box-shadow:var(--shadow);
+    padding:8px 12px;margin:-10px 0 22px}
+  .deco-ico{width:30px;height:30px;border-radius:8px;background:#8e44ad;display:grid;place-items:center;flex:none}
+  .deco-ico svg{width:19px;height:19px}
+  .deco label{font-weight:600}
+  .seg.jour{margin:0}
+  .seg.jour button{padding:4px 10px}
+  .deco label small{color:var(--sub);font-weight:400;font-size:13px}
+  .deco input{font:600 17px -apple-system,sans-serif;border:0;border-radius:8px;background:var(--fill);color:var(--ink);padding:5px 8px}
+  .deco-info{flex:1;color:var(--sub);font-size:14px;min-width:140px}
+  #deco-x{border:0;background:transparent;color:var(--sub);font-size:15px;cursor:pointer;width:32px;height:32px;border-radius:50%}
+  #deco-x:hover{background:var(--fill)}
+
+  .foot{color:var(--sub);font-size:13px;text-align:center;margin:8px 0 40px}
+
+  /* Menu des sections de la page Météo (dans la barre du haut, suit le défilement) */
+  .nav-m{display:flex;gap:18px;overflow-x:auto;scrollbar-width:none;padding:0;-webkit-overflow-scrolling:touch}
+  .nav-m::-webkit-scrollbar{display:none}
+  .nav-m a{flex:none;padding:6px 0 8px;color:var(--sub);font:500 13px -apple-system,BlinkMacSystemFont,sans-serif;border-bottom:2px solid transparent;
+    text-decoration:none;white-space:nowrap;transition:color .25s,border-color .25s;-webkit-tap-highlight-color:transparent}
+  .nav-m a:active{opacity:.5}
+  .nav-m a.on{color:var(--ink);font-weight:600;border-bottom-color:var(--blue)}
+  .bar .wrap.nav-w{height:auto;display:block}
+  body.notam .bar .wrap.nav-w{display:none}
+  main [id^=s-]{scroll-margin-top:calc(var(--haut) + 96px)}
+  .lbl .age{font-weight:500;text-transform:none;letter-spacing:0;margin-left:6px}
+  .lbl .age.vieux{color:var(--red,#ff3b30)}
+  /* Webcams : repliées par défaut, ouvertes d'un geste */
+  .ad .webs{padding:0 16px 0 0}
+  .webs summary{list-style:none;display:flex;align-items:center;gap:8px;padding:12px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .webs summary::-webkit-details-marker{display:none}
+  .webs summary .lbl{margin:0;flex:1}
+  .webs summary svg{width:16px;height:16px;color:var(--sub);transition:transform .35s var(--spring)}
+  .webs[open] summary svg{transform:rotate(90deg)}
+  .webs .cams{margin-bottom:12px}
+  /* Croquis des pistes et du vent, en haut à droite de la case METAR */
+  .row.met{position:relative}
+  .row.met.cq{padding-right:116px;min-height:124px;box-sizing:border-box}
+  .croquis{position:absolute;right:10px;top:4px;width:102px;text-align:center;pointer-events:none}
+  .croquis svg{width:100px;height:100px;display:block;margin:0 auto}
+  .croquis span{display:block;margin-top:1px;font:600 10.5px -apple-system,sans-serif;color:var(--sub);white-space:nowrap}
+  .cq-r{fill:var(--fill);stroke:var(--sep);stroke-width:1}
+  .cq-nord{font:700 8px -apple-system,sans-serif;fill:var(--sub);text-anchor:middle;dominant-baseline:central}
+  .cq-p line{stroke:var(--ink);stroke-linecap:butt;opacity:.8}
+  .cq-n text{font:700 9px -apple-system,sans-serif;fill:var(--ink);opacity:.75;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--fill);stroke-width:2.4px;stroke-linejoin:round}
+  .cq-v line{stroke:var(--blue);stroke-width:2.6;stroke-linecap:round}
+  .cq-v path{fill:var(--blue)}
+  /* Pistes et minimas IFR : bouton ⓘ et fenêtre */
+  .info-ad{border:0;background:transparent;color:var(--blue);width:30px;height:30px;padding:3px;margin:0 -4px;cursor:pointer;border-radius:50%;-webkit-tap-highlight-color:transparent}
+  .info-ad svg{width:24px;height:24px;display:block}
+  .info-ad:active{background:var(--fill)}
+  .terr-dlg{border:0;padding:0;background:var(--card);color:var(--ink);width:min(560px,100%);max-width:100%;max-height:86vh;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden;display:none;flex-direction:column}
+  .terr-dlg[open]{display:flex;animation:in .45s var(--spring)}
+  .terr-dlg::backdrop{background:rgba(0,0,0,.35)}
+  @media (max-width:600px){.terr-dlg{margin:auto 0 0;border-radius:18px 18px 0 0;max-height:88vh;padding-bottom:env(safe-area-inset-bottom,0)}}
+  .terr-h{display:flex;align-items:baseline;gap:10px;padding:16px 16px 8px;border-bottom:.5px solid var(--sep)}
+  .terr-h h3{margin:0;font:700 22px -apple-system,BlinkMacSystemFont,sans-serif}
+  .terr-h span{flex:1;min-width:0;color:var(--sub);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .terr-x{border:0;background:var(--fill);color:var(--sub);width:30px;height:30px;border-radius:50%;font-size:14px;cursor:pointer;flex:none;align-self:center}
+  .terr-c{overflow-y:auto;padding:8px 16px 16px;font-size:14px;-webkit-overflow-scrolling:touch}
+  .terr-sk{height:120px;border-radius:10px;background:linear-gradient(90deg,var(--fill) 0%,var(--card) 50%,var(--fill) 100%);background-size:200% 100%;animation:shimmer 1.3s ease-in-out infinite}
+  .terr-s{display:flex;align-items:center;gap:8px;font-weight:600;margin:10px 0 6px}
+  .terr-s small{font-weight:400;color:var(--sub);font-size:13px}
+  .terr-p{display:flex;align-items:baseline;gap:10px;padding:5px 0;border-top:.5px solid var(--sep)}
+  .terr-q{font-weight:700;min-width:62px}
+  .terr-dim small{display:block;color:var(--sub);font-size:12px}
+  .terr-d{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--sub);padding:0 0 5px 72px}
+  .terr-d b{color:var(--ink);font-weight:600}
+  .terr-cat{margin-left:auto;display:flex;align-items:center;gap:4px;font-weight:500;font-size:12px;color:var(--sub)}
+  .terr-cat button{border:0;background:var(--fill);color:var(--ink);font:600 13px -apple-system,sans-serif;border-radius:7px;width:30px;height:28px;cursor:pointer}
+  .terr-cat button.on{background:var(--blue);color:#fff}
+  .terr-wx{margin:0 0 6px;font-size:13px;color:var(--sub);line-height:1.4}
+  .terr-leg{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;margin-top:3px;font-size:12px}
+  .terr-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .terr-leg i.sous,.terr-iac tr.sous{background:rgba(255,59,48,.2)}
+  .terr-leg i.proche,.terr-iac tr.proche{background:rgba(255,204,0,.28)}
+  .terr-iac tr.sous th,.terr-iac tr.proche th{color:var(--ink);font-weight:600}
+  .terr-iac{border-top:.5px solid var(--sep);padding:6px 0}
+  .terr-t{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;font-size:13px}
+  .terr-t a{color:var(--blue);text-decoration:none;font-weight:500}
+  .terr-iac table{width:100%;border-collapse:collapse;font-size:13px;margin-top:3px;font-variant-numeric:tabular-nums}
+  .terr-iac th{text-align:left;font-weight:500;color:var(--sub);padding:3px 8px 3px 4px;width:38%;border-radius:6px 0 0 6px}
+  .terr-iac td{padding:3px 6px 3px 0;white-space:nowrap}
+  .terr-iac td:last-child{border-radius:0 6px 6px 0}
+  .terr-iac td small{color:var(--sub);margin-left:6px;font-size:11px}
+  .terr-iac td.na{color:var(--sub);font-style:italic;white-space:normal}
+  .terr-c .vide{margin:4px 0;color:var(--sub);font-style:italic;font-size:13px}
+  .terr-src{margin:10px 0 0;color:var(--sub);font-size:11px;line-height:1.4}
+  /* Aérodromes sur deux colonnes quand la place le permet */
+  @media (min-width:760px){#liste{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch;margin-bottom:16px}#liste .ad{margin-bottom:0;display:flex;flex-direction:column}#liste .ad .webs{margin-top:auto}}
+
+  /* Webcams : carrousel horizontal façon App Store */
+  .cams{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px 0 0;padding:2px 16px 6px 0;
+    scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .cams::-webkit-scrollbar{display:none}
+  .cam{flex:0 0 min(62%,240px);scroll-snap-align:start;border-radius:12px;overflow:hidden;position:relative;aspect-ratio:16/10;
+    background:var(--fill);text-decoration:none;color:#fff;transition:transform .35s var(--spring);animation:fade .5s ease both}
+  .cam:active{transform:scale(.96)}
+  .cam img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transform:scale(1.04);transition:opacity .5s,transform .8s ease}
+  .cam img.ok{opacity:1;transform:none}
+  .cap{position:absolute;top:auto;right:0;bottom:0;left:0;padding:22px 10px 8px;display:grid;
+    background:linear-gradient(transparent,rgba(0,0,0,.65))}
+  .cap b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cap small{font-size:12px;opacity:.85}
+  .cam.sk{background:linear-gradient(90deg,var(--fill) 0%,var(--card) 50%,var(--fill) 100%); background:linear-gradient(90deg,var(--fill) 0%,color-mix(in srgb,var(--fill) 40%,var(--card)) 50%,var(--fill) 100%);
+    background-size:200% 100%;animation:shimmer 1.3s ease-in-out infinite}
+  .vide{color:var(--sub);font-size:15px;margin:0}
+  .cle{display:flex;gap:8px}
+  .cle input{flex:1;min-width:0;font:inherit;font-size:15px;border:0;border-radius:8px;background:var(--fill);color:var(--ink);padding:8px 10px}
+  .cle button{border:0;background:var(--blue);color:#fff;border-radius:8px;padding:0 14px;font:600 15px -apple-system,sans-serif}
+
+  /* Carte Windy */
+  .carte{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:12px;margin-bottom:16px;
+    opacity:0;animation:in .6s var(--spring) .25s forwards}
+  .seg{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;background:rgba(118,118,128,.12);border-radius:9px;padding:2px;margin-bottom:8px}
+  .seg::-webkit-scrollbar{display:none}
+  .seg button{flex:1 0 auto;border:0;background:transparent;color:var(--ink);font:500 13px -apple-system,sans-serif;
+    padding:6px 12px;border-radius:7px;cursor:pointer;white-space:nowrap;transition:background .25s,box-shadow .25s,transform .3s var(--spring)}
+  .seg button:active{transform:scale(.95)}
+  .seg button[aria-selected=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04);font-weight:600}
+  @media (prefers-color-scheme: dark){.seg button[aria-selected=true]{background:#636366}}
+  .seg.petit{width:max-content;max-width:100%}
+  .seg button:disabled{opacity:.35;cursor:default}
+  .seg button[aria-selected=true]:disabled{opacity:.6}
+  .bouton{display:block;text-align:center;margin-top:10px;padding:10px;border-radius:10px;background:var(--fill);
+    color:var(--blue);font-weight:600;text-decoration:none;transition:transform .3s var(--spring)}
+  .bouton:active{transform:scale(.97)}
+  .zoom button{font-size:17px;font-weight:600;min-width:38px}
+  .note-carte{font-size:13px;color:var(--sub);margin:0 2px 8px}
+  .ligne{display:flex;gap:8px;flex-wrap:wrap}
+  .map{position:relative;width:100%;height:clamp(460px,74vh,820px);border-radius:12px;overflow:hidden;background:var(--fill)}
+  .map iframe{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .6s}
+  .map iframe.ok{opacity:1}
+  #w-pan{position:absolute;top:0;right:0;bottom:0;left:0;z-index:3;touch-action:none;cursor:grab}
+  #w-pan.off{display:none}
+
+  /* Liste groupée façon Réglages iOS */
+  .sect{font-size:13px;font-weight:400;color:var(--sub);text-transform:uppercase;letter-spacing:.4px;margin:28px 16px 8px}
+  .list{background:var(--card);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:14px;
+    opacity:0;animation:in .6s var(--spring) .3s forwards}
+  .list a{display:flex;align-items:center;gap:12px;padding:10px 14px;color:var(--ink);text-decoration:none;position:relative;
+    transition:background .15s}
+  .list a:not(:last-child)::after{content:"";position:absolute;left:58px;right:0;bottom:0;border-bottom:.5px solid var(--sep)}
+  .list a:active,.list a:hover{background:var(--fill)}
+  .ico{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;flex:none;transition:transform .3s var(--spring)}
+  .list a:active .ico{transform:scale(.88)}
+  .ico svg{width:20px;height:20px}
+  .txt{flex:1;display:grid;min-width:0}
+  .txt b{font-weight:400}
+  .txt small{color:var(--sub);font-size:13px}
+  .chev{color:#c7c7cc;font-size:24px;line-height:1}
+
+  /* Cartes TEMSI / WINTEM : tuiles animées */
+  .cartes-bloc{margin:0 0 14px}
+  .bloc{margin-bottom:12px;opacity:0;animation:in .6s var(--spring) .3s forwards}
+  .bloc+.bloc{animation-delay:.4s}
+  .bloc+.bloc+.bloc{animation-delay:.5s}
+  .tuile{appearance:none;border:0;font:inherit;text-align:left;box-sizing:border-box;display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border-radius:20px;
+    background:var(--card);color:var(--ink);cursor:pointer;position:relative;overflow:hidden;box-shadow:var(--shadow),inset 0 0 0 .5px var(--sep);
+    transition:transform .4s var(--spring),box-shadow .4s var(--ease),background .25s;-webkit-tap-highlight-color:transparent}
+  @media (hover:hover){.tuile:hover{transform:translateY(-2px)}}
+  .tuile:active{transform:scale(.98)}
+  .tuile:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+  .tuile .pic{width:44px;height:44px;border-radius:14px;flex:none;display:grid;place-items:center;background:var(--accent-soft,rgba(0,122,255,.1));color:var(--blue);transition:transform .4s var(--spring)}
+  .tuile .pic svg{width:24px;height:24px;animation:flotte 4.5s ease-in-out infinite}
+  .t-wintem .pic svg{animation-name:souffle}
+  .tuile:active .pic{transform:scale(.9)}
+  @keyframes flotte{50%{transform:translateY(-2px)}}
+  @keyframes souffle{50%{transform:translateX(2px)}}
+  .tuile .tt{flex:1;display:grid;min-width:0;position:relative}
+  .tuile .tt b{font-size:17px;font-weight:600;letter-spacing:-.015em}
+  .tuile .tt small{font-size:13px;color:var(--sub)}
+  .tuile .fl{width:20px;height:20px;flex:none;color:var(--sub);transition:transform .5s var(--spring)}
+  .bloc.ouvert .fl{transform:rotate(90deg)}
+  .bloc.ouvert .tuile{box-shadow:0 8px 24px -10px rgba(0,0,0,.18),inset 0 0 0 .5px var(--sep)}
+  .volet{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s var(--ease)}
+  .bloc.ouvert .volet{grid-template-rows:1fr}
+  .volet-in{overflow:hidden;min-height:0}
+  .chips{display:flex;flex-wrap:wrap;gap:9px;padding:14px 2px 4px}
+  .chip{display:inline-flex;align-items:center;padding:9px 16px;border-radius:999px;font-weight:600;font-size:15px;text-decoration:none;position:relative;
+    background:var(--card);color:var(--blue);box-shadow:var(--shadow),inset 0 0 0 .5px var(--sep);transition:transform .3s var(--spring),background .2s;-webkit-tap-highlight-color:transparent}
+  .chip:active{transform:scale(.92)}
+  @media (hover:hover){.chip:hover{transform:translateY(-2px)}}
+  .chip.best{background:var(--blue);color:#fff;box-shadow:0 6px 16px -6px var(--blue)}
+  .chip.best::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;margin-right:8px;animation:point 1.8s ease-in-out infinite}
+  .chip-msg{font-size:14px;color:var(--sub);padding:6px 4px}
+  .bloc.ouvert .chip{animation:chipin .55s var(--spring) calc(var(--i,0) * 60ms + 150ms) both}
+  .bloc.ouvert .chip.best{animation:chipin .55s var(--spring) calc(var(--i,0) * 60ms + 150ms) both,halo 2.6s ease-out 1.2s infinite}
+  @keyframes chipin{from{opacity:0;transform:translateY(10px) scale(.85)}}
+  @keyframes halo{0%{box-shadow:0 6px 16px -6px var(--blue),0 0 0 0 rgba(10,132,255,.45)}70%,100%{box-shadow:0 6px 16px -6px var(--blue),0 0 0 12px rgba(10,132,255,0)}}
+  @keyframes point{50%{opacity:.35;transform:scale(.7)}}
+  .mini-tuiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:4px}
+  .mt{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 6px 12px;border-radius:20px;background:var(--card);box-shadow:var(--shadow);
+    color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;text-align:center;opacity:0;animation:in .6s var(--spring) .55s forwards;
+    transition:transform .35s var(--spring),box-shadow .35s;-webkit-tap-highlight-color:transparent}
+  .mt:nth-child(2){animation-delay:.62s}
+  .mt .ico{width:40px;height:40px;border-radius:13px;margin-bottom:6px;background:var(--fill);color:var(--sub)}
+  .mt .ico svg{width:22px;height:22px}
+  .mt small{font-size:12px;font-weight:400;color:var(--sub)}
+  .mt:active{transform:scale(.93)}
+  @media (hover:hover){.mt:hover{transform:translateY(-2px)}.mt:hover .ico{transform:scale(1.06)}}
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  }
+
+  /* ================= Charte EasyNotam : verre liquide, halos de couleur, pilules ================= */
+  :root{
+    --bg:#F5F5F7; --card:rgba(255,255,255,.82); --fill:#F2F2F4; --ink:#1D1D1F; --sub:#6E6E73; --sep:rgba(0,0,0,.09);
+    --blue:#0071E3; --accent-soft:rgba(0,113,227,.10); --pill:rgba(120,120,128,.14);
+    --glass:rgba(255,255,255,.58); --glass-hi:rgba(255,255,255,.95); --glass-edge:rgba(0,0,0,.06);
+    --blob-a:rgba(0,113,227,.22); --blob-b:rgba(255,149,0,.16); --blob-c:rgba(175,82,222,.16);
+    --shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.05);
+    --spring:cubic-bezier(.34,1.56,.64,1); --ease:cubic-bezier(.2,.8,.2,1); --bar:rgba(245,245,247,.6);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{--bg:#000; --card:rgba(44,44,46,.70); --fill:#2C2C2E; --ink:#F5F5F7; --sub:#98989D; --sep:rgba(255,255,255,.10);
+      --blue:#0A84FF; --accent-soft:rgba(10,132,255,.18); --pill:rgba(235,235,245,.14);
+      --glass:rgba(44,44,46,.55); --glass-hi:rgba(255,255,255,.16); --glass-edge:rgba(255,255,255,.07);
+      --blob-a:rgba(10,132,255,.30); --blob-b:rgba(255,159,10,.14); --blob-c:rgba(191,90,242,.22); --shadow:none; --bar:rgba(0,0,0,.5)}
+  }
+  body{background-color:var(--bg);font-size:15px;line-height:1.47;letter-spacing:-.011em;
+    background-image:radial-gradient(60% 45% at 12% -5%,var(--blob-a),transparent 70%),radial-gradient(45% 40% at 95% 8%,var(--blob-b),transparent 70%),radial-gradient(55% 45% at 80% 100%,var(--blob-c),transparent 70%);
+    background-repeat:no-repeat;background-attachment:fixed}
+  .wrap{max-width:1000px}
+  h1{font-size:clamp(34px,7vw,52px);line-height:1.05;font-weight:700;letter-spacing:-.035em;margin:10px 0 6px}
+  .date{font-size:17px}
+  /* surfaces en verre */
+  .ad,.carte,.list,.deco,.search{background:var(--glass-card,var(--card));-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);
+    box-shadow:inset 0 1px 0 var(--glass-hi),inset 0 0 0 1px var(--glass-edge),var(--shadow)}
+  .ad,.carte{border-radius:22px}
+  .list,.deco{border-radius:18px}
+  .search{border-radius:14px;height:44px}
+  .search:focus-within{box-shadow:inset 0 0 0 1px var(--blue),0 0 0 4px var(--accent-soft)}
+  .ad h2{font-size:24px;letter-spacing:-.025em}
+  .sect{font-weight:600;letter-spacing:.02em;margin:30px 4px 10px}
+  .lbl{letter-spacing:.02em}
+  .ad header a,.bouton{color:var(--blue)}
+  /* sélecteurs : contrôle segmenté fin façon iOS (une piste grise, la sélection en blanc) */
+  .seg{background:rgba(118,118,128,.12);padding:2px;gap:0;border-radius:9px}
+  .seg button{border-radius:7px;background:transparent;padding:4px 11px;font-weight:500;font-size:12.5px;line-height:1.35;color:var(--ink);position:relative;
+    transition:background-color .2s,box-shadow .2s,color .2s}
+  .seg button+button::before{content:"";position:absolute;left:0;top:25%;bottom:25%;width:1px;background:var(--sep);transition:opacity .2s}
+  .seg button[aria-selected=true]::before,.seg button[aria-selected=true]+button::before{opacity:0}
+  .seg button:active{transform:none;opacity:.6}
+  .seg button[aria-selected=true]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+  @media (prefers-color-scheme: dark){.seg{background:rgba(118,118,128,.24)}.seg button[aria-selected=true]{background:#636366;box-shadow:none}}
+  .seg button[aria-selected=true]:disabled{background:transparent;box-shadow:none}
+  .search button,.cle button{border-radius:980px;background:var(--blue)}
+  .bouton{border-radius:980px;background:var(--accent-soft)}
+  .deco input,.cle input{border-radius:12px}
+  .deco-ico{background:var(--blue);border-radius:9px}
+  .cam,.map{border-radius:18px}
+  .icon{color:var(--blue)}
+  /* ---------- Bascule Météo / NOTAM (en haut, au centre) ---------- */
+  .bascule{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;grid-template-columns:1fr 1fr 1fr;padding:3px;border-radius:980px;width:min(282px,calc(100vw - 112px));
+    background:var(--pill);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+    box-shadow:inset 0 0 0 1px var(--glass-edge)}
+  .bascule button{position:relative;z-index:1;border:0;background:transparent;color:var(--ink);font:600 14px -apple-system,BlinkMacSystemFont,sans-serif;
+    padding:7px 0;border-radius:980px;cursor:pointer;transition:color .3s}
+  .bascule button[aria-selected=true]{color:#fff}
+  .pouce{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 3);border-radius:980px;background:var(--blue);
+    box-shadow:0 2px 8px rgba(0,113,227,.35);transition:transform .5s var(--spring)}
+  .bascule.notam .pouce{transform:translateX(100%)}
+  .bascule.nav .pouce{transform:translateX(200%)}
+  .bascule:active .pouce{transition:transform .5s var(--spring),scale .15s}
+  .bar .wrap{position:relative}
+  body.notam .bar{background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-color:var(--sep)}
+  body.notam main.wrap{display:none}
+  body.notam #maj{visibility:hidden}
+  #vue-notam,#vue-nav{position:fixed;left:0;right:0;bottom:0;top:calc(48.5px + var(--haut));z-index:5;animation:vue .45s var(--ease) both}
+  #vue-notam iframe,#vue-nav iframe{width:100%;height:100%;border:0;display:block;background:var(--bg)}
+  body.carte-pleine #vue-notam{top:0;z-index:60}
+  body:not(.notam) main.wrap{animation:vue .45s var(--ease) both}
+  @keyframes vue{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  .mini{display:none}
+  #seg-vue{display:none}
+  @media(max-width:600px){.carte{padding:8px}.map{height:min(78vh,720px);min-height:480px;border-radius:14px}}
+  #vue-notam[hidden],#vue-nav[hidden],.deco[hidden]{display:none}
+  /* ---------- Curseurs (heure, altitude) et interrupteur de modèle ---------- */
+  .w-ligne{display:flex;align-items:center;gap:12px;margin:2px 0 12px}
+  .sw{display:inline-flex;align-items:center;gap:10px;border:0;background:transparent;padding:4px 2px;cursor:pointer;font:600 14px -apple-system,sans-serif;color:var(--sub);-webkit-tap-highlight-color:transparent}
+  .sw span{transition:color .3s,transform .4s var(--spring)}
+  .sw-l{color:var(--ink)}
+  .sw[aria-checked=true] .sw-l{color:var(--sub)}.sw[aria-checked=true] .sw-r{color:var(--ink)}
+  .sw-t{position:relative;width:50px;height:30px;border-radius:15px;background:var(--pill);box-shadow:inset 0 0 0 1px var(--sep);transition:background .35s,box-shadow .35s}
+  .sw-t i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .5s var(--spring)}
+  .sw[aria-checked=true] .sw-t{background:var(--blue);box-shadow:none}
+  .sw[aria-checked=true] .sw-t i{transform:translateX(20px)}
+  .sw:active .sw-t i{width:30px}.sw[aria-checked=true]:active .sw-t i{transform:translateX(14px)}
+  .sw:disabled{opacity:.45;cursor:default}
+  .sw-aide{font-size:12px;color:var(--sub);flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    /* curseur générique : piste + remplissage + bouton, mouvement à ressort */
+  .gl{--m:15px;position:relative;height:38px;touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;outline:0}
+  .gl-piste{position:absolute;left:var(--m);right:var(--m);top:50%;height:10px;margin-top:-5px;border-radius:5px;background:var(--pill);box-shadow:inset 0 1px 2px rgba(0,0,0,.08);overflow:hidden}
+  .gl-remp{position:absolute;left:0;top:0;bottom:0;width:calc(var(--p,0) * 100%);border-radius:5px;background:linear-gradient(90deg,var(--blue),var(--blue)); background:linear-gradient(90deg,color-mix(in srgb,var(--blue) 55%,#7fd1ff),var(--blue));transition:width .45s var(--spring)}
+  .gl-bouton{position:absolute;top:50%;left:calc(var(--m) + (100% - 2 * var(--m)) * var(--p,0));width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#fff;
+    box-shadow:0 2px 10px rgba(0,0,0,.28),0 0 0 .5px rgba(0,0,0,.12),0 0 0 0 var(--accent-soft);transition:left .45s var(--spring),transform .25s var(--spring),box-shadow .3s}
+  .gl:hover .gl-bouton,.gl:focus-visible .gl-bouton{box-shadow:0 2px 10px rgba(0,0,0,.28),0 0 0 .5px rgba(0,0,0,.12),0 0 0 7px var(--accent-soft)}
+  .gl.drag .gl-bouton{transform:scale(1.18);box-shadow:0 4px 16px rgba(0,0,0,.32),0 0 0 .5px rgba(0,0,0,.12),0 0 0 9px var(--accent-soft)}
+  .gl.drag .gl-bouton,.gl.drag .gl-remp{transition:transform .25s var(--spring),box-shadow .3s,width 0s,left 0s}
+  .gl.off{opacity:.4;pointer-events:none}
+  .gl.vert{width:30px;height:var(--h,220px);touch-action:none}
+  .gl.vert .gl-bouton{width:24px;height:24px}
+  .gl.vert .gl-piste{left:50%;right:auto;top:var(--m);bottom:var(--m);width:8px;height:auto;margin:0 0 0 -4px}
+  .gl.vert .gl-remp{left:0;right:0;top:auto;bottom:0;width:auto;height:calc(var(--p,0) * 100%);background:linear-gradient(0deg,var(--blue),var(--blue)); background:linear-gradient(0deg,color-mix(in srgb,var(--blue) 55%,#7fd1ff),var(--blue));transition:height .45s var(--spring)}
+  .gl.vert .gl-bouton{top:auto;left:50%;bottom:calc(var(--m) + (100% - 2 * var(--m)) * var(--p,0));margin:0 0 -12px -12px;transition:bottom .45s var(--spring),transform .25s var(--spring),box-shadow .3s}
+  .gl.vert.drag .gl-bouton,.gl.vert.drag .gl-remp{transition:transform .25s var(--spring),box-shadow .3s,height 0s,bottom 0s}
+  /* heure : bandeau en verre au bas de la carte */
+  .hslide{position:absolute;left:10px;right:10px;bottom:10px;z-index:4;padding:9px 14px 5px;border-radius:20px;
+    background:var(--card); background:color-mix(in srgb,var(--card) 82%,#fff);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);
+    box-shadow:0 4px 20px rgba(0,0,0,.2),inset 0 0 0 1px var(--glass-edge,rgba(0,0,0,.06))}
+  @media (prefers-color-scheme: dark){.hslide{background:rgba(44,44,46,.8)}}
+  .hslide.off{opacity:.5;pointer-events:none}
+  .hs-tete{display:flex;align-items:center;gap:6px 8px;margin-bottom:0;min-height:30px;flex-wrap:wrap}
+  .hs-heure{white-space:nowrap;font-size:16px;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums;display:inline-block}
+  .hs-heure.maj{animation:hsmaj .35s var(--spring)}
+  @keyframes hsmaj{from{opacity:.3;transform:translateY(5px)}}
+  .hs-rel{white-space:nowrap;font-size:11.5px;font-weight:600;color:var(--blue);background:var(--accent-soft);padding:2px 8px;border-radius:999px}
+  @media (max-width:440px){.hs-rel{display:none}.hs-heure{font-size:15.5px}}
+  .hs-reset{border:0;border-radius:999px;padding:4px 10px;font:600 12px -apple-system,sans-serif;background:var(--pill);color:var(--ink);cursor:pointer;white-space:nowrap;animation:hspop .5s var(--spring)}
+  @keyframes hspop{from{opacity:0;transform:scale(.6)}}
+  .hs-reset:active{transform:scale(.94)}
+  .hs-duree{margin-left:auto;border:0;border-radius:999px;padding:5px 10px;background:var(--pill);color:var(--ink);font:700 12.5px -apple-system,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .hs-duree:disabled{opacity:.4}
+  .hs-play{margin-left:6px;display:inline-flex;align-items:center;gap:5px;border:0;border-radius:999px;padding:5px 12px 5px 9px;background:var(--blue);color:#fff;font:700 12.5px -apple-system,sans-serif;cursor:pointer;
+    transition:transform .3s var(--spring),background .3s;-webkit-tap-highlight-color:transparent}
+  .hs-play svg{width:13px;height:13px;fill:currentColor}
+  .hs-play:active{transform:scale(.93)}
+  .hs-play:disabled{opacity:.4}
+  .hs-play.on{background:#e5484d}
+  .hs-play.chg svg{animation:hstourne 1s linear infinite}
+  @keyframes hstourne{50%{opacity:.35}}
+  .hslide .gl{height:30px}
+  .hslide .gl-piste{height:8px;margin-top:-4px}
+  .hslide .gl-bouton{width:26px;height:26px;margin:-13px 0 0 -13px}
+  .hs-jours{position:relative;height:14px}
+  .hs-jours span{position:absolute;top:1px;transform:translateX(-50%);font-size:10px;font-weight:600;color:var(--sub);white-space:nowrap;letter-spacing:.02em}
+  .hs-jours span::before{content:"";position:absolute;left:50%;top:-4px;width:1px;height:4px;background:var(--sub);opacity:.45}
+  /* zoom : en haut à droite de la carte */
+  .map-zoom{position:absolute;right:10px;top:10px;z-index:4;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;
+    background:var(--card); background:color-mix(in srgb,var(--card) 85%,#fff);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 2px 12px rgba(0,0,0,.2),inset 0 0 0 1px var(--glass-edge,rgba(0,0,0,.06))}
+  @media (prefers-color-scheme: dark){.map-zoom{background:rgba(58,58,60,.85)}}
+  .map-zoom button{width:38px;height:38px;border:0;background:transparent;color:var(--ink);font:500 21px/1 -apple-system,sans-serif;cursor:pointer;display:grid;place-items:center;-webkit-tap-highlight-color:transparent;transition:background .15s}
+  .map-zoom button+button{border-top:1px solid var(--sep)}
+  .map-zoom button:active{background:var(--pill)}
+  /* seconde fenêtre Windy pour l'animation (fondu enchaîné) */
+  .map iframe.w2{z-index:1}
+  .map iframe{z-index:0}
+  /* altitude : curseur vertical sur le côté de la carte */
+  .alt{position:absolute;left:8px;top:calc(50% - 44px);transform:translateY(-50%);z-index:3;padding:6px 5px 6px 1px;border-radius:18px;
+    background:var(--card); background:color-mix(in srgb,var(--card) 80%,#fff);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:0 4px 20px rgba(0,0,0,.18),inset 0 0 0 1px var(--glass-edge,rgba(0,0,0,.06));
+    transition:opacity .35s,transform .45s var(--spring)}
+  @media (prefers-color-scheme: dark){.alt{background:rgba(44,44,46,.78)}}
+  .alt[hidden]{display:none}
+  .alt.off{opacity:.5}.alt.off .gl{pointer-events:none}
+  .alt-titre{font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sub);text-align:center;margin:0 0 2px 6px}
+  .alt-corps{display:flex;align-items:stretch}
+  .alt-lbl{position:relative;width:36px;height:var(--h,220px)}
+  .alt-lbl span{position:absolute;left:0;bottom:calc(15px + (100% - 30px) * var(--q));transform:translateY(50%);font-size:10.5px;font-weight:600;color:var(--sub);white-space:nowrap;transition:color .25s,transform .4s var(--spring);cursor:pointer}
+  .alt-lbl span.on{color:var(--ink);font-weight:700;transform:translateY(50%) translateX(2px) scale(1.06)}
+  /* ---------- Carte de France (METAR / TAF) ---------- */
+  .frc{padding:14px}
+  .fr-tete{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 10px}
+  .fr-mode{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;letter-spacing:-.005em;padding:5px 11px 5px 9px;border-radius:999px;background:var(--accent-soft);color:var(--blue)}
+  .fr-mode i{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 0 currentColor;animation:frpouls 2.4s ease-out infinite}
+  @keyframes frpouls{0%{box-shadow:0 0 0 0 currentColor; box-shadow:0 0 0 0 color-mix(in srgb,currentColor 50%,transparent)}70%,100%{box-shadow:0 0 0 7px transparent}}
+  .fr-age{font-size:12px;color:var(--sub);white-space:nowrap}
+  .frc .fr-seg{margin-bottom:10px}
+  .fr-sat{display:flex;align-items:center;gap:10px;margin:0 2px 10px}
+  .fr-sat>span{font-size:13px;font-weight:600;color:var(--sub);flex:none}
+  .fr-sat .seg{margin:0;flex:1;min-width:0}
+  .fr-sat input{flex:0 0 74px;width:74px;accent-color:var(--blue);display:none}
+  .fr-sat.on input{display:block}
+  .sat-on .terre{fill:none !important;stroke:rgba(255,255,255,.7) !important;filter:none !important}
+  .sat-on #fr-svg .st .oaci{stroke:rgba(0,0,0,.65);fill:#fff;opacity:1}
+  .fr-zone{position:relative;overflow:hidden;border-radius:18px;touch-action:none;aspect-ratio:500/480;cursor:grab;user-select:none;-webkit-user-select:none;
+    background:radial-gradient(120% 90% at 30% 20%,var(--fill),var(--fill)); background:radial-gradient(120% 90% at 30% 20%,color-mix(in srgb,var(--blue) 9%,var(--fill)),color-mix(in srgb,var(--blue) 15%,var(--fill)));
+    box-shadow:inset 0 0 0 1px var(--sep)}
+  .fr-zone:active{cursor:grabbing}
+  /* iOS < 15 : pas d'aspect-ratio, on garde les proportions avec une marge interne */
+  @supports not (aspect-ratio:1/1){.fr-zone{height:0;padding-bottom:96%}#fr-svg{position:absolute;top:0;left:0}.cam{height:0;padding-bottom:62.5%}.cam img{position:absolute;top:0;left:0}}
+  #fr-svg{display:block;width:100%;height:100%}
+  #fr-svg .terre{fill:var(--card); fill:color-mix(in srgb,var(--card) 70%,#fff);stroke:var(--sub); stroke:color-mix(in srgb,var(--sub) 55%,transparent);stroke-width:1;stroke-linejoin:round;vector-effect:non-scaling-stroke;
+    filter:drop-shadow(0 1px 3px rgba(0,0,0,.10))}
+  @media (prefers-color-scheme: dark){#fr-svg .terre{fill:#26262a;stroke:rgba(255,255,255,.22)}}
+  #fr-svg .st{cursor:pointer}
+  #fr-svg .st circle{stroke:#fff;stroke-width:1.6;filter:drop-shadow(0 1.5px 2px rgba(0,0,0,.28));transition:r .2s var(--spring)}
+  #fr-svg .st:hover circle{r:12}
+  #fr-svg .st text{font:700 9.6px -apple-system,"SF Pro Text",sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none;letter-spacing:-.01em}
+  #fr-svg .st .t1{font-size:6.8px;font-weight:800;letter-spacing:.3px;opacity:.92}
+  #fr-svg .st .oaci{paint-order:stroke;stroke:var(--card); stroke:color-mix(in srgb,var(--card) 85%,#fff);stroke-width:3px;stroke-linejoin:round;font:600 8.6px -apple-system,"SF Pro Text",sans-serif;fill:var(--ink);opacity:.85;dominant-baseline:hanging}
+  @media (prefers-color-scheme: dark){#fr-svg .st .oaci{stroke:#1c1c1e;fill:#f2f2f7}#fr-svg .st circle{stroke:#1c1c1e}}
+  #fr-svg .st .fle{fill:var(--ink);opacity:.8}
+  #fr-svg .st.vieux{opacity:.45}
+  #fr-svg .st.sel circle{stroke:var(--ink);stroke-width:2.6}
+  #fr-svg .st.mien circle{stroke:var(--blue);stroke-width:2.8}
+  #fr-svg.init .st{animation:frpop .5s var(--spring) both}
+  @keyframes frpop{from{opacity:0;transform:translate(var(--tx),var(--ty)) scale(.2)}}
+  .fr-zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;
+    background:var(--glass-hi,rgba(255,255,255,.9));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 2px 10px rgba(0,0,0,.14),inset 0 0 0 1px var(--glass-edge,rgba(0,0,0,.06))}
+  @media (prefers-color-scheme: dark){.fr-zoom{background:rgba(58,58,60,.85)}}
+  .fr-zoom button{width:38px;height:38px;border:0;background:transparent;color:var(--ink);font:500 21px/1 -apple-system,sans-serif;cursor:pointer;display:grid;place-items:center;-webkit-tap-highlight-color:transparent;transition:background .15s}
+  .fr-zoom button+button{border-top:1px solid var(--sep)}
+  .fr-zoom button:active{background:var(--pill)}
+  .fr-zoom svg{width:17px;height:17px}
+  .fr-satinfo{position:absolute;left:10px;top:10px;font-size:11.5px;font-weight:600;color:#fff;padding:4px 10px;border-radius:999px;pointer-events:none;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .fr-cpt{position:absolute;left:10px;bottom:10px;font-size:11.5px;font-weight:600;color:var(--sub);padding:4px 10px;border-radius:999px;pointer-events:none;
+    background:var(--glass-hi,rgba(255,255,255,.9));-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 1px 6px rgba(0,0,0,.10)}
+  @media (prefers-color-scheme: dark){.fr-cpt{background:rgba(58,58,60,.85)}}
+  .fr-leg{margin:12px 2px 0}
+  .fr-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
+  .fr-bar span{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--sub);text-align:center;font-variant-numeric:tabular-nums}
+  .fr-bar b{height:6px;border-radius:3px}
+  .fr-bar span:first-child b{border-radius:3px 1px 1px 3px}.fr-bar span:nth-child(5) b{border-radius:1px 3px 3px 1px}
+  .fr-unite{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:11.5px;color:var(--sub)}
+  .fr-unite em{font-style:normal;white-space:nowrap}
+  .fr-unite em i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#9a9aa0;margin-right:5px}
+  .fr-pop{position:absolute;z-index:6;width:min(310px,calc(100% - 16px));max-height:calc(100% - 16px);overflow:auto;padding:12px;border-radius:16px;cursor:default;
+    background:#fff;color:var(--ink);box-shadow:0 8px 30px rgba(0,0,0,.28),inset 0 0 0 1px var(--sep);animation:frdet .3s var(--spring);-webkit-overflow-scrolling:touch;touch-action:pan-y}
+  @media (prefers-color-scheme: dark){.fr-pop{background:#2c2c2e}}
+  .fr-pop::after{content:"";position:absolute;left:var(--cx,50%);bottom:-6px;width:12px;height:12px;margin-left:-6px;background:inherit;transform:rotate(45deg);box-shadow:3px 3px 4px rgba(0,0,0,.08)}
+  .fr-pop.bas::after{bottom:auto;top:-6px;box-shadow:-3px -3px 4px rgba(0,0,0,.06)}
+  .fr-pop .fr-dh{margin-bottom:8px}.fr-pop .fr-dh h4{font-size:16px}
+  .fr-pop .fr-t{gap:6px}.fr-pop .fr-t div{padding:7px 8px;border-radius:11px}
+  .fr-pop .fr-t b{font-size:14px;margin-top:2px}.fr-pop .fr-t small{font-size:9.5px}.fr-pop .fr-t em{font-size:10.5px}
+  .fr-pop .fr-nu{font-size:12px;margin:7px 1px 0}
+  .fr-pop .fr-brut{margin-top:8px;gap:6px}.fr-pop .fr-brut div{padding:7px 9px;border-radius:10px}.fr-pop .fr-brut p{font-size:11.5px}
+  .fr-detail-OLD{margin-top:14px;padding:14px;border-radius:18px;background:var(--fill);box-shadow:inset 0 0 0 1px var(--sep);animation:frdet .4s var(--spring)}
+  @keyframes frdet{from{opacity:0;transform:translateY(8px) scale(.98)}}
+  .fr-dh{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .fr-dh h4{margin:0;font-size:19px;font-weight:700;letter-spacing:-.025em}
+  .fr-dh .oa{font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--sub);padding:2px 8px;border-radius:999px;background:var(--pill)}
+  .fr-dh .nom{font-size:12px;color:var(--sub);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fr-dh button{margin-left:auto;border:0;width:28px;height:28px;border-radius:50%;background:var(--pill);color:var(--sub);font-size:13px;cursor:pointer;flex:none}
+  .fr-t{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .fr-t div{background:var(--card);border-radius:14px;padding:10px 11px;box-shadow:inset 0 0 0 1px var(--sep);min-width:0}
+  .fr-t small{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--sub)}
+  .fr-t small i{width:8px;height:8px;border-radius:50%;flex:none}
+  .fr-t b{display:block;font-size:17px;font-weight:650;letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums}
+  .fr-t em{display:block;font-style:normal;font-size:11.5px;color:var(--sub);margin-top:1px}
+  .fr-nu{margin:10px 2px 0;font-size:13px;color:var(--sub)}
+  .fr-nu b{color:var(--ink);font-weight:600}
+  .fr-brut{margin-top:10px;display:grid;gap:8px}
+  .fr-brut div{background:var(--card);border-radius:12px;padding:9px 11px;box-shadow:inset 0 0 0 1px var(--sep)}
+  .fr-brut span{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--blue);margin-bottom:2px}
+  .fr-brut p{margin:0;font:12.5px/1.55 ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+  @media (max-width:380px){.fr-t b{font-size:15px}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style id="charte">
+/* Charte « instrument » : fond gris clair, cartes blanches à filets fins, un seul accent bleu, titres Inter Tight, données en JetBrains Mono */
+:root{--bg:#F4F5F7;--card:#FFFFFF;--fill:#EEF0F4;--ink:#0B1220;--sub:#5B6577;--sep:#E4E7EC;--blue:#1747E8;--bar:rgba(244,245,247,.78);
+  --shadow:none;--blob-a:transparent;--blob-b:transparent;--blob-c:transparent;--glass:rgba(255,255,255,.78);--glass-hi:rgba(255,255,255,.95);--pill:#E9ECF1;--spring:cubic-bezier(.22,1,.36,1);--ease2:cubic-bezier(.22,1,.36,1)}
+@media (prefers-color-scheme: dark){:root{--bg:#0A0F1A;--card:#121A29;--fill:#1A2436;--ink:#F3F5F8;--sub:#98A2B3;--sep:rgba(255,255,255,.09);--blue:#5B86FF;--bar:rgba(10,15,26,.78);--glass:rgba(18,26,41,.72);--glass-hi:rgba(255,255,255,.14);--pill:rgba(255,255,255,.1)}}
+body *:not(.mono):not(svg *){font-family:Inter,-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
+body h1:not(.mono){font-family:'Inter Tight',Inter,-apple-system,sans-serif;font-weight:700;letter-spacing:-.025em}
+.checkwx-item,.checkwx-item *{font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace !important;letter-spacing:0}
+.carte{border:1px solid var(--sep);border-radius:20px;box-shadow:none}
+.search{border-radius:14px}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+h1,.date,.search,.carte{animation:rise .8s var(--ease2) both}
+.date{animation-delay:.06s}.search{animation-delay:.12s}
+.carte:nth-of-type(2){animation-delay:.18s}.carte:nth-of-type(3){animation-delay:.26s}.carte:nth-of-type(4){animation-delay:.34s}.carte:nth-of-type(n+5){animation-delay:.4s}
+@media (prefers-reduced-motion: reduce){h1,.date,.search,.carte{animation:none}}
+</style>
+<script src="auth-config.js"></script>
+<script src="couches.js" defer></script>
+<script>try{var c=window.EB_AUTH&&window.EB_AUTH.firebase;if(c&&c.apiKey)document.documentElement.classList.add('charge')}catch(e){}</script>
+<script type="module" src="auth.js"></script>
+<script src="reglages.js" defer></script>
+<style id="porte-css">
+/* écran de chargement : pendant la vérification du compte, au lieu d'afficher la page de connexion */
+html.charge:not(.charge-fin) body>*:not(#chargement){display:none!important}
+#chargement{display:none}
+html.charge #chargement{display:grid;position:fixed;top:0;right:0;bottom:0;left:0;z-index:100;place-items:center;background:var(--bg);transition:opacity .45s var(--ease2),visibility 0s .45s}
+html.charge-fin #chargement{opacity:0;visibility:hidden}
+html.charge-fin #chargement .ch-c{transform:scale(.97);transition:transform .45s var(--ease2)}
+#chargement::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;
+  background:radial-gradient(42% 32% at 50% 44%,color-mix(in srgb,var(--blue) 12%,transparent),transparent 70%)}
+.ch-c{position:relative;display:flex;flex-direction:column;align-items:center;gap:22px}
+.ch-logo{position:relative;width:76px;height:76px;color:var(--ink);animation:chIn .9s var(--ease2) both}
+.ch-logo svg{width:100%;height:100%;display:block;overflow:visible}
+.ch-logo .cadre{fill:currentColor}
+.ch-logo .cap{stroke:var(--bg);stroke-dasharray:30;stroke-dashoffset:30;animation:chTrace 1.1s var(--ease2) .25s forwards}
+.ch-logo .orbite{fill:none;stroke:var(--blue);stroke-width:1.4;stroke-linecap:round;stroke-dasharray:22 140;transform-origin:50% 50%;animation:chTour 1.6s linear infinite;opacity:.9}
+.ch-logo .orbite-f{fill:none;stroke:var(--sep);stroke-width:1.4}
+.ch-nom{margin:0;font:700 30px/1 'Inter Tight',Inter,-apple-system,sans-serif;letter-spacing:-.03em;color:var(--ink);animation:chMot .9s var(--ease2) .35s both}
+.ch-sous{margin:-12px 0 0;font:500 11px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.22em;text-transform:uppercase;color:var(--sub);animation:chMot .9s var(--ease2) .5s both}
+.ch-barre{width:132px;height:2px;border-radius:2px;background:var(--sep);overflow:hidden;animation:chMot .9s var(--ease2) .6s both}
+.ch-barre i{display:block;width:40%;height:100%;border-radius:2px;background:var(--blue);animation:chBarre 1.3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes chIn{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
+@keyframes chTrace{to{stroke-dashoffset:0}}
+@keyframes chTour{to{transform:rotate(360deg)}}
+@keyframes chMot{from{opacity:0;transform:translateY(8px);letter-spacing:.02em}to{opacity:1;transform:none}}
+@keyframes chBarre{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@media (prefers-reduced-motion: reduce){.ch-logo .cap{stroke-dashoffset:0}.ch-logo .orbite,.ch-barre i{animation:none}}
+html.verrou body>*:not(#porte):not(#chargement){display:none!important}
+#porte{display:none;min-height:100vh;min-height:100dvh;place-items:center;padding:24px max(20px,env(safe-area-inset-left));background:var(--bg)}
+html.verrou #porte{display:grid}
+.porte-c{width:100%;max-width:380px;display:flex;flex-direction:column;gap:18px;animation:rise .8s var(--ease2) both}
+.porte-logo{display:flex;align-items:center;gap:10px;font:700 22px 'Inter Tight',Inter,sans-serif;letter-spacing:-.02em}
+.porte-c h2{margin:0;font:700 34px/1.05 'Inter Tight',Inter,sans-serif;letter-spacing:-.03em}
+.porte-c p.sous{margin:8px 0 0;color:var(--sub);font-size:14px}
+.porte-seg{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:12px;background:var(--fill)}
+.porte-seg button{border:0;background:none;height:36px;font:500 13.5px Inter,sans-serif;color:var(--sub);cursor:pointer;border-radius:10px;transition:background .35s var(--ease2),color .35s var(--ease2)}
+.porte-seg button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(11,18,32,.14)}
+#porte-form{display:flex;flex-direction:column;gap:12px}
+#porte-form label{display:flex;flex-direction:column;gap:6px;font:600 11px Inter,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--sub)}
+#porte-form input{height:48px;border-radius:12px;border:1px solid var(--sep);background:var(--card);color:var(--ink);font:400 16px Inter,sans-serif;padding:0 14px;outline:0;text-transform:none;letter-spacing:0;transition:box-shadow .25s,border-color .25s}
+#porte-form input:focus{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 25%,transparent)}
+#porte [data-seul=creation]{display:none}
+#porte[data-mode=creation] [data-seul=creation]{display:flex}
+#porte-go{height:50px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font:600 15px Inter,sans-serif;cursor:pointer;transition:transform .3s var(--ease2),opacity .3s}
+#porte-go:active{transform:scale(.98)}#porte-go:disabled{opacity:.5}
+#porte-msg{min-height:20px;font-size:13.5px;color:#B4232C}#porte-msg.ok{color:#0B7A55}
+#porte-oubli{border:0;background:none;color:var(--sub);font:500 13px Inter,sans-serif;cursor:pointer;align-self:flex-start;padding:0}
+#compte{text-align:center;font-size:12px;color:var(--sub);padding:6px 16px 28px}
+#compte button{border:0;background:none;color:var(--blue);font:600 12px Inter,sans-serif;cursor:pointer;padding:0 0 0 6px}
+</style>
+<style id="couches-css">
+.cp-tete{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:2px 0 8px}
+.cp-tete>div:first-child{display:flex;align-items:baseline;gap:8px}
+.cp-tete b{white-space:nowrap;font:700 16px 'Inter Tight',Inter,sans-serif;letter-spacing:-.01em}
+.cp-tete span{white-space:nowrap;font:500 12px 'JetBrains Mono',monospace;color:var(--sub)}
+.cp-fiab{display:flex;align-items:center;gap:8px;padding:6px 11px;border-radius:999px;background:var(--fill);font:500 12px Inter,sans-serif;color:var(--sub)}
+.cp-fiab b{color:var(--ink);font:600 12px Inter,sans-serif}
+.fb-d{display:inline-flex;gap:3px}.fb-d i{width:6px;height:12px;border-radius:2px;background:var(--sep)}
+.f3 .fb-d i.on{background:#0B7A55}.f2 .fb-d i.on{background:#D98200}.f1 .fb-d i.on{background:#B4232C}
+.cp-svg{width:100%;height:auto;display:block;overflow:visible;--nm:#F2F5FA;--ciel1:#B9D0F0;--ciel2:#EEF4FC;--n1:#FFFFFF;--n2:#B7C2D3;--s1:#6D7889;--s2:#3E4757;--cwl:#8A9BB4;--csl:#1D6FD8;--cil:#2FA6CB;--cml:#7A6FD0;--k:#5B6577}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cp-svg{--nm:#7E8FAB;--ciel1:#1B2B47;--ciel2:#101826;--n1:#8FA0BC;--n2:#4A5A75;--s1:#55627A;--s2:#2A3447;--cwl:#B3C2DA;--csl:#6FA8F5;--cil:#6FD0EA;--cml:#A79DF0;--k:#9AA6BA}}
+:root[data-theme="dark"] .cp-svg{--nm:#7E8FAB;--ciel1:#1B2B47;--ciel2:#101826;--n1:#8FA0BC;--n2:#4A5A75;--s1:#55627A;--s2:#2A3447;--cwl:#B3C2DA;--csl:#6FA8F5;--cil:#6FD0EA;--cml:#A79DF0;--k:#9AA6BA}
+.cp-ciel{fill:url(#cpg)}
+.cp-svg .cp-g{stroke:var(--sub);stroke-opacity:.25;stroke-width:.6;stroke-dasharray:2 4}
+.cp-svg .cp-v{stroke:var(--sub);stroke-opacity:.12;stroke-width:.6}
+.cp-svg .cp-t{font:500 9.5px 'JetBrains Mono',monospace;fill:var(--sub)}
+.cp-svg .cp-sol{fill:var(--sub);opacity:.55}
+.cp-svg .cp-0{fill:none;stroke:#2796BB;stroke-width:1.2;stroke-dasharray:5 4}.cp-svg .cp-z{font:700 9.5px Inter,sans-serif;fill:#2796BB}
+.cp-svg .cp-vide{font:500 13px Inter,sans-serif;fill:var(--sub)}
+.cp-svg .cf{fill:url(#cpn);stroke:var(--cwl);stroke-width:.9}
+.cp-svg .cf.sombre{fill:url(#cps)}
+.cp-svg .ou *{fill:var(--nm);stroke:var(--cwl);stroke-width:1.8}.cp-svg .in *{fill:var(--nm);stroke:none}.cp-svg .in.dk *{fill:var(--s1)}.cp-svg .ba{fill:var(--n2);opacity:.45}
+.cp-svg .cs .ou *{stroke:var(--csl)}.cp-svg .ci .ou *{stroke:var(--cil)}.cp-svg .cm .ou *{stroke:var(--cml)}
+.cp-svg .cs .cf{stroke:var(--csl);stroke-width:1.3}.cp-svg .ci .cf{stroke:var(--cil);stroke-width:1.3}.cp-svg .cm .cf{stroke:var(--cml)}
+.cp-svg .ck path{stroke:var(--cil);stroke-width:1.7;stroke-linecap:round;fill:none}
+.cp-svg .rn{stroke:var(--csl);stroke-width:1.2;stroke-linecap:round;opacity:.7}
+.cp-svg .pp{opacity:.6}
+.cp-svg .cp-n{transform-box:fill-box;transform-origin:50% 100%;animation:cpIn .9s var(--ease2) both}
+@keyframes cpIn{from{opacity:0;transform:translateY(8px) scale(.94)}to{opacity:1;transform:none}}
+.cp-svg .cp-lb{font:600 8.5px 'JetBrains Mono',monospace;fill:var(--ink)}.cp-svg .cp-giv{fill:#1D6FD8}
+.cp-svg .cp-h{font:500 10px 'JetBrains Mono',monospace;fill:var(--sub)}.cp-svg .cp-h.d0{fill:var(--ink);font-weight:700}
+.cp-svg .cp-dep{fill:#0B7A55}
+.cp-svg .cp-obs{fill:#B4232C}
+.cp-svg .sy,.sy{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}.sy .pl{fill:var(--ink);stroke:none}.cp-svg .cp-fog path{stroke:var(--cwl);stroke-width:2.4;stroke-linecap:round;opacity:.85}
+.cp-leg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:10px 0 0;font-size:11.5px;color:var(--sub)}.cp-leg .sp{width:14px}.cp-leg .sy{margin-right:4px}
+.cp-r b .sy{margin:0;width:13px;height:13px}.cp-r b{white-space:nowrap}
+.cp-tab{margin-top:8px;border-top:1px solid var(--sep)}
+.cp-r{display:flex;align-items:center;padding:7px 0;border-bottom:1px solid var(--sep);font-size:11.5px}
+.cp-r span{color:var(--sub);flex:none;padding-left:2px}
+.cp-r b{flex:none;text-align:center;font:500 10.5px 'JetBrains Mono',monospace;color:var(--ink)}
+.cp-sous{margin:10px 0 0;font-size:11.5px;line-height:1.45;color:var(--sub)}
+.cp-retry{border:1px solid var(--sep);background:var(--fill);color:var(--ink);font:600 13px Inter,sans-serif;height:38px;padding:0 16px;border-radius:12px;cursor:pointer}
+.couches-vide{font-size:13px;color:var(--sub);margin:8px 0}
+.cp-svg-attente{height:240px;border-radius:14px;background:var(--fill);animation:pulse 1.4s ease-in-out infinite alternate}
+@keyframes pulse{from{opacity:.55}to{opacity:1}}
+</style>
+</head>
+<body>
+<div id="chargement" role="status" aria-live="polite" aria-label="Chargement d'EasyBrief">
+  <div class="ch-c">
+    <div class="ch-logo" aria-hidden="true"><svg viewBox="0 0 76 76" fill="none">
+      <circle class="orbite-f" cx="38" cy="38" r="36"/><circle class="orbite" cx="38" cy="38" r="36"/>
+      <g transform="translate(14 14) scale(1.846)"><rect class="cadre" x="1" y="1" width="24" height="24" rx="7"/><path class="cap" d="M6 17.5 13 7l7 10.5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+    </svg></div>
+    <p class="ch-nom">EasyBrief</p>
+    <p class="ch-sous">Briefing pré-vol</p>
+    <div class="ch-barre" aria-hidden="true"><i></i></div>
+  </div>
+</div>
+
+<div class="bar" id="bar"><div class="wrap">
+  <button class="icon" id="reglages-btn" type="button" aria-label="Réglages" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  </button>
+  <div class="bascule" id="bascule" role="tablist" aria-label="Choisir l'application">
+    <span class="pouce" aria-hidden="true"></span>
+    <button type="button" role="tab" data-v="meteo" aria-selected="true">Météo</button>
+    <button type="button" role="tab" data-v="notam" aria-selected="false">NOTAM</button>
+    <button type="button" role="tab" data-v="nav" aria-selected="false">Navigation</button>
+  </div>
+  <button class="icon" id="maj" aria-label="Actualiser">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
+  </button>
+</div>
+  <div class="wrap nav-w"><nav class="nav-m" id="nav-m" aria-label="Sections de la page Météo">
+    <a href="#s-ad" class="on">Aérodromes</a><a href="#s-fr">Carte de France</a><a href="#s-cartes">TEMSI · WINTEM</a><a href="#s-coupe">Coupe verticale</a><a href="#s-windy">Windy</a>
+  </nav></div>
+</div>
+
+<main class="wrap">
+  <h1>Météo</h1>
+  <div class="date" id="date"></div>
+
+  <form class="search" id="f">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="ids" placeholder="Aérodromes (ex. LFBG LFBL)" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Codes OACI">
+    <button>OK</button>
+  </form>
+
+  <div class="deco" hidden>
+    <span class="deco-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h20"/><path d="M3 15l4 1 4-2 9-5a2 2 0 0 0-2-3l-6 3-6-2-2 1 4 3-3 1-2-1-1 1z"/></svg></span>
+    <label for="heure">Décollage <small>UTC</small></label>
+    <div class="seg petit jour" id="seg-jour" role="tablist"></div>
+    <input type="time" id="heure">
+    <span class="deco-info" id="deco-info"></span>
+    <button type="button" id="deco-x" aria-label="Effacer l'heure">✕</button>
+  </div>
+
+  <div id="s-ad"><div id="liste"></div></div>
+
+  <h3 class="sect" id="s-fr">Carte de France</h3>
+  <section class="carte frc">
+    <div class="fr-tete"><span class="fr-mode" id="fr-mode"><i></i>Chargement…</span><span class="fr-age" id="fr-age"></span></div>
+    <div class="seg fr-seg" id="fr-couche" role="tablist"></div>
+    <div class="fr-sat"><span>Satellite</span><div class="seg petit" id="fr-sat-seg" role="tablist"></div><input type="range" id="fr-op" min="20" max="100" step="5" value="85" aria-label="Transparence de l’image satellite"></div>
+    <div class="fr-zone" id="fr-zone">
+      <svg id="fr-svg" viewBox="0 0 500 480" role="img" aria-label="Carte de France des METAR et TAF"><g id="fr-fond"></g><path id="fr-terre" class="terre"/><g id="fr-pts"></g></svg>
+      <div class="fr-pop" id="fr-pop" hidden></div>
+      <span class="fr-satinfo" id="fr-satinfo" hidden></span>
+      <span class="fr-cpt" id="fr-cpt"></span>
+      <div class="fr-zoom">
+        <button type="button" id="fr-plus" aria-label="Zoomer">+</button>
+        <button type="button" id="fr-moins" aria-label="Dézoomer">−</button>
+        <button type="button" id="fr-reset" aria-label="Recentrer la carte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      </div>
+    </div>
+    <div class="fr-leg" id="fr-leg"></div>
+  </section>
+
+  <h3 class="sect" id="s-cartes">Cartes TEMSI, WINTEM et fronts</h3>
+<div class="cartes-bloc" aria-label="Cartes météo">
+  <div class="bloc" id="bloc-temsi">
+    <button type="button" class="tuile t-temsi" id="lien-temsi" aria-expanded="false" aria-controls="tm-choix">
+      <span class="pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 1 1 .9-7.9A5.5 5.5 0 0 1 18.5 12 3 3 0 0 1 18 18z"/><path d="m11 13-2 4h3l-2 4"/></svg></span>
+      <span class="tt"><b>TEMSI France</b><small>Basse altitude · SFC/FL150</small></span><svg class="fl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+    </button>
+    <div class="volet"><div class="volet-in"><div class="chips" id="tm-choix"></div></div></div>
+  </div>
+  <div class="bloc" id="bloc-wintem">
+    <button type="button" class="tuile t-wintem" id="lien-wintem" aria-expanded="false" aria-controls="wt-choix">
+      <span class="pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h16a3 3 0 1 1-3 3"/><path d="M3 16h8a2.5 2.5 0 1 1-2.5 2.5"/></svg></span>
+      <span class="tt"><b>WINTEM France</b><small>Vent et température · FL20-100</small></span><svg class="fl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+    </button>
+    <div class="volet"><div class="volet-in"><div class="chips" id="wt-choix"></div></div></div>
+  </div>
+  <div class="bloc" id="bloc-fronts">
+    <button type="button" class="tuile t-fronts" id="lien-fronts" aria-expanded="false" aria-controls="fr-choix">
+      <span class="pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c4 0 5-6 9-6s5 6 9 6"/><path d="m6 14 1.5-3 2.5 1.5"/><circle cx="16.5" cy="13.2" r="1.4" fill="currentColor"/></svg></span>
+      <span class="tt"><b>Carte des fronts</b><small>Analyse de surface · Europe</small></span><svg class="fl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+    </button>
+    <div class="volet"><div class="volet-in"><div class="chips" id="fr-choix"></div></div></div>
+  </div>
+  <div class="mini-tuiles">
+    <a class="mt" href="https://aviation.meteo.fr/accueil.php" target="_blank" rel="noopener"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 1 1 .9-7.9A5.5 5.5 0 0 1 18.5 12 3 3 0 0 1 18 18z"/></svg></span>AEROWEB<small>Connexion</small></a>
+    <a class="mt" href="https://sofia-briefing.aviation-civile.gouv.fr" target="_blank" rel="noopener"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16l20-6-3-2-6 1-5-5H6l3 6-4 1-2-2H1z"/></svg></span>SOFIA<small>Briefing</small></a>
+  </div>
+</div>
+  <p class="foot" style="text-align:left;margin-top:-2px">TEMSI et WINTEM : cartes téléchargées automatiquement depuis SOFIA-Briefing (sans compte), seules celles disponibles sont proposées. Fronts : analyse de surface © Deutscher Wetterdienst (CC BY 4.0). Coupe verticale : AEROWEB, avec connexion.</p>
+
+  <h3 class="sect" id="s-coupe">Coupe verticale</h3>
+  <section class="carte meteo">
+    <div class="ligne"><div class="seg petit" id="seg-mg-ad" role="tablist"></div><div class="seg petit" id="seg-mg-pas" role="tablist"></div></div>
+    <div id="coupe"><div class="cp-svg-attente"></div></div>
+  </section>
+
+  <h3 class="sect" id="s-windy">Carte Windy</h3>
+  <section class="carte">
+    <div class="seg" id="seg-ov" role="tablist"></div>
+    <div class="w-ligne">
+      <button type="button" class="sw" id="sw-mod" role="switch" aria-checked="false" aria-label="Modèle météo : ECMWF ou AROME">
+        <span class="sw-l">ECMWF</span><span class="sw-t"><i></i></span><span class="sw-r">AROME</span>
+      </button>
+      <span class="sw-aide" id="sw-aide"></span>
+    </div>
+    <div class="seg petit" id="seg-vue" role="tablist" hidden></div>
+    <p class="note-carte" id="note-carte"></p>
+    <div class="map"><iframe id="windy" title="Carte Windy" allowfullscreen></iframe><div id="w-pan" class="off" aria-hidden="true"></div>
+      <div class="map-zoom"><button type="button" id="z-plus" aria-label="Zoomer">+</button><button type="button" id="z-moins" aria-label="Dézoomer">−</button><button type="button" id="z-main" aria-label="Mode de la carte" title="Mode actuel : Windy gère la carte. Touchez pour que l'appli mémorise la position">👆</button></div>
+      <div class="alt" id="alt" aria-label="Altitude de la carte"><div class="alt-corps"><div class="gl vert" id="alt-gl"></div><div class="alt-lbl" id="alt-lbl"></div></div></div>
+      <div class="hslide" id="hslide">
+        <div class="hs-tete"><span class="hs-heure" id="hs-lbl">–</span><span class="hs-rel" id="hs-rel"></span><button type="button" class="hs-reset" id="hs-reset" hidden></button>
+          <button type="button" class="hs-duree" id="hs-duree" aria-label="Durée de l’animation" title="Durée de l’animation : touchez pour changer">2 h</button><button type="button" class="hs-play" id="hs-play" aria-label="Lancer l’animation" title="Animer à partir de l’heure choisie"><svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg><b>Lecture</b></button></div>
+        <div class="gl" id="hs-gl"></div>
+        <div class="hs-jours" id="hs-jours" aria-hidden="true"></div>
+      </div>
+    </div>
+  </section>
+
+  <p class="foot">Données CheckWX · actualisation automatique toutes les 10 min</p>
+</main>
+
+<script>
+  const CLE = 'af8e322af416495eb32409ac198a05a4';
+  const ids = (localStorage.getItem('cwx_ids') || 'LFBG,LFBL,LFBU,LFBH').split(',').filter(Boolean);
+  const champ = document.getElementById('ids');
+  champ.value = ids.join(' ');
+
+  // Date et heure UTC
+  const horloge = () => {
+    const d = new Date();
+    document.getElementById('date').textContent =
+      d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) +
+      ' · ' + d.toISOString().slice(11, 16) + ' UTC';
+  };
+  horloge(); setInterval(horloge, 10000);
+
+  // Barre floutée quand on défile
+  const bar = document.getElementById('bar');
+  addEventListener('scroll', () => bar.classList.toggle('on', scrollY > 40), { passive: true });
+
+  // Saisie des aérodromes
+  champ.oninput = () => document.getElementById('f').classList.add('dirty');
+  document.getElementById('f').onsubmit = e => {
+    e.preventDefault();
+    const v = champ.value.toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+    localStorage.setItem('cwx_ids', v.join(','));
+    location.reload();
+  };
+  document.getElementById('maj').onclick = e => { e.currentTarget.classList.add('spin'); setTimeout(() => location.reload(), 350); };
+
+  let camsOuvertes = false; try { camsOuvertes = localStorage.getItem('cams_ouvertes') === '1'; } catch (e) {}
+  // Une carte par aérodrome, apparition en cascade
+  document.getElementById('liste').innerHTML = ids.map((id, i) => `
+    <section class="ad" style="animation-delay:${i * 70}ms">
+      <header><div class="titre"><h2 class="etat">${id}</h2><button type="button" class="info-ad" data-ad="${id}" aria-label="Pistes et minimas IFR de ${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></button><span class="motif"></span></div><a href="https://www.checkwx.com/weather/${id.toLowerCase()}" target="_blank" rel="noopener">Détails</a></header>
+      <div class="row met"><div class="croquis" data-ad="${id}" hidden></div><div class="lbl">METAR<span class="age" id="age-${id}"></span></div><div class="checkwx-container" data-type="METAR" data-station="${id}"></div></div>
+      <div class="row"><div class="lbl">TAF</div><div class="checkwx-container taf" data-type="TAF" data-station="${id}"></div></div>
+      <details class="row webs"${camsOuvertes ? ' open' : ''}><summary><span class="lbl">Webcams à proximité</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></summary><div class="cams" id="cams-${id}"><div class="cam sk"></div><div class="cam sk"></div></div></details>
+    </section>`).join('');
+  // ouvrir / fermer les webcams d'un aérodrome les ouvre / ferme toutes, et le choix est mémorisé
+  document.getElementById('liste').addEventListener('toggle', e => {
+    const d = e.target; if (!d.classList || !d.classList.contains('webs')) return;
+    try { localStorage.setItem('cams_ouvertes', d.open ? '1' : '0'); } catch (x) {}
+    document.querySelectorAll('#liste .webs').forEach(o => { if (o.open !== d.open) o.open = d.open; });
+  }, true);
+
+  /* ---------- Pistes et minimas IFR (bouton ⓘ à côté du code OACI) ----------
+     terrains.json : eAIP du SIA, refait à chaque cycle AIRAC par build_terrains.py.
+     Chaque approche est comparée à la météo : METAR en cours, ou TAF sur le créneau de vol s'il est réglé.
+     Rouge : couche SCT, BKN, OVC ou VV plus basse que la hauteur de décision (H), ou visibilité sous le minimum.
+     Jaune : moins de 200 ft de marge sur la couche, ou visibilité à moins de 1,5 fois le minimum. */
+  const Terrains = (() => {
+    let donnees = null, attente = null, ouvert = null;
+    const MARGE_FT = 200, MARGE_VIS = 1.5;
+    const charger = () => attente || (attente = fetch('terrains.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(d => (donnees = d)).catch(e => { attente = null; throw e; }));
+    const catAvion = () => { try { return localStorage.getItem('cat_avion') || 'A'; } catch (e) { return 'A'; } };
+    const nb = v => typeof v === 'number' ? v.toLocaleString('fr-FR') : esc(v);
+    const hm = d => d.toISOString().slice(11, 16);
+
+    // météo retenue : plus basse couche SCT / BKN / OVC / VV et plus faible visibilité
+    function meteo(id) {
+      const brut = t => document.querySelector(`.checkwx-container[data-type="${t}"][data-station="${id}"] .checkwx-item[data-brut]`)?.dataset.brut;
+      const couche = n => (n || []).filter(x => /^(SCT|BKN|OVC|VV)$/.test(x.c)).sort((a, b) => a.h - b.h)[0] || null;
+      const f = fenetreVol();
+      if (f) {
+        const raw = brut('TAF'), quand = `créneau ${hm(f.debut)}–${hm(f.fin)} UTC`;
+        if (!raw) return { manque: `Pas de TAF pour comparer au ${quand}.` };
+        const per = periodesTaf(raw.replace(/=\s*$/, '').trim().split(/\s+/)).filter(p => p.deb && p.fin && recouvre(p.deb, p.fin, f));
+        if (!per.length) return { manque: `Le TAF ne couvre pas le ${quand}.` };
+        let vis = null, c = null;
+        per.forEach(p => {                                          // toutes les périodes du créneau, TEMPO et PROB compris : pire cas
+          const r = lire(p.toks), k = couche(r.nuages);
+          if (r.vis != null) vis = vis == null ? r.vis : Math.min(vis, r.vis);
+          if (k && (!c || k.h < c.h)) c = k;
+        });
+        return { src: `TAF, pire cas du ${quand}`, vis, c };
+      }
+      const raw = brut('METAR');
+      if (!raw) return { manque: 'Pas de METAR pour comparer.' };
+      const toks = raw.replace(/=\s*$/, '').trim().split(/\s+/), cut = toks.findIndex(t => /^(TEMPO|BECMG|NOSIG)$/.test(t));
+      const r = lire(cut > 0 ? toks.slice(0, cut) : toks), m = raw.match(/\b\d\d(\d\d)(\d\d)Z\b/);
+      return { src: 'METAR' + (m ? ` de ${m[1]}:${m[2]} UTC` : ''), vis: r.vis ?? null, c: couche(r.nuages) };
+    }
+    // niveau d'une ligne de minimas : 2 rouge, 1 jaune, 0 rien
+    function niveau(v, w) {
+      if (!w || w.manque) return 0;
+      const h = (String(v.DA || v.MDA || v.OCA || '').match(/\((\d+)\)/) || [])[1];
+      const vm = parseInt(String(v.RVR || v.VIS || '').replace(/\D/g, ''), 10);
+      let n = 0;
+      if (h != null && w.c) n = Math.max(n, w.c.h < +h ? 2 : w.c.h < +h + MARGE_FT ? 1 : 0);
+      if (vm && w.vis != null) n = Math.max(n, w.vis < vm ? 2 : w.vis < vm * MARGE_VIS ? 1 : 0);
+      return n;
+    }
+
+    // pistes : une ligne par piste (10/28), puis les distances déclarées de chaque QFU
+    function pistes(ps) {
+      const vus = new Set(), lignes = [];
+      ps.forEach((p, i) => {
+        if (vus.has(i)) return;
+        const j = ps.findIndex((o, k) => k > i && !vus.has(k) && o.L === p.L && o.l === p.l && o.rev === p.rev);
+        const paire = j > 0 ? [p, ps[j]] : [p];
+        vus.add(i); if (j > 0) vus.add(j);
+        const dist = paire.filter(o => o.tora != null).map(o =>
+          `<div class="terr-d"><b>${esc(o.q)}</b>${o.mag ? `<span>QFU ${esc(o.mag)}°</span>` : ''}<span>TORA ${nb(o.tora)}</span>${o.toda !== o.tora ? `<span>TODA ${nb(o.toda)}</span>` : ''}${o.asda !== o.tora ? `<span>ASDA ${nb(o.asda)}</span>` : ''}<span>LDA ${nb(o.lda)}</span></div>`).join('');
+        lignes.push(`<div class="terr-p"><div class="terr-q">${paire.map(o => esc(o.q)).join('/')}</div><div class="terr-dim">${p.L ? nb(p.L) + ' × ' + nb(p.l) + ' m' : '—'}<small>${esc(p.rev || '')}${p.pcn ? ' · ' + esc(p.pcn) : ''}</small></div></div>${dist}`);
+      });
+      return lignes.join('') || '<p class="vide">Pistes non publiées.</p>';
+    }
+    function minimas(iac, base, cat, w) {
+      if (!iac || !iac.length) return '<p class="vide">Pas d\'approche aux instruments publiée.</p>';
+      return iac.map(c => {
+        const titre = esc(c.carte.replace(/^IAC /, '').replace(/^RWY(\w+) /, 'RWY $1 · ').replace(/FNA /, ''));
+        const tete = `<div class="terr-t"><span>${titre}</span><a href="${esc(base + c.pdf)}" target="_blank" rel="noopener">PDF</a></div>`;
+        if (!c.app.length) return `<div class="terr-iac">${tete}<p class="vide">Tableau non lu : voir la carte.</p></div>`;
+        const lignes = c.app.map(a => {
+          const v = a.cat[cat];
+          if (!v) return `<tr><th>${esc(a.type)}</th><td colspan="2" class="na">CAT ${esc(cat)} : non publiée</td></tr>`;
+          const da = v.DA ? 'DA ' + esc(v.DA) : v.MDA ? 'MDA ' + esc(v.MDA) : v.OCA ? 'OCA ' + esc(v.OCA) : '';
+          const vis = v.RVR ? 'RVR ' + esc(v.RVR) : v.VIS ? 'VIS ' + esc(v.VIS) : '';
+          const n = niveau(v, w);
+          return `<tr${n ? ` class="${n === 2 ? 'sous' : 'proche'}"` : ''}><th>${esc(a.type)}</th><td>${da}</td><td>${vis}${v.OCH ? `<small>OCH ${esc(v.OCH)}</small>` : ''}</td></tr>`;
+        }).join('');
+        return `<div class="terr-iac">${tete}<table>${lignes}</table></div>`;
+      }).join('');
+    }
+    function contenu(id) {
+      const t = donnees.ad[id];
+      if (!t) return '<p class="vide">Terrain absent de la base.</p>';
+      const cat = catAvion();
+      let html = `<div class="terr-s">Pistes<small>en m</small>${t.alt != null ? `<small style="margin-left:auto">Altitude AD ${nb(t.alt)} ft</small>` : ''}</div>${pistes(t.pistes || [])}`;
+      if (t.src !== 'AIP')
+        return html + '<p class="terr-src">Pas de fiche AD 2 dans l\'eAIP (terrain VFR) : pistes d\'après OurAirports, base libre non officielle. Voir la carte VAC.</p>';
+      const w = t.iac && t.iac.length ? meteo(id) : null;
+      const cats = ['A', 'B', 'C', 'D'].map(c => `<button type="button" data-cat="${c}"${c === cat ? ' class="on"' : ''}>${c}</button>`).join('');
+      const wx = !w ? '' : w.manque ? `<p class="terr-wx">${esc(w.manque)}</p>`
+        : `<p class="terr-wx">Comparé au ${esc(w.src)} : ${w.c ? `${esc(w.c.c)} ${nb(w.c.h)} ft` : 'pas de couche SCT, BKN ou OVC'}, visibilité ${w.vis == null ? 'non donnée' : w.vis >= 9999 ? '10 km ou plus' : nb(w.vis) + ' m'}.
+           <span class="terr-leg"><span><i class="sous"></i>sous les minimas</span><span><i class="proche"></i>proche (moins de ${MARGE_FT} ft ou ${Math.round((MARGE_VIS - 1) * 100)} % de marge)</span></span></p>`;
+      return html + `<div class="terr-s">Minimas<span class="terr-cat">CAT ${cats}</span></div>${wx}${minimas(t.iac, donnees.base, cat, w)}
+        <p class="terr-src">eAIP France, AIRAC ${esc(donnees.airac)}. Valeurs lues automatiquement sur les cartes IAC du SIA (hauteurs entre parenthèses, en ft ; RVR et VIS en m). La comparaison prend la hauteur (H) et la visibilité du METAR ou du TAF, pas la RVR mesurée : seule la carte officielle fait foi.</p>`;
+    }
+    // fenêtre : feuille en bas sur iPhone, au centre sur ordinateur
+    const dlg = document.createElement('dialog');
+    dlg.className = 'terr-dlg';
+    dlg.innerHTML = '<div class="terr-h"><h3></h3><span></span><button type="button" class="terr-x" aria-label="Fermer">✕</button></div><div class="terr-c"></div>';
+    document.body.appendChild(dlg);
+    const corps = dlg.querySelector('.terr-c');
+    dlg.addEventListener('click', e => {
+      if (e.target === dlg || e.target.closest('.terr-x')) { dlg.close(); return; }
+      const b = e.target.closest('.terr-cat button'); if (!b) return;
+      try { localStorage.setItem('cat_avion', b.dataset.cat); } catch (x) {}
+      if (ouvert && donnees) corps.innerHTML = contenu(ouvert);
+    });
+    dlg.addEventListener('close', () => { ouvert = null; });
+    async function ouvrir(id) {
+      ouvert = id;
+      dlg.querySelector('h3').textContent = id;
+      dlg.querySelector('.terr-h span').textContent = '';
+      corps.innerHTML = '<div class="terr-sk"></div>';
+      if (!dlg.open) dlg.showModal();
+      try { await charger(); } catch (e) { corps.innerHTML = `<p class="vide">Base des terrains indisponible (${esc(e.message)}).</p>`; return; }
+      if (ouvert === id) { dlg.querySelector('.terr-h span').textContent = donnees.ad[id]?.nom || ''; corps.innerHTML = contenu(id); corps.scrollTop = 0; }
+    }
+    document.getElementById('liste').addEventListener('click', e => {
+      const b = e.target.closest('.info-ad'); if (b) ouvrir(b.dataset.ad);
+    });
+    return { ouvrir };
+  })();
+
+  /* ---------- Croquis des pistes et du vent, en haut à droite de la case METAR ----------
+     pistes.json (build_terrains.py) : [QFU 1, QFU 2, lat 1, lon 1, lat 2, lon 2, largeur, cap vrai du QFU 1], nord en haut.
+     Flèche = provenance du vent (vrai) ; VRB : pas de flèche ; « 220V280 » : deux flèches aux deux bornes. */
+  const Croquis = (() => {
+    let geo = null;
+    fetch('pistes.json').then(r => r.ok ? r.json() : null).then(d => { geo = d; document.querySelectorAll('.croquis[data-ad]').forEach(e => dessiner(e.dataset.ad)); }).catch(() => {});
+    const C = 50, R_PISTES = 24;
+    function segments(ps) {
+      const avec = ps.filter(p => p[2] != null && p[4] != null);
+      const lat0 = avec.length ? avec.reduce((s, p) => s + p[2] + p[4], 0) / (2 * avec.length) : 0;
+      const k = Math.cos(lat0 * Math.PI / 180);
+      const xy = (la, lo) => [lo * k, -la];
+      let segs = avec.map(p => ({ p, a: xy(p[2], p[3]), b: xy(p[4], p[5]) }));
+      // échelle : la plus grande distance au centre des pistes tient dans R_PISTES
+      const pts = segs.flatMap(s => [s.a, s.b]);
+      const cx = pts.length ? pts.reduce((s, q) => s + q[0], 0) / pts.length : 0, cy = pts.length ? pts.reduce((s, q) => s + q[1], 0) / pts.length : 0;
+      const ray = Math.max(1e-9, ...pts.map(q => Math.hypot(q[0] - cx, q[1] - cy)));
+      segs = segs.map(s => ({ p: s.p, a: [C + (s.a[0] - cx) / ray * R_PISTES, C + (s.a[1] - cy) / ray * R_PISTES], b: [C + (s.b[0] - cx) / ray * R_PISTES, C + (s.b[1] - cy) / ray * R_PISTES] }));
+      // pistes sans position : centrées, d'après leur cap
+      ps.filter(p => !(p[2] != null && p[4] != null) && p[7] != null).forEach(p => {
+        const t = p[7] * Math.PI / 180, dx = Math.sin(t) * R_PISTES, dy = -Math.cos(t) * R_PISTES;
+        segs.push({ p, a: [C - dx, C - dy], b: [C + dx, C + dy] });
+      });
+      // pistes parallèles trop proches à cette échelle (18L / 18R…) : écartées pour qu'on voie chacune
+      const cap = s => ((Math.atan2(s.b[0] - s.a[0], -(s.b[1] - s.a[1])) * 180 / Math.PI) + 360) % 180;
+      const ECART = 6.5, faits = new Set();
+      segs.forEach(s => {
+        if (faits.has(s)) return;
+        const grp = segs.filter(o => !faits.has(o) && Math.min(Math.abs(cap(o) - cap(s)), 180 - Math.abs(cap(o) - cap(s))) < 8);
+        grp.forEach(o => faits.add(o));
+        if (grp.length < 2) return;
+        const t = cap(s) * Math.PI / 180, nx = Math.cos(t), ny = Math.sin(t);          // normale à l'axe
+        const off = o => ((o.a[0] + o.b[0]) / 2 - C) * nx + ((o.a[1] + o.b[1]) / 2 - C) * ny;
+        const tri = grp.map(o => ({ o, v: off(o) })).sort((a, b) => a.v - b.v), moy = tri.reduce((a, x) => a + x.v, 0) / tri.length;
+        for (let i = 1; i < tri.length; i++) if (tri[i].v - tri[i - 1].v < ECART) tri[i].n = tri[i - 1].v + ECART, tri[i].v = tri[i].n;
+        const moy2 = tri.reduce((a, x) => a + x.v, 0) / tri.length;
+        tri.forEach(x => { const d = x.v - moy2 + moy - off(x.o); if (Math.abs(d) > .01) { x.o.a = [x.o.a[0] + nx * d, x.o.a[1] + ny * d]; x.o.b = [x.o.b[0] + nx * d, x.o.b[1] + ny * d]; } });
+      });
+      return segs;
+    }
+    function vent(brut) {
+      const toks = (brut || '').split(/\s+/), i = toks.findIndex(t => /^(\d{3}|VRB)\d{2,3}(G\d{2,3})?(KT|MPS)$/.test(t));
+      if (i < 0) return null;
+      const m = toks[i].match(/^(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?(KT|MPS)$/), f = m[4] === 'MPS' ? 1.944 : 1;
+      const v = (toks[i + 1] || '').match(/^(\d{3})V(\d{3})$/);
+      return { dir: m[1] === 'VRB' ? null : +m[1], vrb: m[1] === 'VRB', spd: Math.round(+m[2] * f), gst: m[3] ? Math.round(+m[3] * f) : 0, entre: v ? [+v[1], +v[2]] : null };
+    }
+    function fleche(d) {                                            // petit triangle hors du cercle, pointe sur le cercle, côté d'où vient le vent
+      const t = d * Math.PI / 180, ux = Math.sin(t), uy = -Math.cos(t), px = -uy, py = ux;
+      const xt = C + ux * 42, yt = C + uy * 42, xb = C + ux * 49, yb = C + uy * 49;
+      return `<path d="M${xt.toFixed(1)} ${yt.toFixed(1)}L${(xb + px * 3.6).toFixed(1)} ${(yb + py * 3.6).toFixed(1)}L${(xb - px * 3.6).toFixed(1)} ${(yb - py * 3.6).toFixed(1)}Z"/>`;
+    }
+    function dessiner(id) {
+      const box = document.querySelector(`.croquis[data-ad="${id}"]`);
+      if (!box || !geo) return;
+      const ps = geo[id];
+      box.parentNode.classList.toggle('cq', !!(ps && ps.length));
+      if (!ps || !ps.length) { box.hidden = true; return; }
+      box.hidden = false;
+      const brut = document.querySelector(`.checkwx-container[data-type="METAR"][data-station="${id}"] .checkwx-item[data-brut]`)?.dataset.brut;
+      const segs = segments(ps), w = vent(brut);
+      const pistes = segs.map(s => `<line x1="${s.a[0].toFixed(1)}" y1="${s.a[1].toFixed(1)}" x2="${s.b[0].toFixed(1)}" y2="${s.b[1].toFixed(1)}" stroke-width="${s.p[6] < 25 ? 2.4 : 3.6}"/>`).join('');
+      // numéros de piste complets (18L, 18R…), chacun placé là où il ne touche ni un autre numéro ni une piste
+      const largeur = t => t.length * 5.3 + 1.5, HAUT = 8.5;
+      const dansPiste = (x, y, w, h) => segs.some(s => {
+        const n = Math.max(1, Math.ceil(Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1])));
+        for (let i = 0; i <= n; i++) { const px = s.a[0] + (s.b[0] - s.a[0]) * i / n, py = s.a[1] + (s.b[1] - s.a[1]) * i / n;
+          if (Math.abs(px - x) < w / 2 + 1.6 && Math.abs(py - y) < h / 2 + 1.6) return true; }
+        return false;
+      });
+      const etiq = [];
+      segs.forEach(s => {
+        const dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1], n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n;
+        // [QFU, seuil, sens vers l'extérieur, sens d'atterrissage]
+        [[s.p[0], s.a, [-ux, -uy], [ux, uy]], [s.p[1], s.b, [ux, uy], [-ux, -uy]]].filter(x => x[0]).forEach(([q, pt, out, att]) => {
+          const g = [att[1], -att[0]], cote = /L$/.test(q) ? 1 : /R$/.test(q) ? -1 : 0;   // gauche en atterrissant
+          etiq.push({ q, pt, out, g, cote, w: largeur(q) });
+        });
+      });
+      const poses = [{ x: C, y: 13, w: 9, q: null }];                  // le « N » du haut
+      etiq.forEach(e => {
+        const demi = Math.abs(e.out[0]) * e.w / 2 + Math.abs(e.out[1]) * HAUT / 2;   // demi-taille de l'étiquette dans l'axe
+        const cands = [];
+        for (const o of [3, 6, 9, 12, 16]) for (const p of [0, 4, 8, 12, 16, -4, -8, -12, -16]) {
+          const pp = e.cote ? p * e.cote : p;
+          const x = e.pt[0] + e.out[0] * (o + demi) + e.g[0] * pp, y = e.pt[1] + e.out[1] * (o + demi) + e.g[1] * pp;
+          cands.push({ x, y, cout: o + Math.abs(p) * 0.7 + (e.cote && Math.sign(pp) !== e.cote && p ? 6 : 0) + (e.cote && !p ? 3 : 0) });
+        }
+        cands.sort((a, b) => a.cout - b.cout);
+        const libre = c => Math.hypot(c.x - C, c.y - C) + Math.hypot(e.w, HAUT) / 2 <= 41.5
+          && !poses.some(o => Math.abs(o.x - c.x) < (o.w + e.w) / 2 + 1 && Math.abs(o.y - c.y) < HAUT + 1)
+          && !dansPiste(c.x, c.y, e.w, HAUT);
+        const c = cands.find(libre) || cands.find(c => !poses.some(o => Math.abs(o.x - c.x) < (o.w + e.w) / 2 + 1 && Math.abs(o.y - c.y) < HAUT + 1)) || cands[0];
+        poses.push({ x: c.x, y: c.y, w: e.w, q: e.q });
+      });
+      const nums = poses.filter(o => o.q).map(o => `<text x="${o.x.toFixed(1)}" y="${o.y.toFixed(1)}">${esc(o.q)}</text>`).join('');
+      let fl = '', txt = '';
+      if (w) {
+        if (w.entre) fl = fleche(w.entre[0]) + fleche(w.entre[1]);
+        else if (w.dir != null && w.spd > 0) fl = fleche(w.dir);
+        txt = w.spd === 0 ? 'calme' : (w.vrb ? 'VRB ' : w.dir != null ? String(w.dir).padStart(3, '0') + '° ' : '') + w.spd + (w.gst ? 'G' + w.gst : '') + ' kt';
+      }
+      box.innerHTML = `<svg viewBox="0 0 100 100" role="img" aria-label="Pistes${w ? ', vent ' + esc(txt) : ''}"><circle class="cq-r" cx="50" cy="50" r="42"/><text class="cq-nord" x="50" y="13">N</text><g class="cq-p">${pistes}</g><g class="cq-n">${nums}</g><g class="cq-v">${fl}</g></svg>${txt ? `<span>${esc(txt)}</span>` : ''}`;
+    }
+    return { dessiner };
+  })();
+
+  /* ---------- Créneau de vol (réglé dans Réglages) : début → fin, ou début + 2 h si la fin n'est pas donnée ---------- */
+  const DUREE_VOL_H = 2;
+  function fenetreVol() {
+    const v = localStorage.getItem('deco');                      // "HH:MM" en UTC
+    if (!v) return null;
+    const [h, m] = v.split(':').map(Number), now = new Date();
+    const jour = +(localStorage.getItem('deco_jour') || 0);       // 0 = aujourd'hui, 1 = demain (UTC)
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + jour, h, m));
+    const vf = localStorage.getItem('deco_fin');
+    let fin = new Date(+d + DUREE_VOL_H * 3600e3);
+    if (vf) { const [fh, fm] = vf.split(':').map(Number); fin = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), fh, fm)); if (fin <= d) fin = new Date(+fin + 864e5); }
+    return { debut: d, fin };
+  }
+  const recouvre = (a, b, f) => f && a < f.fin && b > f.debut;
+
+  // Date UTC à partir d'un jour/heure de message (gère le changement de mois et l'heure 24)
+  function dateMsg(jj, hh, mm = 0) {
+    const n = new Date();
+    let d = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), +jj, +hh, +mm));
+    if (d - n > 15 * 864e5) d = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth() - 1, +jj, +hh, +mm));
+    if (n - d > 15 * 864e5) d = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + 1, +jj, +hh, +mm));
+    return d;
+  }
+  const plage = t => { const m = t.match(/^(\d\d)(\d\d)\/(\d\d)(\d\d)$/); return m && [dateMsg(m[1], m[2]), dateMsg(m[3], m[4])]; };
+
+  // Couleur d'un groupe : période (violet), phénomène dangereux (magenta fort), autre phénomène (magenta)
+  const RE_TEMPS = /^(\+|-|VC)?(MI|BC|PR|DR|BL|SH|TS|FZ)?(DZ|RA|SN|SG|PL|GR|GS|UP|BR|FG|FU|VA|DU|SA|HZ|PO|SQ|FC|SS|DS)*$/;
+  const RE_NUAGE = /^(FEW|SCT|BKN|OVC|VV|\/\/\/)(\d{3}|\/\/\/)(CB|TCU|\/\/\/)?$/;
+  function groupe(t, station, lien) {
+    const e = esc(t);
+    if (t === station) return lien ? `<a class="checkwx-link" href="${esc(lien)}" target="_blank" rel="noopener">${e}</a>` : e;
+    const nuage = t.match(RE_NUAGE);
+    if (nuage) {                                                  // seul CB / TCU est mis en évidence
+      const [, couv, haut, type] = nuage;
+      return esc(couv + haut) + (type === 'CB' ? '<span class="wx fort">CB</span>' : type === 'TCU' ? '<span class="wx">TCU</span>' : esc(type || ''));
+    }
+    if (t.length >= 2 && !/^\d/.test(t) && RE_TEMPS.test(t) && t !== 'VC')
+      return `<span class="wx${/^\+|TS|GR|GS|FZ|SQ|FC/.test(t) ? ' fort' : ''}">${e}</span>`;
+    return e;
+  }
+  const ecrire = (toks, st, lien) => toks.map(t => groupe(t, st, lien)).join(' ');
+
+  // Découpe un TAF en périodes, chacune avec sa validité
+  function periodesTaf(toks) {
+    const per = [[]];
+    toks.forEach((t, i) => {
+      const nouveau = /^(PROB\d{2}|BECMG|FM\d{6})$/.test(t) || (t === 'TEMPO' && !/^PROB\d{2}$/.test(toks[i - 1] || ''));
+      if (nouveau && per[per.length - 1].length) per.push([]);
+      per[per.length - 1].push(t);
+    });
+    const valid = plage(toks.find(t => plage(t)) || '') || [null, null];
+    // début de chaque FM : il limite la période de base et le FM précédent
+    const debuts = per.map(p => { const m = p[0].match(/^FM(\d\d)(\d\d)(\d\d)$/); return m ? dateMsg(m[1], m[2], m[3]) : null; });
+    return per.map((p, i) => {
+      let deb, fin;
+      const pl = p.slice(0, 3).map(plage).find(Boolean);
+      if (i === 0 || debuts[i]) {                                 // base ou FM : jusqu'au FM suivant
+        deb = i === 0 ? valid[0] : debuts[i];
+        fin = debuts.slice(i + 1).find(Boolean) || valid[1];
+      } else if (p[0] === 'BECMG' && pl) {                        // BECMG : persiste jusqu'à ce qu'un BECMG ou un FM ultérieur prenne le relais
+        deb = pl[0]; fin = valid[1];
+        for (let j = i + 1; j < per.length; j++) {
+          if (debuts[j]) { fin = debuts[j]; break; }
+          const pj = per[j][0] === 'BECMG' && per[j].slice(0, 3).map(plage).find(Boolean);
+          if (pj) { fin = pj[1]; break; }                         // fin de la transition du BECMG suivant
+        }
+      }
+      else if (pl) [deb, fin] = pl;                               // TEMPO / PROB
+      return { toks: p, deb, fin };
+    });
+  }
+
+  function rendre(item) {
+    const brut = item.dataset.brut, f = fenetreVol();
+    const toks = brut.replace(/=\s*$/, '').trim().split(/\s+/);
+    const st = item.closest('.checkwx-container')?.dataset.station, lien = item.dataset.lien;
+    if (item.closest('.taf')) {
+      const per = periodesTaf(toks), utiles = per.map(p => recouvre(p.deb, p.fin, f));
+      item.innerHTML = per.map((p, i) => f && !utiles[i] ? null : ecrire(p.toks, st, lien)).filter(x => x !== null).join('\n')
+        + (f && !utiles.some(Boolean) ? '\n<span class="hors">Ce TAF ne couvre pas l\u2019heure du vol</span>' : '');
+    } else {
+      // METAR : observation + tendance valables 2 h → concerne le vol si on décolle avant obs + 2 h
+      const m = brut.match(/\b(\d\d)(\d\d)(\d\d)Z\b/), obs = m && dateMsg(m[1], m[2], m[3]);
+      const vol = obs && recouvre(obs, new Date(+obs + 2 * 3600e3), f);
+      item.innerHTML = f && !vol ? `<span class="loin">${ecrire(toks, st, lien)}</span>` : ecrire(toks, st, lien);
+    }
+  }
+
+  function mettreEnForme(item) {
+    if (item.dataset.brut) return;                               // déjà traité
+    item.dataset.lien = item.querySelector('a')?.href || '';
+    item.dataset.brut = item.textContent.replace(/\s+/g, ' ').trim();
+    if (!item.closest('.taf')) { etatCouleur(item); decoder(item); const st = item.closest('.checkwx-container')?.dataset.station; if (st) Croquis.dessiner(st); }
+    rendre(item);
+    clearTimeout(window._majFr); window._majFr = setTimeout(() => window.majFrance && majFrance(), 700);   // METAR et TAF des fiches : aussi sur la carte
+  }
+  /* ---------- Heure et âge du METAR, à côté du titre ---------- */
+  function decoder(item) {
+    const st = item.closest('.checkwx-container')?.dataset.station, age = st && document.getElementById('age-' + st);
+    if (!age) return;
+    const m = (item.dataset.brut || '').match(/\b(\d\d)(\d\d)(\d\d)Z\b/), obs = m ? dateMsg(m[1], m[2], m[3]) : null;
+    item.dataset.obs = obs ? +obs : ''; majAge(age, obs);
+  }
+  function majAge(el, obs) {
+    if (!obs) { el.textContent = ''; return; }
+    const min = Math.max(0, Math.round((Date.now() - obs) / 60000));
+    el.textContent = '· ' + obs.toISOString().slice(11, 16) + ' UTC, il y a ' + (min < 60 ? min + ' min' : Math.floor(min / 60) + ' h ' + String(min % 60).padStart(2, '0'));
+    el.classList.toggle('vieux', min > 90);
+  }
+  setInterval(() => document.querySelectorAll('.checkwx-container[data-type="METAR"] .checkwx-item[data-obs]').forEach(i => {
+    const st = i.closest('.checkwx-container').dataset.station, el = document.getElementById('age-' + st);
+    if (el && i.dataset.obs) majAge(el, new Date(+i.dataset.obs));
+  }), 60000);
+
+  /* ---------- Menu des sections : défilement doux et section en cours mise en avant ---------- */
+  {
+    const nav = document.getElementById('nav-m'), liens = [...nav.querySelectorAll('a')];
+    const cibles = liens.map(a => document.getElementById(a.hash.slice(1)));
+    const marquer = a => { liens.forEach(l => l.classList.toggle('on', l === a)); nav.scrollTo({ left: a.offsetLeft - nav.clientWidth / 2 + a.clientWidth / 2, behavior: 'smooth' }); };
+    let bloque = 0;
+    nav.addEventListener('click', e => {
+      const a = e.target.closest('a'); if (!a) return; e.preventDefault();
+      const c = document.getElementById(a.hash.slice(1)); if (!c) return;
+      marquer(a); bloque = Date.now() + 900;
+      c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    let att = 0;
+    addEventListener('scroll', () => { if (att) return; att = requestAnimationFrame(() => { att = 0;
+      if (Date.now() < bloque || document.body.classList.contains('notam')) return;
+      const lim = nav.getBoundingClientRect().bottom + 40;
+      let i = 0; cibles.forEach((c, k) => { if (c && c.getBoundingClientRect().top <= lim) i = k; });
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) i = cibles.length - 1;
+      if (!liens[i].classList.contains('on')) marquer(liens[i]);
+    }); }, { passive: true });
+  }
+
+  const toutRendre = () => { document.querySelectorAll('.checkwx-item[data-brut]').forEach(rendre); window.majCouches && majCouches(); };
+  /* ---------- Coupe verticale estimée (voir couches.js) ---------- */
+  function tafObs(id, f) {
+    const t = document.querySelector(`.checkwx-container[data-type="TAF"][data-station="${id}"] .checkwx-item[data-brut]`)?.dataset.brut;
+    try { return t ? (etatTaf(t, f)?.nuages || null) : null; } catch (e) { return null; }
+  }
+  function metarObs(id) {
+    const m = document.querySelector(`.checkwx-container[data-type="METAR"][data-station="${id}"] .checkwx-item[data-brut]`)?.dataset.brut;
+    try { return m ? (etatMetar(m).nuages || null) : null; } catch (e) { return null; }
+  }
+  const mg = { ad: ids.includes(localStorage.getItem('mg_ad')) ? localStorage.getItem('mg_ad') : ids[0], pas: localStorage.getItem('mg_pas') === '3' ? 3 : 1, cle: null };
+  async function coupe(force) {
+    const zone = document.getElementById('coupe'); if (!zone || !mg.ad || !window.Couches) return;
+    segment(document.getElementById('seg-mg-ad'), Object.fromEntries(ids.map(i => [i, i])), mg.ad,
+      k => { mg.ad = k; try { localStorage.setItem('mg_ad', k); } catch (e) {} coupe(true); });
+    segment(document.getElementById('seg-mg-pas'), { 1: '1 h', 3: '3 h' }, String(mg.pas),
+      k => { mg.pas = +k; try { localStorage.setItem('mg_pas', k); } catch (e) {} coupe(true); });
+    const id = mg.ad, f = fenetreVol(), quand = f ? f.debut : new Date();
+    const brut = t => document.querySelector(`.checkwx-container[data-type="${t}"][data-station="${id}"] .checkwx-item[data-brut]`)?.dataset.brut;
+    const rt = brut('TAF'), rm = brut('METAR'), cle = id + mg.pas + (rt ? 'T' : '') + (rm ? 'M' : '') + new Date(Math.round(+quand / 3600e3) * 3600e3).toISOString();
+    if (!force && mg.cle === cle) return;
+    mg.cle = cle;
+    zone.innerHTML = '<div class="cp-svg-attente"></div>';
+    try {
+      const [lat, lon] = await coords(id);
+      let em = null; try { em = rm ? etatMetar(rm) : null; } catch (e) {}
+      // TAF et METAR s'ajoutent aux 5 modèles dans la moyenne pondérée (le METAR pèse lourd à l'heure de l'observation, puis s'efface)
+      const ext = d => {
+        const o = [];
+        try { const t = rt ? etatTaf(rt, { debut: d, fin: new Date(+d + 3600e3) }) : null; if (t) o.push({ id: 'taf', nom: 'TAF', nuages: t.nuages || [], poids: t.temp ? 1.8 : 3 }); } catch (e) {}
+        if (em && em.quand) { const dt = Math.abs(d - em.quand) / 3600e3, w = 12 * Math.pow(Math.max(0, 1 - dt / 4), 2); if (w > 0) o.push({ id: 'metar', nom: 'METAR', nuages: em.nuages || [], poids: w }); }
+        return o;
+      };
+      const res = await Couches.estimerSerie(lat, lon, quand, 6, mg.pas, ext);
+      if (mg.cle !== cle) return;
+      const proche = !f || (quand - Date.now()) < 90 * 60e3;
+      const obs = f ? tafObs(id, f) : (proche ? metarObs(id) : null);
+      zone.innerHTML = Couches.dessiner(res, obs && obs.length ? obs : null);
+    } catch (e) { if (mg.cle === cle) { zone.innerHTML = '<p class="couches-vide">Estimation impossible pour le moment.</p><button type="button" class="cp-retry">Réessayer</button>'; mg.cle = null; } }
+  }
+  document.addEventListener('click', e => { if (e.target.closest('.cp-retry')) coupe(true); });
+  window.majCouches = () => coupe(false);
+
+
+  // Champ heure de décollage
+  const champH = document.getElementById('heure');
+  champH.value = localStorage.getItem('deco') || '';
+  function infoVol() {
+    const f = fenetreVol(), hm = d => d.toISOString().slice(11, 16);
+    const auj = new Date().toISOString().slice(0, 10);
+    document.getElementById('deco-info').textContent = f
+      ? `Créneau ${hm(f.debut)} → ${hm(f.fin)} UTC${f.debut.toISOString().slice(0, 10) !== auj ? ' demain' : ''}${f.fin < new Date() ? ' · heure passée' : ''} · TAF limités au créneau`
+      : 'Aucun créneau de vol : réglable dans Réglages';
+    document.getElementById('deco-x').style.visibility = f ? 'visible' : 'hidden';
+  }
+  const majJour = () => segment(document.getElementById('seg-jour'), { 0: 'Aujourd\u2019hui', 1: 'Demain' },
+    localStorage.getItem('deco_jour') || '0', k => { localStorage.setItem('deco_jour', k); majJour(); infoVol(); toutRendre(); carte(); window.majFrance && majFrance(); });
+  champH.onchange = () => { localStorage.setItem('deco', champH.value); infoVol(); toutRendre(); carte(); window.majFrance && majFrance(); };
+  document.getElementById('deco-x').onclick = () => { champH.value = ''; localStorage.removeItem('deco'); infoVol(); toutRendre(); carte(); window.majFrance && majFrance(); };
+  infoVol();
+  setTimeout(majJour);                                            // après la définition de segment()
+  setInterval(() => { infoVol(); toutRendre(); }, 5 * 60000);
+  /* ---------- Code couleur (base des nuages SCT/BKN/OVC × visibilité) ----------
+     On retient la couleur la plus défavorable des deux critères :
+       BLEU  base ≥ 2500 ft et visi ≥ 8000 m      BLANC base ≥ 1500 ft et visi ≥ 5000 m
+       VERT  base ≥ 700 ft  et visi ≥ 3700 m      JAUNE base ≥ 300 ft  et visi ≥ 1600 m
+       AMBRE base ≥ 200 ft  et visi ≥ 800 m       ROUGE en dessous                          */
+  const ETATS = [
+    { nom: 'BLEU',  cls: 'bleu',  base: 2500, visi: 8000 },
+    { nom: 'BLANC', cls: 'blanc', base: 1500, visi: 5000 },
+    { nom: 'VERT',  cls: 'vert',  base: 700,  visi: 3700 },
+    { nom: 'JAUNE', cls: 'jaune', base: 300,  visi: 1600 },
+    { nom: 'AMBRE', cls: 'ambre', base: 200,  visi: 800 },
+    { nom: 'ROUGE', cls: 'rouge', base: -1,   visi: -1 },
+  ];
+  function lireMetar(txt) {
+    let visi = null, base = Infinity;
+    for (const t of txt.replace(/=\s*$/, '').trim().split(/\s+/)) {
+      if (/^(TEMPO|BECMG|NOSIG|RMK)$/.test(t)) break;              // tendance : on s'arrête à l'observation
+      let m;
+      if (t === 'CAVOK') visi = 10000;
+      else if (/^\d{4}$/.test(t) && visi === null) visi = t === '9999' ? 10000 : +t;
+      else if (m = t.match(/^(\d+)SM$/)) visi = Math.round(m[1] * 1609);
+      else if (m = t.match(/^(SCT|BKN|OVC|VV)(\d{3})/)) base = Math.min(base, +m[2] * 100);
+    }
+    return { visi, base };
+  }
+  function etatCouleur(item) {
+    const carte = item.closest('.ad'); if (!carte) return;
+    const h2 = carte.querySelector('.etat'), motif = carte.querySelector('.motif');
+    const { visi, base } = lireMetar(item.dataset.brut || item.textContent);
+    ETATS.forEach(e => h2.classList.remove(e.cls));
+    if (visi === null) { motif.textContent = 'visibilité non lue'; return; }
+    const e = ETATS.find(e => base >= e.base && visi >= e.visi);
+    h2.classList.add(e.cls);
+    motif.textContent = `${e.nom} · ${base === Infinity ? 'aucun SCT/BKN/OVC' : 'base ' + base + ' ft'} · visi ${visi >= 10000 ? '≥ 10 km' : visi + ' m'}`;
+  }
+
+  new MutationObserver(() => document.querySelectorAll('.checkwx-item').forEach(mettreEnForme))
+    .observe(document.getElementById('liste'), { childList: true, subtree: true });
+
+  /* ---------- Webcams Windy ---------- */
+  const CLE_WINDY = localStorage.getItem('windy_key') || '4cyn995Nba8L9drUxfqOeaM3Prx5VBTN';   // clé « Webcams API » de api.windy.com/keys
+  const RAYON_KM = 46; // 25 NM
+  const COORDS = { LFBG:[45.6583,-0.3175], LFBL:[45.8628,1.1794], LFBU:[45.7292,0.2214], LFBH:[46.1792,-1.1953] };
+  const km = (a, b, c, d) => { const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+
+  async function coords(id) {
+    if (COORDS[id]) return COORDS[id];
+    try { const c = JSON.parse(localStorage.getItem('coord_' + id)); if (c) return c; } catch (e) {}
+    // base libre des aérodromes (téléchargée une seule fois par code inconnu)
+    const r = await fetch('https://cdn.jsdelivr.net/gh/mwgg/Airports@master/airports.json');
+    const a = (await r.json())[id];
+    if (!a) throw new Error('aérodrome inconnu');
+    const c = [a.lat, a.lon];
+    try { localStorage.setItem('coord_' + id, JSON.stringify(c)); } catch (e) {}
+    return c;
+  }
+
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+  async function demanderWindy(url) {
+    // Windy refuse parfois les demandes trop rapprochées : on réessaie en espaçant
+    for (const attente of [0, 2500, 6000, 12000]) {
+      if (attente) await pause(attente);
+      const r = await fetch(url, { headers: { 'x-windy-api-key': CLE_WINDY } });
+      if (r.ok) return r.json();
+      if (r.status !== 401 && r.status !== 429) throw new Error('Windy HTTP ' + r.status);
+    }
+    throw new Error('Windy ne répond pas pour le moment, réessaie dans quelques minutes');
+  }
+
+  async function webcams(id, refusee) {
+    const box = document.getElementById('cams-' + id);
+    if (!CLE_WINDY || refusee) {
+      box.innerHTML = `<form class="cle"><input placeholder="${refusee ? 'Clé refusée, recolle-la ici' : 'Clé Windy Webcams'}" autocomplete="off"><button>OK</button></form>`;
+      box.querySelector('form').onsubmit = e => { e.preventDefault(); localStorage.setItem('windy_key', e.target[0].value.trim()); location.reload(); };
+      return;
+    }
+    box.innerHTML = '<div class="cam sk"></div><div class="cam sk"></div><div class="cam sk"></div>';
+    try {
+      const [lat, lon] = await coords(id);
+      const data = await demanderWindy(`https://api.windy.com/webcams/api/v3/webcams?nearby=${lat},${lon},${RAYON_KM}&limit=10&include=images,location,urls&lang=fr`);
+      const list = data.webcams
+        .filter(w => w.images?.current?.preview && w.status !== 'inactive')
+        .map(w => ({ ...w, d: km(lat, lon, w.location.latitude, w.location.longitude) }))
+        .sort((a, b) => a.d - b.d).slice(0, 6);
+      if (!list.length) { box.innerHTML = `<p class="vide">Aucune webcam dans un rayon de 25 NM.</p>`; return; }
+      box.innerHTML = list.map(w => {
+        const maj = w.lastUpdatedOn ? Math.round((Date.now() - new Date(w.lastUpdatedOn)) / 60000) : null;
+        return `<a class="cam" href="${esc(w.urls?.detail || 'https://www.windy.com/webcams/' + w.webcamId)}" target="_blank" rel="noopener">
+          <img src="${esc(w.images.current.preview)}" alt="${esc(w.title)}" loading="lazy" onload="this.classList.add('ok')">
+          <span class="cap"><b>${esc(w.location.city || w.title)}</b><small>${w.d.toFixed(0)} km${maj != null ? ' · il y a ' + (maj < 60 ? maj + ' min' : Math.round(maj / 60) + ' h') : ''}</small></span></a>`;
+      }).join('');
+    } catch (e) {
+      box.innerHTML = `<p class="vide">Webcams indisponibles (${esc(e.message === 'Failed to fetch' ? 'connexion à Windy bloquée' : e.message)}).</p>`;
+    }
+  }
+  /* ---------- Carte Windy (widget gratuit, sans clé) ---------- */
+  // Couches proposées par le widget Windy (vérifiées dans son code) et modèles qui les fournissent
+  const COUCHES = { satellite:'Satellite', wind:'Vent', rain:'Pluie', lclouds:'Nuages bas', mclouds:'Nuages moyens', hclouds:'Nuages hauts',
+                    visibility:'Visibilité', icing:'Givrage', deg0:'Iso 0 °C' };
+  const MODELES = { ecmwf:'ECMWF', arome:'AROME' };
+  const DISPO = {
+    ecmwf: ['wind','rain','lclouds','mclouds','hclouds','visibility','icing','deg0'],
+    arome: ['wind','rain','lclouds','mclouds','hclouds'],
+  };
+  // Niveaux Windy les plus proches (atmosphère standard) : 100 m ≈ 330 ft sol, 850 hPa ≈ FL048, 600 hPa ≈ FL138, 400 hPa ≈ FL236
+  const NIVEAUX = { surface:'SFC', '100m':'500 ft', '850h':'FL050', '600h':'FL150', '400h':'FL250' };
+  const NIVEAUX_GIVRAGE = { '850h':'FL050', '600h':'FL150', '400h':'FL250' };
+  const PAR_NIVEAU = { wind: true, icing: true };           // couches réglables en altitude (ECMWF)
+  const etat = { ov: localStorage.getItem('w_ov') || 'wind', mod: localStorage.getItem('w_mod') || 'ecmwf',
+                 lv: localStorage.getItem('w_lv') || 'surface',
+                 vue: localStorage.getItem('w_vue') || 'route', dz: +(localStorage.getItem('w_dz') || 0), vues: {}, h: null };
+  if (!COUCHES[etat.ov]) etat.ov = 'wind';
+
+  function segment(el, items, actif, choisir, inactifs = []) {
+    el.innerHTML = Object.entries(items).map(([k, v]) =>
+      `<button role="tab" aria-selected="${k === actif}" data-k="${k}" ${inactifs.includes(k) ? 'disabled title="Non fourni par ce modèle"' : ''}>${v}</button>`).join('');
+    el.onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) choisir(b.dataset.k); };
+    const b = el.querySelector('[aria-selected=true]');   // garder le bouton actif visible (défilement horizontal seulement)
+    if (b) el.scrollTo({ left: b.offsetLeft - el.clientWidth / 2 + b.clientWidth / 2, behavior: 'smooth' });
+  }
+  const sauver = () => { localStorage.setItem('w_ov', etat.ov); localStorage.setItem('w_mod', etat.mod); localStorage.setItem('w_lv', etat.lv); };
+
+  /* ----- curseur générique à ressort : horizontal (heure) ou vertical (altitude) ; positions entières 0..max ----- */
+  function glisseur(el, o) {
+    el.innerHTML = '<div class="gl-piste"><div class="gl-remp"></div></div><div class="gl-bouton" tabindex="0" role="slider"></div>';
+    const bt = el.querySelector('.gl-bouton');
+    let max = o.max || 1, val = 0, depart = 0, actif = false;
+    const maj = (k, m) => { if (m != null) max = Math.max(1, m); val = Math.max(0, Math.min(max, k)); el.style.setProperty('--p', val / max); bt.setAttribute('aria-valuenow', val); bt.setAttribute('aria-valuemax', max); };
+    const depuis = e => {
+      const r = el.getBoundingClientRect(), m = 15;
+      const p = o.vertical ? 1 - (e.clientY - r.top - m) / (r.height - 2 * m) : (e.clientX - r.left - m) / (r.width - 2 * m);
+      return Math.max(0, Math.min(max, Math.round(Math.max(0, Math.min(1, p)) * max)));
+    };
+    const bouge = e => { const k = depuis(e); if (k !== val) { maj(k); o.entree && o.entree(k); } };
+    el.addEventListener('pointerdown', e => { if (el.classList.contains('off')) return; actif = true; depart = val; el.setPointerCapture(e.pointerId); el.classList.add('drag'); bouge(e); });
+    el.addEventListener('pointermove', e => { if (actif) bouge(e); });
+    const fin = () => { if (!actif) return; actif = false; el.classList.remove('drag'); if (val !== depart || o.toujours) o.change && o.change(val); };
+    el.addEventListener('pointerup', fin); el.addEventListener('pointercancel', fin);
+    el.addEventListener('keydown', e => {
+      const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!d) return;
+      e.preventDefault(); const k = Math.max(0, Math.min(max, val + (o.vertical ? d : d) * (e.shiftKey ? 6 : 1))); if (k !== val) { maj(k); o.entree && o.entree(k); o.change && o.change(k); }
+    });
+    return { set: maj, get: () => val };
+  }
+
+  /* curseur d'heure : k = heures à partir du début de l'heure en cours */
+  const hsLbl = document.getElementById('hs-lbl'), hsRel = document.getElementById('hs-rel'), hsReset = document.getElementById('hs-reset');
+  const libelleHeure = t => new Date(t).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', timeZone: 'UTC' }).replace('.', '') + ' · ' + new Date(t).toISOString().slice(11, 16) + ' UTC';
+  let hsBase = 0, hsMax = 72;
+  function texteCurseur(k, exacte) {
+    const t = exacte || hsBase + k * 3600e3, txt = !exacte && k === 0 ? 'Maintenant' : libelleHeure(t);
+    if (hsLbl.textContent !== txt) { hsLbl.textContent = txt; hsLbl.classList.remove('maj'); void hsLbl.offsetWidth; hsLbl.classList.add('maj'); }
+    const dh = Math.round((t - Date.now()) / 3600e3);
+    hsRel.textContent = dh <= 0 ? 'maintenant' : 'dans ' + dh + ' h';
+  }
+  const glTemps = glisseur(document.getElementById('hs-gl'), { max: 72, entree: k => texteCurseur(k), change: k => { etat.h = k; carte(); } });
+  function majCurseur(k, maxH, base, sat, aDeco, cible) {
+    hsBase = base; hsMax = maxH;
+    document.getElementById('hslide').classList.toggle('off', sat); document.getElementById('hs-gl').classList.toggle('off', sat);
+    glTemps.set(k, maxH); texteCurseur(k, etat.h == null ? cible : null);
+    const afficher = !(etat.h == null || sat);
+    if (hsReset.hidden === afficher) hsReset.hidden = !afficher;
+    hsReset.textContent = '↺ ' + (aDeco ? 'Décollage' : 'Maintenant');
+    const jours = []; for (let m = Math.ceil(base / 864e5) * 864e5; m <= base + maxH * 3600e3; m += 864e5)
+      jours.push(`<span style="left:calc(15px + (100% - 30px) * ${(m - base) / 3600e3 / maxH})">${new Date(m).toLocaleDateString('fr-FR', { weekday: 'short', timeZone: 'UTC' }).replace('.', '')} 00h</span>`);
+    document.getElementById('hs-jours').innerHTML = jours.join('');
+  }
+  hsReset.onclick = () => { etat.h = null; carte(); };
+
+  /* curseur d'altitude (côté de la carte) : bas = sol, haut = niveau de vol le plus élevé */
+  const altEl = document.getElementById('alt'), altLbl = document.getElementById('alt-lbl');
+  let altCles = [];
+  const glAlt = glisseur(document.getElementById('alt-gl'), { vertical: true, max: 1,
+    entree: k => marquerAlt(k),
+    change: k => { const cle = altCles[k]; if (!cle) return; etat.lv = cle; if (cle !== 'surface' && etat.mod === 'arome') etat.mod = 'ecmwf'; sauver(); carte(); } });
+  const marquerAlt = k => altLbl.querySelectorAll('span').forEach((sp, i) => sp.classList.toggle('on', i === k));
+  function majAlt(liste, lv, actif, sat) {
+    altEl.hidden = sat;
+    altEl.classList.toggle('off', !actif);
+    altEl.title = actif ? '' : 'Cette couche n’a pas de choix d’altitude';
+    const cles = Object.keys(liste);
+    if (cles.join() !== altCles.join()) {
+      altCles = cles;
+      altLbl.innerHTML = cles.map((c, i) => `<span data-i="${i}" style="--q:${cles.length > 1 ? i / (cles.length - 1) : 0}">${liste[c]}</span>`).join('');
+      const h = Math.max(104, cles.length * 36); document.getElementById('alt-gl').style.setProperty('--h', h + 'px'); altLbl.style.setProperty('--h', h + 'px');
+    }
+    const i = Math.max(0, cles.indexOf(lv)); glAlt.set(i, cles.length - 1); marquerAlt(i);
+  }
+  altLbl.addEventListener('click', e => { const sp = e.target.closest('span'); if (!sp || altEl.classList.contains('off')) return; const k = +sp.dataset.i; glAlt.set(k); marquerAlt(k);
+    const cle = altCles[k]; etat.lv = cle; if (cle !== 'surface' && etat.mod === 'arome') etat.mod = 'ecmwf'; sauver(); carte(); });
+
+  /* interrupteur ECMWF / AROME */
+  const swMod = document.getElementById('sw-mod');
+  swMod.addEventListener('click', () => {
+    if (swMod.disabled) return;
+    etat.mod = etat.mod === 'arome' ? 'ecmwf' : 'arome';
+    if (etat.mod === 'arome') etat.lv = 'surface';
+    sauver(); carte();
+  });
+
+  /* ----- animation sur 2 h : 3 images (heure choisie, +1 h, +2 h), en fondu enchaîné entre deux fenêtres Windy ----- */
+  const btnPlay = document.getElementById('hs-play'), mapW = document.querySelector('.map');
+  const ICO_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
+  const ICO_STOP = '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>';
+  const PAS_MIN = 60, DUREES = [2, 3, 4, 6], btnDuree = document.getElementById('hs-duree');
+  let duree = +localStorage.getItem('w_duree') || 2; if (!DUREES.includes(duree)) duree = 2; btnDuree.textContent = duree + ' h';
+  btnDuree.onclick = () => { duree = DUREES[(DUREES.indexOf(duree) + 1) % DUREES.length]; localStorage.setItem('w_duree', duree); btnDuree.textContent = duree + ' h'; };
+  let NB_IMG = 3;                                 // pas de 1 h = pas réel des modèles Windy
+  let anim = null;
+  const attendre = ms => new Promise(r => setTimeout(r, ms));
+  const chargerFenetre = (fen, src) => new Promise(ok => {          // résout quand la page Windy est chargée (+ délai pour le dessin des données)
+    let fini = false; const fin = () => { if (!fini) { fini = true; setTimeout(ok, 1100); } };
+    fen.onload = fin; setTimeout(fin, 12000); fen.src = src;
+  });
+  function arreterAnim() {
+    if (!anim) return;
+    anim.stop = true; anim = null;
+    btnPlay.classList.remove('on', 'chg'); btnPlay.innerHTML = ICO_PLAY + '<b>Lecture</b>'; btnDuree.disabled = false;
+    document.querySelectorAll('iframe.w2').forEach(f => f.remove());
+  }
+  async function lancerAnim() {
+    if (anim || !etat.srcPour) return;
+    const mien = anim = { stop: false };
+    NB_IMG = duree + 1; btnDuree.disabled = true;
+    const A = document.getElementById('windy');
+    const t0 = Math.round(etat.t0 / 3600e3) * 3600e3, tours = Array.from({ length: NB_IMG }, (_, i) => t0 + i * PAS_MIN * 60e3);
+    const srcDe = t => etat.srcPour(Math.max(0, (t - Date.now()) / 3600e3));
+    const hm = d => d.toISOString().slice(11, 16), note = document.getElementById('note-carte');
+    btnPlay.classList.add('on', 'chg'); btnPlay.innerHTML = ICO_STOP + '<b>Stop</b>';
+    // 1) on charge TOUTES les images d'abord (une fenêtre Windy par heure) et on attend qu'elles soient dessinées
+    const fen = tours.map((t, i) => { const f = document.createElement('iframe'); f.className = 'w2'; f.style.opacity = '1'; f.style.transition = 'none'; f.style.zIndex = String(1 + (i === 0 ? 1 : 0)); f.title = 'Carte Windy (animation)'; f.setAttribute('allowfullscreen', ''); A.after(f); return f; });
+    let prets = 0; note.textContent = `Animation · chargement des images 0/${NB_IMG}…`;
+    await Promise.all(fen.map((f, i) => new Promise(ok => {
+      let fini = false; const fin = () => { if (!fini) { fini = true; note.textContent = `Animation · chargement des images ${++prets}/${NB_IMG}…`; ok(); } };
+      f.onload = fin; setTimeout(fin, 15000); f.src = srcDe(tours[i]);
+    })));
+    if (anim !== mien) return;
+    await attendre(4500);                                          // temps à Windy pour dessiner les données une fois la page chargée
+    if (anim !== mien) return;
+    btnPlay.classList.remove('chg');
+    // 2) lecture : plus aucun chargement, on bascule seulement l'affichage d'une image à l'autre
+    let i = 0;
+    while (anim === mien) {
+      fen.forEach((f, k) => { f.style.zIndex = k === i ? '2' : '1'; });   // toutes restent affichées (iOS ne dessine pas les fenêtres masquées) : on met seulement l'une au-dessus
+      texteCurseur(0, tours[i]); glTemps.set((tours[i] - hsBase) / 3600e3);
+      note.textContent = `Animation · image ${i + 1}/${NB_IMG} · ${hm(new Date(tours[i]))} UTC`;
+      await attendre(i === NB_IMG - 1 ? 2200 : 1600);
+      i = (i + 1) % NB_IMG;
+    }
+  }
+  document.getElementById('hs-gl').addEventListener('pointerdown', () => { if (anim) { arreterAnim(); carte(); } }, true);
+  btnPlay.onclick = () => { if (anim) { arreterAnim(); carte(); } else lancerAnim(); };
+
+  function carte() {
+    if (anim) arreterAnim();                                       // tout changement de réglage interrompt l'animation
+    const sat = etat.ov === 'satellite';
+    const aNiveaux = !sat && PAR_NIVEAU[etat.ov];                 // vent et givrage seulement
+    let lv = aNiveaux ? etat.lv : 'surface';
+    if (!NIVEAUX[lv]) lv = 'surface';                              // ancien réglage mémorisé
+    if (etat.ov === 'icing' && !NIVEAUX_GIVRAGE[lv]) lv = '850h';  // pas de givrage au sol
+    // AROME : sol uniquement, et pas toutes les couches → ECMWF dans ces cas
+    const aromeOk = DISPO.arome.includes(etat.ov) && lv === 'surface';
+    if (!sat && etat.mod === 'arome' && !aromeOk) etat.mod = 'ecmwf';
+
+    segment(document.getElementById('seg-ov'), COUCHES, etat.ov, k => { etat.ov = k; sauver(); carte(); });
+    // interrupteur de modèle : AROME seulement pour les couches qu'il fournit (il force alors le sol)
+    swMod.style.display = sat ? 'none' : '';
+    swMod.setAttribute('aria-checked', String(etat.mod === 'arome'));
+    swMod.disabled = !DISPO.arome.includes(etat.ov);
+    document.getElementById('sw-aide').textContent = etat.mod === 'arome' ? 'France 1,3 km · sol · 48 h' : 'Mondial · tous niveaux · 72 h';
+    swMod.title = swMod.disabled ? 'AROME ne fournit pas cette couche' : '';
+    // altitude : curseur vertical, actif seulement pour les couches avec niveaux
+    majAlt(etat.ov === 'icing' ? NIVEAUX_GIVRAGE : NIVEAUX, lv, !!aNiveaux, sat);
+    const fv = fenetreVol(), hm = d => d.toISOString().slice(11, 16);
+    // heure de la carte : curseur (prioritaire) sinon heure de décollage sinon maintenant
+    const refDeco = (localStorage.getItem('deco') || '') + '|' + (localStorage.getItem('deco_jour') || '0');
+    if (etat.hRef !== undefined && etat.hRef !== refDeco) etat.h = null;                 // l'heure de décollage a changé : on la suit de nouveau
+    etat.hRef = refDeco;
+    const maxH = etat.mod === 'arome' ? 48 : 72, base = Math.floor(Date.now() / 3600e3) * 3600e3;
+    if (etat.h != null) etat.h = Math.min(etat.h, maxH);
+    const k0 = etat.h != null ? etat.h : fv ? Math.max(0, Math.min(maxH, Math.round((fv.debut - base) / 3600e3))) : 0;
+    const cible = etat.h != null ? (etat.h === 0 ? null : new Date(base + etat.h * 3600e3)) : fv ? fv.debut : null;
+    majCurseur(k0, maxH, base, sat, !!fv, cible);
+    document.getElementById('note-carte').textContent = sat ? 'Satellite : dernière image observée'
+      : !aNiveaux ? `${COUCHES[etat.ov]} : pas de choix d'altitude pour cette couche` + (cible ? ` · prévision ${hm(cible)} UTC` : '')
+      : cible ? `Prévision pour ${hm(cible)} UTC` + (etat.h == null ? ' (décollage)' : '') : 'Prévision actuelle · glisse le curseur pour changer l’heure';
+
+    // heure de la carte = heure de décollage (le widget compte en heures à partir de maintenant)
+    const dans = cible && !sat ? Math.max(0, (cible - Date.now()) / 3600e3).toFixed(1) : null;
+    const temps = dans ? `&calendar=in&forecast=${dans}` : '&calendar=now';
+    // vue choisie (route ou un aérodrome) + zoom réglé : conservés quand on change de couche
+    etat.vue = 'route';                                           // vue unique : toute la route
+    segment(document.getElementById('seg-vue'), { route: 'Route', ...Object.fromEntries(Object.keys(etat.vues).filter(k => k !== 'route').map(k => [k, k])) },
+      etat.vue, k => { etat.vue = k; etat.dz = 0; etat.ctr = null; localStorage.removeItem('w_ctr'); localStorage.setItem('w_vue', k); localStorage.setItem('w_dz', 0); carte(); });
+    const v = etat.vues[etat.vue] || { lat: 46.5, lon: 2.5, zoom: 6 };
+    if (etat.ctr === undefined) { try { etat.ctr = JSON.parse(localStorage.getItem('w_ctr')); } catch (e) { etat.ctr = null; } }
+    const c = { lat: etat.ctr ? etat.ctr.lat : v.lat, lon: etat.ctr ? etat.ctr.lon : v.lon, zoom: Math.max(3, Math.min(13, v.zoom + etat.dz)) };
+    const src = `https://embed.windy.com/embed2.html?lat=${c.lat}&lon=${c.lon}&detailLat=${c.lat}&detailLon=${c.lon}&zoom=${c.zoom}` +
+      `&level=${lv}&overlay=${etat.ov}&product=${sat ? 'satellite' : etat.mod}&menu=&message=true&marker=${temps}&pressure=${sat ? '' : 'true'}&type=map&location=coordinates&detail=&metricWind=kt&metricTemp=%C2%B0C&radarRange=-1`;
+    etat.t0 = cible ? +cible : Date.now();
+    etat.srcPour = d => src.replace(temps, '&calendar=in&forecast=' + d.toFixed(2));
+    btnPlay.disabled = sat;
+    const f = document.getElementById('windy');
+    if (f.src !== src) { f.classList.remove('ok'); f.onload = () => f.classList.add('ok'); f.src = src; }
+  }
+  const zoomer = d => { etat.dz += d; localStorage.setItem('w_dz', etat.dz); carte(); };
+  document.getElementById('z-moins').onclick = () => zoomer(-1);
+  document.getElementById('z-plus').onclick = () => zoomer(1);
+  /* ----- déplacement de la carte : la position est mémorisée, donc conservée quand la carte se recharge ----- */
+  const pan = document.getElementById('w-pan'), btnMain = document.getElementById('z-main');
+  const mx = (lo, z) => (lo + 180) / 360 * 256 * 2 ** z;
+  const my = (la, z) => (1 - Math.log(Math.tan(la * Math.PI / 180) + 1 / Math.cos(la * Math.PI / 180)) / Math.PI) / 2 * 256 * 2 ** z;
+  const lonDe = (x, z) => x / (256 * 2 ** z) * 360 - 180;
+  const latDe = (y, z) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / (256 * 2 ** z)))) * 180 / Math.PI;
+  let dep = null;
+  pan.onpointerdown = e => { if (anim) return; dep = { x: e.clientX, y: e.clientY }; pan.setPointerCapture(e.pointerId); pan.style.cursor = 'grabbing'; };
+  pan.onpointermove = e => { if (!dep) return; document.getElementById('windy').style.transform = `translate(${e.clientX - dep.x}px,${e.clientY - dep.y}px)`; };
+  const fin_ = e => {
+    if (!dep) return;
+    const dx = e.clientX - dep.x, dy = e.clientY - dep.y; dep = null; pan.style.cursor = '';
+    const f = document.getElementById('windy'); f.style.transform = '';
+    if (Math.abs(dx) + Math.abs(dy) < 4) return;
+    const src = f.src, z = +(src.match(/zoom=([\d.]+)/) || [0, 6])[1], la = +src.match(/[?&]lat=([-\d.]+)/)[1], lo = +src.match(/[?&]lon=([-\d.]+)/)[1];
+    const nl = { lat: +Math.max(-80, Math.min(80, latDe(my(la, z) - dy, z))).toFixed(3), lon: +lonDe(mx(lo, z) - dx, z).toFixed(3) };
+    etat.ctr = nl; localStorage.setItem('w_ctr', JSON.stringify(nl)); carte();
+  };
+  pan.onpointerup = fin_; pan.onpointercancel = fin_;
+  let tw; pan.onwheel = e => { e.preventDefault(); clearTimeout(tw); tw = setTimeout(() => zoomer(e.deltaY < 0 ? 1 : -1), 120); };
+  btnMain.onclick = () => { const off = pan.classList.toggle('off'); btnMain.textContent = off ? '👆' : '✋';
+    btnMain.title = off ? 'Windy gère la carte (la position se perd au rechargement)' : 'L\'appli gère le déplacement : la position est conservée'; };
+  // centrer la carte sur l'ensemble des aérodromes
+  Promise.allSettled(ids.map(coords)).then(res => {
+    const pts = res.filter(r => r.status === 'fulfilled').map(r => r.value);
+    if (pts.length) {
+      const la = pts.map(p => p[0]), lo = pts.map(p => p[1]);
+      const span = Math.max(Math.max(...la) - Math.min(...la), Math.max(...lo) - Math.min(...lo), 0.4);
+      etat.vues.route = { lat: ((Math.max(...la) + Math.min(...la)) / 2).toFixed(3), lon: ((Math.max(...lo) + Math.min(...lo)) / 2).toFixed(3),
+        zoom: Math.max(5, Math.min(10, Math.round(8.5 - Math.log2(span)))) };
+      res.forEach((r, i) => { if (r.status === 'fulfilled') etat.vues[ids[i]] = { lat: r.value[0], lon: r.value[1], zoom: 10 }; });
+    }
+    carte();
+  });
+
+  addEventListener('load', () => coupe(false));      // couches.js est chargé en différé
+
+  // un aérodrome après l'autre, jamais en même temps
+  const chargerWebcams = async () => { for (const id of ids) { await webcams(id); await pause(600); } };
+  chargerWebcams();
+  setInterval(chargerWebcams, 9 * 60000);   // les liens d'images Windy expirent après 10 min
+
+  /* ---------- METAR / TAF : API CheckWX, par lots de 10 aérodromes ----------
+     Le widget CheckWX envoyait une seule demande pour tous les aérodromes : au-delà d'une vingtaine,
+     l'API répond 422 et chaque case affichait « HTTP Error: 422 ». */
+  const CWX_LOT = 10;
+  async function cwxLot(type, st) {
+    const r = await fetch(`https://api.checkwx.com/${type.toLowerCase()}/${st.join(',')}`, { headers: { 'X-API-Key': CLE } });
+    if (r.status === 422 && st.length > 1) {                       // lot refusé : on le coupe en deux (un code inconnu ne bloque que lui)
+      const m = Math.ceil(st.length / 2);
+      return (await cwxLot(type, st.slice(0, m))).concat(await cwxLot(type, st.slice(m)));
+    }
+    if (r.status === 422) return [];                               // code refusé seul : pas de données pour lui
+    if (!r.ok) { const e = new Error('HTTP ' + r.status); e.statut = r.status; throw e; }
+    const j = await r.json();
+    return Array.isArray(j.data) ? j.data.filter(x => typeof x === 'string') : [];
+  }
+  const cwxStation = t => (t.replace(/^\s*(METAR|SPECI|TAF)\s+(AMD\s+|COR\s+)?/, '').match(/^[A-Z0-9]{4}\b/) || [''])[0];
+  function cwxCase(type, id, html) {
+    const c = document.querySelector(`.checkwx-container[data-type="${type}"][data-station="${id}"]`);
+    if (c && c.innerHTML !== html) c.innerHTML = html;
+  }
+  let cwxWidget = false;
+  async function chargerMeteo() {
+    if (cwxWidget) return;
+    const lots = []; for (let i = 0; i < ids.length; i += CWX_LOT) lots.push(ids.slice(i, i + CWX_LOT));
+    for (const type of ['METAR', 'TAF']) for (const st of lots) {
+      try {
+        const brut = {}; (await cwxLot(type, st)).forEach(t => { const k = cwxStation(t); if (k && !brut[k]) brut[k] = t.trim(); });
+        st.forEach(id => cwxCase(type, id, brut[id] ? `<div class="checkwx-item">${esc(brut[id])}</div>` : ''));
+      } catch (e) {
+        if (!e.statut || e.statut === 401 || e.statut === 403) { secoursWidget(); return; }   // API injoignable depuis ce navigateur : widget CheckWX
+        st.forEach(id => cwxCase(type, id, `<p class="cwx-err">Météo indisponible pour le moment (CheckWX, erreur ${e.statut}). Réessaie avec ↻.</p>`));
+      }
+    }
+    marquerVides();
+  }
+  // Secours : widget CheckWX limité aux 20 premiers aérodromes (au-delà, il échoue pour tous)
+  function secoursWidget() {
+    cwxWidget = true;
+    document.querySelectorAll('.checkwx-container').forEach((c, i) => {
+      c.innerHTML = '';
+      if (i >= 40) { c.className = 'cwx-hors'; c.innerHTML = '<p class="cwx-err">Météo affichée pour les 20 premiers aérodromes seulement.</p>'; }
+    });
+    const sc = document.createElement('script'); sc.src = 'https://api.checkwx.com/widget?key=' + CLE + '&refresh=30'; document.body.appendChild(sc);
+  }
+  chargerMeteo();
+  setInterval(chargerMeteo, 30 * 60000);
+  // Station sans METAR/TAF : CheckWX laisse la case vide → après le chargement, on l'indique (revérifié à chaque actualisation)
+  const marquerVides = () => document.querySelectorAll('.checkwx-container').forEach(c => c.classList.toggle('vide', !c.children.length && !c.textContent.trim()));
+  addEventListener('load', () => { setTimeout(marquerVides, 12000); setInterval(marquerVides, 30000); });
+
+</script>
+<div id="vue-notam" hidden><iframe id="notam" title="NOTAM" allow="fullscreen"></iframe></div>
+<div id="vue-nav" hidden><iframe id="nav" title="Navigation" allow="fullscreen"></iframe></div>
+
+<script>
+/* ---------- Bascule Météo / NOTAM / Navigation ---------- */
+{
+  const bas = document.getElementById('bascule'), vue = document.getElementById('vue-notam'), cadre = document.getElementById('notam');
+  let charge = false;
+  function chargerNotam() { if (charge) return; charge = true; cadre.src = 'notam.html'; }
+  // carte des NOTAM en plein écran : la vue passe par-dessus la barre du haut ; on renvoie les marges de sécurité de l'écran (encoche, barre d'accueil)
+  window.carteNotamPleine = function (on) {
+    const bar = vue.getBoundingClientRect().top, p = document.createElement('div');
+    p.style.cssText = 'position:fixed;left:0;top:0;width:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
+    document.body.appendChild(p);
+    const cs = getComputedStyle(p), r = { top: parseFloat(cs.height) || 0, bot: parseFloat(cs.paddingBottom) || 0, bar: on ? bar : 0 };
+    p.remove();
+    document.body.classList.toggle('carte-pleine', !!on);
+    vue.getBoundingClientRect();
+    return r;
+  };
+  const vueNav = document.getElementById('vue-nav'), cadreNav = document.getElementById('nav');
+  // carte Navigation : chargée à la première ouverture ; la roue dentée y ouvre les réglages de la carte (cartes importées, avions)
+  window.ouvrirReglagesNav = () => { try { cadreNav.contentWindow.ouvrirReglagesNav(); return true; } catch (e) { return false; } };
+  function montrer(v, memo = true) {
+    if (!['meteo', 'notam', 'nav'].includes(v)) v = 'meteo';
+    const notam = v === 'notam', nav = v === 'nav';
+    if (notam) chargerNotam();
+    if (nav && !cadreNav.src) cadreNav.src = 'nav.html';
+    document.body.classList.toggle('notam', notam || nav);       // vue plein écran (la page Météo est masquée)
+    document.body.classList.toggle('vnav', nav);
+    bas.classList.toggle('notam', notam);
+    bas.classList.toggle('nav', nav);
+    vue.hidden = !notam;
+    vueNav.hidden = !nav;
+    bas.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === v)));
+    document.title = 'EasyBrief';
+    if (memo) try { localStorage.setItem('vue_app', v); } catch (e) {}
+    if (!notam) scrollTo({ top: 0 });
+  }
+  bas.addEventListener('click', e => { const b = e.target.closest('button'); if (b) montrer(b.dataset.v); });
+  let depart = 'meteo'; try { depart = localStorage.getItem('vue_app') || 'meteo'; } catch (e) {}
+  montrer(depart, false);
+  // EasyNotam se charge en arrière-plan pour que la bascule soit instantanée
+  addEventListener('load', () => setTimeout(chargerNotam, 1500));
+}
+
+/* ---------- TEMSI / WINTEM : cartes téléchargées par le workflow GitHub (dossier cartes/) ---------- */
+{
+  const p2 = n => String(n).padStart(2, '0');
+  let donnees = null, erreur = false;
+  const charger = () => fetch('cartes/index.json?t=' + Date.now(), { cache: 'no-store' })
+    .then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => { donnees = d; erreur = false; }).catch(() => { erreur = true; });
+  function installer(idLigne, idZone, type) {
+    const ligne = document.getElementById(idLigne), zone = document.getElementById(idZone), bloc = ligne.closest('.bloc');
+    async function remplir() {
+      zone.innerHTML = '<span class="chip-msg">Chargement…</span>';
+      await charger();
+      const liste = donnees && donnees[type] || [];
+      if (erreur || !liste.length) { zone.innerHTML = '<span class="chip-msg">' + (erreur ? 'Cartes pas encore téléchargées (workflow GitHub « Cartes TEMSI et WINTEM »).' : 'Aucune carte disponible pour le moment.') + '</span>'; return; }
+      const now = Date.now(), t = e => Date.UTC(+e.slice(0, 4), +e.slice(4, 6) - 1, +e.slice(6, 8), +e.slice(8, 10));
+      const best = liste.filter(c => t(c.ech) <= now).pop() || liste[0];
+      const auj = new Date().getUTCDate();
+      zone.innerHTML = '';
+      liste.forEach((c, i) => {
+        const d = new Date(t(c.ech)), a = document.createElement('a');
+        a.href = (/^https?:/.test(c.fichier) ? '' : 'cartes/') + c.fichier; a.target = '_blank'; a.rel = 'noopener';
+        a.className = 'chip' + (c === best ? ' best' : ''); a.style.setProperty('--i', i);
+        a.textContent = p2(d.getUTCHours()) + ' UTC' + (d.getUTCDate() === auj ? '' : (d.getTime() > now ? ' · demain' : ' · hier'));
+        zone.appendChild(a);
+      });
+    }
+    ligne.addEventListener('click', () => {
+      const ouvert = bloc.classList.contains('ouvert');
+      document.querySelectorAll('.bloc.ouvert').forEach(b => { b.classList.remove('ouvert'); b.querySelector('.tuile').setAttribute('aria-expanded', 'false'); });
+      if (!ouvert) { remplir(); bloc.classList.add('ouvert'); ligne.setAttribute('aria-expanded', 'true'); }
+    });
+  }
+  installer('lien-temsi', 'tm-choix', 'temsi');
+  installer('lien-wintem', 'wt-choix', 'wintem');
+  installer('lien-fronts', 'fr-choix', 'fronts');
+}
+if ('serviceWorker' in navigator) { addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); }
+</script>
+<script>
+/* ---------- Carte de France : METAR (sans heure de décollage) ou TAF (avec heure) ---------- */
+{
+  const K = 48, KX = K * 0.688, X = lon => (lon + 5.3) * KX, Y = lat => (51.2 - lat) * K;
+  // Côtes et frontières de la France métropolitaine, Corse et îles (IGN ADMIN EXPRESS via france-geojson, Licence Ouverte),
+  // simplifiées à ~400 m et déjà projetées dans le repère de la carte (X/Y ci-dessus) : chemin SVG relatif, 1 décimale.
+  const TERRE = 'M410.5,177.5l-1.8 0.7 -1.8 -0.8 -1.3 0.5 0.7 1.9 -1.1 0.3 -0.2 0.6 -0.8 0.1 0 1.3 -0.8 0.1 -0.1 0.8 -0.9 0.6 -0.2 1.1 0.7 -0.3 0.8 0.1 1.7 -0.2 1.3 -0.6 1.1 0.5 0 0.7 0.4 0.2 -0.1 0.4 -0.4 0.4 -1.2 0.1 0.2 0.5 -0.6 0.9 -0.7 0 -0.1 0.2 -0.6 0 -0.5 0.2 0.5 2.1 -2.5 2.1 -0.2 0.7 -1.1 0.7 0.6 0.3 -0.3 0.4 -1.4 1.2 -2.2 1 0.2 0.6 -0.2 0.3 -0.5 0 -0.7 0.5 0.1 0.4 -0.5 0.3 0.9 0.8 -0.7 0.6 -1.3 0.5 -0.6 1.2 -0.7 0.5 -0.7 0 -3 1.2 -0.3 -0.4 -2.1 2.2 1 1.9 -0.1 1.8 -0.6 0.9 -0.1 0.8 -0.3 0.2 0.1 0.5 0.8 0.7 -0.2 0.6 -0.7 0.9 -1.2 0.4 -0.3 0.8 -0.6 0.1 0.1 0.2 -2.9 1.6 -3.4 3.7 -2.2 1.8 1.4 1.5 -0.4 0.8 -0.2 -0.1 -0.8 1 -0.5 1.4 -0.8 0.7 0.4 1.1 -0.7 1.3 1.1 0.4 1.7 1.5 0.4 -0.1 0.3 0.6 -1.1 1.3 -0.6 1.3 0 0.9 -0.5 0.4 0.7 1.7 -0.8 0.6 -0.5 -0.5 -0.5 0.3 -0.2 -0.2 -0.6 0.7 -0.4 -0.3 -1 0.8 -0.4 -0.1 0.1 0.4 -0.7 0 0 0.6 -0.3 0.2 1 0.7 -1.3 2.5 0.1 0.2 0.5 -0.2 0.6 -0.6 1.5 0.3 0.4 -0.2 0.1 -0.5 1.3 0 0.2 0.4 1.3 0.1 1.7 -1.2 0 -0.7 1.1 -0.9 2.4 -1.2 0.5 -0.9 0 -0.6 -0.5 0 0 -0.4 -0.9 0.8 -1 -1.4 0.5 -0.6 -0.3 -0.7 0.5 -1 0.6 -1.2 1 -0.8 1.3 -0.2 0.4 1 1 0.5 0.8 -1 0.6 0 1.5 -0.7 0.3 -0.9 0.9 -0.5 1 0.4 3.1 -0.5 2.9 -0.1 2.7 0.7 0 0.7 -0.5 0.6 -0.7 0.3 0.1 0.5 0.4 0.8 0.4 0 0.1 0.6 0.8 0.4 0.2 0.6 0.6 0.5 0.3 0 0.2 0.5 -0.3 1.2 -1.1 1.1 0 0.4 -0.6 0.9 0.3 1.1 -0.7 0.9 0.2 1.1 0.6 0.5 0.7 -0.2 0.5 0.3 1.6 0.2 -0.6 1.3 0.3 1.1 -0.4 0.2 -0.1 1 0.5 0.3 1.1 -1.1 0.4 0.1 0 0.4 0.5 0.1 0.4 1 0.6 0.5 0.1 0.8 0.8 0.3 0.5 0.9 -0.5 0.5 0.9 0.7 0 0.8 0.3 0.7 -0.9 0.4 -0.9 2.2 -1.3 0.4 -0.3 0.6 -0.7 0 -0.3 0.3 -1.1 -0.4 -0.4 1.2 -0.7 -0.7 -0.9 0.2 -0.4 1 0.2 0.9 -0.4 0.7 0.2 1.6 0.4 0.4 -0.3 0.7 1.5 1.9 1.3 0.5 0.3 -0.3 0 0.8 0.4 0.2 0 0.4 0.5 0.3 1.3 -0.4 0.2 0.4 0.8 0.3 -0.5 0.9 -0.2 1.6 0.6 0.9 -0.2 0.6 0.2 0.5 -0.2 0.7 0.5 0.7 -0.2 0.6 0.7 0.4 1.1 0 -0.2 1.1 1.8 0.2 -0.1 0.5 0.5 1.2 1.2 0.5 1.1 0.9 -0.2 0.7 -0.5 0.4 -0.2 0.6 0.2 0.4 -1 0.6 -0.1 0.9 -0.6 0.1 0.3 1.5 0.5 0.7 -0.3 0.5 0.3 0.7 -0.4 0.6 -0.5 -0.1 -0.1 0.4 -0.8 0.6 -0.1 0.6 -0.4 0.1 -0.6 -0.7 -0.7 0.5 -0.8 -0.3 -0.3 0.5 -0.9 0.1 -0.2 0.3 0.2 0.3 -0.5 0.3 0.1 0.5 -0.4 0.1 0.1 0.3 -1.8 0.2 -0.2 0.5 0.4 0.6 -0.2 0.3 -1.4 0.5 0 -0.4 -2.7 -1.2 -0.9 1.1 -0.9 -0.3 -1.1 0.2 -0.2 0.7 -0.8 0.5 -0.4 -0.1 -0.3 0.6 0.6 0.9 0 0.5 0.5 0.2 -0.1 0.9 0.4 0.4 -0.2 0.5 0.3 0.7 1.6 -0.2 0.8 0.4 0.2 0.9 -0.5 0.3 0.9 0.9 0 0.4 -0.7 1.2 0.6 0.2 -0.4 0.5 0.1 0.8 0.6 0.1 0.5 0.7 0.5 -0.1 0.1 0.7 2 1.3 1.6 0.2 0.6 -0.8 1.3 0.8 1 0.2 0.3 0.8 0.5 0.1 -0.8 1.6 0.7 0.9 0.3 2 0.4 0.5 0.8 0.3 0.3 1.5 -0.5 0.1 -1.2 -0.6 -1.2 0.1 -0.6 0.6 -0.2 0 -0.5 1.1 0.7 1.6 -0.7 0.1 0.1 0.4 -0.6 0.7 0 1.1 -0.7 0.2 0.1 0.5 -1.2 0.2 -0.3 0.8 -0.5 0.4 0.2 1.3 0.5 1 1 0.7 0.2 0.8 1.2 1 -1.8 0.4 0.1 2.2 -0.3 0.7 1.1 0.5 0.2 0.8 1.1 1.1 -0.1 0.7 0.4 0.1 0.1 0.5 0.3 -0.2 0.5 0.4 0 1.3 0.4 0.8 0.7 0.2 0.3 0.4 1.2 -0.4 2.2 1.5 0.7 -0.4 0.5 0.5 0.2 -0.2 0.3 0.7 0.8 0.9 0.8 -0.2 0.3 0.8 1 0.7 1 -0.3 0.3 0.2 0.8 0 0.4 1.3 1.2 -0.4 1 0.6 0.2 -0.8 1 0.2 1.5 -0.9 0.5 0.3 0.4 -0.5 0.7 0.1 0.3 -0.4 1.9 0.2 0.5 -1.3 1.6 0.1 -0.4 0.8 0.2 0.5 -0.4 0.8 1.7 2.3 -0.1 1.1 -0.5 0.9 -1.2 0.6 0.2 1.5 -0.6 1.2 -1.3 0.9 -0.4 -0.2 -1 0.5 0.1 0.9 -0.5 0.6 0.2 0.8 -1.5 0.9 -0.2 -0.2 -0.5 0.7 0 1 0.4 0.4 0.7 2.8 -0.6 0.1 -0.7 0.7 -0.3 0.5 0.2 0.3 -0.8 -0.5 -0.3 0.1 -1.4 1.1 0.1 0.5 -0.3 0.3 -1.5 -0.2 -0.8 0.5 -0.2 0.5 0.1 0.6 0.5 0.1 -0.2 0.2 -0.2 -0.1 -0.2 0.5 -0.3 -0.7 0.1 -0.5 -0.3 -0.3 -0.4 1 -0.6 -0.6 0 0.2 -0.7 0 -0.8 0.3 -0.9 1.9 -0.4 0.1 -0.2 -0.6 -1.2 0.2 -0.7 0.9 -0.3 1.4 0.1 0.8 -0.3 0.1 0.3 0.2 -0.2 0.5 0.5 0.2 -0.2 0.6 0.4 0.2 -0.3 0.4 -0.6 0 0.1 -0.8 -0.8 -0.5 -0.9 0.4 -1.1 1.3 -0.1 -0.5 -0.6 -0.2 -1.7 0.4 -0.8 1.2 -0.1 0.3 0.7 0.5 -0.4 0.8 -0.5 0 -0.2 1.6 -0.8 0.3 -0.3 0.7 -0.7 0.2 -0.3 -0.4 -0.2 1 -0.8 -0.3 -1.4 0.5 -0.8 -0.8 -0.6 0.3 -0.5 1 0.1 0.4 -0.6 0.9 0 1.1 -1.2 0.4 -0.5 0.7 0.2 0.6 -1.2 0.2 -0.3 0.6 -1.3 0.9 -0.1 0.5 0.4 0.2 0.9 -0.1 0.6 -0.5 0.8 0.5 0.4 -0.7 0.7 0.6 -0.2 0.7 -0.9 0.5 0 1.4 0.6 0.6 -1.3 0.6 -0.1 0.7 0.2 0.2 -0.4 -0.2 -0.5 0.6 -0.6 -1 -1.3 -0.4 -0.8 0.5 -0.1 0.8 -0.4 -0.1 -0.8 0.6 -1.1 -0.3 -0.8 0.8 -0.4 -0.5 -1.4 0.4 -0.6 0.3 0 0.8 -0.2 0 -0.1 0.7 0.4 0.7 -0.2 0.3 -1.4 -0.3 -0.2 -0.7 -0.9 0 -0.4 -0.7 -1.2 0.4 -1.3 -0.2 -1 0.8 -0.5 1 -0.1 2 0.7 0.2 -0.8 0.4 -0.5 -0.5 -0.3 0.2 -0.4 -0.2 -0.5 0.4 -0.2 -0.4 0.4 -0.3 0.7 0.1 0.2 -0.4 -0.2 -1.5 -0.4 -0.2 -1.1 -0.2 -0.9 0.4 -1 0 0 -0.8 -0.5 -0.4 -1.7 -0.2 -1 0.3 0.3 -0.8 -0.4 0.2 0.2 -0.3 -0.2 -0.1 -0.5 0.2 0.1 0.2 -0.8 -0.1 0.2 0.4 -0.4 -0.1 0.2 0.2 -0.2 0.1 1 0.2 -0.4 0.9 0.4 0.1 0.2 -0.3 0.4 0.4 0.3 -0.4 0.5 0.4 -0.2 0.4 -0.5 -0.2 -0.6 0.3 -0.8 -0.5 -0.5 0.4 -0.5 1 -1 -0.1 -0.4 -0.7 -0.8 -0.2 0.7 -1.3 -0.3 -0.2 0.3 -0.3 -0.2 -0.4 -1.3 0 0.4 -0.7 -0.3 -0.5 -0.6 0.5 -0.1 -0.3 -0.8 0 -0.3 -0.6 -0.7 0.2 -0.4 -0.6 0.4 -0.7 -0.3 -0.4 -0.4 0.1 -0.7 -0.5 -0.9 0 -0.6 0.6 0.2 0.3 -0.3 0.4 -1.2 -0.7 -0.7 -1 0.1 -0.6 -0.5 -0.3 -1.1 0.8 -1.4 -0.6 -0.5 0 0.4 0.4 -1.2 -0.4 0.2 0.3 -0.7 -0.4 -1.4 0.3 -0.7 -0.3 0.2 -0.8 0.8 -0.8 0.2 -0.4 -0.2 -0.6 -0.8 -0.7 0.2 -0.6 0.7 0 -0.5 -0.1 0.2 -0.9 -0.7 -0.9 0.2 -0.1 -0.7 -0.4 0.4 0 -0.5 -0.5 -0.3 0.1 0.3 -0.2 -0.4 -0.2 -0.8 0.2 -1 0.9 -1 0.4 -1.8 -0.2 -0.2 0.3 -0.8 0 -1.9 -0.3 -1.2 0.4 0 -0.3 -0.3 0.2 -0.7 -0.7 0.2 -0.7 -1.3 -1.7 0.5 -0.3 -0.5 -0.4 -0.1 0.5 -0.3 -0.3 -0.1 -1.1 -1.7 -0.3 -1 0.9 0.1 0.4 -0.3 -0.5 0.7 -0.7 -0.7 0.5 -0.5 -0.7 -0.2 -1 -0.4 0.2 0.9 1.9 -0.4 0.3 -1.2 -1.2 -0.2 0.2 1.3 1.2 -0.4 0.1 -0.3 -0.3 -0.1 0.5 1.1 0.2 -0.6 0 -0.1 0.6 -0.7 0.1 0.6 0.2 0.1 -0.3 1.1 1 0 -0.4 0.8 -0.5 0.1 -0.6 0.2 0.4 -2 2.2 -0.7 0.2 -1.1 -0.7 -1.4 -0.3 -3.3 0.2 -2.1 -0.5 -1.2 -0.9 -0.1 -0.6 1 -0.6 0.2 -0.5 -0.4 -1 -0.9 -0.7 -2.9 -0.5 -2.1 0.5 -7.2 -1 -1.4 -0.7 -0.6 -0.6 -0.2 -0.7 0.7 -1.1 -0.6 -0.8 -1.8 -0.5 -1.9 0.3 -4 2.2 -1.6 1.4 -1.4 1.7 -2.4 1.2 0.1 0.7 -1.2 0.5 -0.8 -0.1 -0.8 0.5 -2.5 2.8 -1.9 2.6 -2.1 -0.5 -0.5 -0.4 -0.7 0 -1.9 0.8 -2.1 1.5 -3.5 3.5 -2.5 3.8 -1.4 3.4 -0.7 2.9 -0.1 1.3 0.7 0.7 -0.7 5.3 0 4.6 0 0.3 -0.5 0 0.5 0.1 -0.1 2.9 0.5 4.7 0.2 0.4 0.8 0.2 0.1 0.3 0.7 0 0.3 0.3 0.1 -0.2 0.8 0.4 -0.6 0.4 0.4 0.3 -0.3 0.6 0.2 0.3 0.7 0.2 0.3 0.6 -0.2 0.2 0.3 0.2 -0.2 0.2 0.3 0.3 -0.1 0.3 0.3 -0.1 -0.1 0.3 -0.9 0.1 -0.8 -0.2 -0.6 0.5 -0.6 0.1 -1.2 -1.5 -0.3 -0.9 -0.9 0.4 -0.8 -0.3 -0.7 0.4 -0.6 -0.8 -1 1.2 -1.6 -0.5 -0.3 0.6 -0.7 -0.2 -0.4 0.9 -0.4 0 -0.5 1 -0.8 0.3 -0.7 -0.6 -0.7 0 -1.4 0.9 -0.6 0.1 -0.1 0.8 -0.6 0.1 0.3 0.9 0.5 0.5 0 0.7 -2 -0.2 -1.5 -0.6 -0.5 0.2 -0.2 0.7 -0.5 0.3 -1.1 -0.5 -0.6 0.1 -0.9 -1.3 -0.7 -0.4 0 -0.8 -0.7 0.1 -1.7 -0.5 -0.5 -0.3 -0.1 -0.4 -0.6 0 -0.4 -0.5 -0.7 0.2 -1.1 -0.7 -0.4 0.4 -1.5 0.6 -1.1 -0.4 -0.5 0.2 -0.9 0.5 -0.3 0.8 0 0.5 -0.9 0.5 -0.1 0.5 -1.7 0.2 -0.6 0.6 -1.7 -1.7 -0.2 -2.1 -0.6 -0.2 -0.1 -1.2 -0.5 0.4 -1 -0.1 -0.3 -0.6 -0.6 -0.3 -0.3 0.1 -1.1 -1 -1.9 -0.1 -0.6 -0.4 -0.5 0.1 -0.3 -1.1 0.4 -0.5 0 -1.1 0.5 -0.6 0.7 -0.1 0.5 -0.5 -0.2 -0.4 -0.6 0.1 -1.2 -0.4 0.4 -1.3 -0.8 0.1 -1 -0.5 -0.6 0.3 -0.9 -0.6 -1.2 0.3 -1.3 -1.4 -0.4 -0.1 -1.6 0.5 -0.2 -0.4 -0.5 0.1 -0.3 0.8 0.1 1.2 -0.6 0.4 -0.6 -0.1 -0.6 -1 -0.2 -1.5 -0.8 -0.6 0 -0.9 -1.2 -0.7 0.2 -0.8 -1.1 -0.3 -0.5 0.4 -1.9 0.1 -0.8 -0.6 -2.1 0.9 -1 -0.9 -0.2 -1.4 -1.6 -1.5 -0.2 0.2 -0.9 0.1 -0.2 -0.2 -1.2 -0.3 -0.6 0.2 -0.9 -0.9 -1.1 0.8 -2.2 -1.7 -1.9 -0.7 -0.8 0.1 -2.3 -1.1 -1 0.3 0 0.3 -0.6 0.5 0.3 0.6 -0.1 0.5 0.2 0.4 -0.9 1.1 0.7 0.4 -0.8 1 0.7 0.2 0.6 1.3 -0.2 0.2 0.3 0.5 -0.2 0.8 -0.3 0.1 -1.7 -0.3 -0.6 -0.5 -0.3 0.5 -2 -0.3 -0.4 0.5 -1.3 -0.4 -0.5 0.3 -1.3 0.1 -0.9 -0.4 -0.1 -0.6 -0.6 -0.1 -0.5 -0.5 -0.5 0.7 -0.6 0.3 -0.2 1 -0.8 0.5 -1.1 -1 0.2 -0.3 -0.3 -0.8 -1.1 0 -1.7 -1 -0.4 0.7 -0.9 0 -0.1 0.3 -0.7 0.3 -0.7 -0.3 -0.4 0.1 -0.2 0.5 -0.8 0.4 -1.1 -0.3 -0.4 0.8 -0.6 0 -1.4 -0.4 -0.3 -1.2 -1.3 -0.1 -0.5 -1.5 -0.5 -0.7 -0.4 -0.1 -0.4 -1.4 -0.5 0.5 -0.4 0 -0.3 -0.4 -0.5 0 -0.9 -0.6 -0.1 -0.7 -0.4 0.2 -0.7 -0.8 -1 -0.3 -0.2 -0.4 -0.4 0.7 -0.7 -0.1 -1.2 1.8 -0.4 0.1 -0.5 -0.5 -1.1 0.6 -2.1 -1.5 -0.6 0.8 -0.2 0.9 -0.4 -0.1 -0.3 0.8 -0.5 -0.2 0 -1.1 -1.1 -0.1 -0.1 -1.3 -1.7 -1.2 -0.8 -1.3 -0.7 0.3 -1 -0.8 -0.2 -0.8 0.4 -0.5 -0.3 -0.3 0.1 -0.8 -0.7 -1.1 -1.3 0.2 -0.8 0.7 -1.6 0 -1.1 -0.3 -0.3 -0.4 -0.6 0.5 -0.6 0 -1.8 -1 -0.6 -0.9 -1.9 -0.2 -0.4 -0.3 0 -0.3 -1 -0.6 -0.9 0.7 -0.1 -0.7 -0.6 -0.6 -0.3 -0.1 -0.3 0.2 -1.6 -1.1 -0.6 0.7 -0.5 -0.1 -0.2 -0.5 -1.3 -0.7 0.4 -1.3 0.9 -1.1 -1.7 0.3 -0.8 0.9 0.1 1.9 -0.4 1.2 -2.9 -0.8 -1 -2 1.9 -1.9 0.2 -0.8 -0.2 -0.2 0.4 -0.4 0 -1 0.7 -0.6 -0.1 -1.5 0.2 -0.4 -0.3 -1.4 -0.8 -0.7 -0.9 0.3 -0.9 -0.3 -0.5 -0.5 -0.3 0.1 -0.5 -0.6 -1 0 -0.9 0.3 0.2 0.5 -0.6 1.3 -1.1 -0.1 -0.7 -1.6 0.2 -1 -1.5 -0.4 -0.5 0.3 -0.3 -0.2 -1.2 0.8 -0.4 -1 0.1 -0.7 -0.3 0 -0.3 -0.6 -0.5 0.1 -0.5 -0.5 0 -1.3 -0.1 0.2 0.5 0.1 0.7 -0.3 0.1 -0.4 0.4 0.3 1.9 -0.8 0 0.4 0.4 0.1 0.3 -0.3 0 -0.5 0.5 0 0.5 -0.4 0.1 -0.5 0.7 -0.4 1.2 -2.5 0.5 -0.3 0.8 -1.4 2.7 -6.1 0.9 -6.1 1.1 -4.1 2.7 -15 1.7 -13.7 0.1 -2.4 -0.2 -2 0.9 -1 0.6 -1.5 0.3 -1.9 0.4 -1 0.9 -0.2 0.7 0.3 0.1 0.3 -0.5 0.2 0.2 0.4 0.2 -0.3 0.5 -0.1 1.5 0.4 0.5 -0.4 0.5 0.2 0.4 -0.5 0.6 0.6 0 -0.3 0.6 0 -0.5 -0.8 0 -0.7 -0.7 0 0 -0.3 -0.3 0.2 -0.7 -0.7 1.1 0.2 -0.5 -0.7 -1.7 -1.6 -0.5 -0.2 -0.1 -0.3 0.2 -0.3 -0.4 0.3 -1.3 -1.2 -0.4 0.8 0.2 0.6 -0.6 0.4 -0.4 1 -0.6 0.3 -0.4 0.8 -0.4 3.4 -0.2 0.2 -0.4 -0.6 3.4 -32.1 0 -5.3 0.3 -1.5 -0.2 -1.7 0.7 -1.6 1.2 -1.4 0.3 -1.1 1 -0.5 2.4 -0.4 -0.2 -0.8 -0.6 -0.1 0.1 -0.5 -0.4 -0.6 -0.3 0.3 -0.4 0 -1.1 -1 -1.3 -0.4 -3.1 -2.4 -0.6 0.1 -0.1 0.2 0.4 0.7 0.7 0.1 -1 -0.1 -0.3 -1.5 -0.2 -3.6 1.1 -0.7 0.6 0.3 1.1 -0.6 0.4 0.2 0.4 -0.2 -0.2 -1 -0.4 -0.5 -0.1 -0.6 -0.4 0 -0.1 -0.5 0.6 0.2 -0.1 -0.5 1.4 0.2 1.3 -2.7 -0.1 -1.1 -0.8 -0.3 0.1 -0.2 1.1 -0.1 -0.6 -0.6 -0.1 -0.8 -1.2 -1.1 0.9 0.5 1 -0.1 0.3 -0.5 -0.2 -1 0.1 -0.4 -0.2 -0.8 -0.8 -0.2 -0.4 -1.9 -0.5 -0.4 -0.9 -0.2 0.6 -0.3 -0.1 -0.7 -1.5 -0.5 0.4 -0.9 -1.5 0.5 -1.2 -0.6 0.2 -0.4 0.5 0 0.1 -0.6 0.5 -0.5 0.1 -0.5 -0.2 -0.2 0.2 -0.4 1.7 -1.2 0.3 -0.8 0.9 -0.3 -0.3 -1.4 0.2 -0.1 -0.2 0.1 -0.3 -1 -1.1 -0.6 -1.3 0.3 0.2 0.8 -0.3 0.6 0 1 -3 -2.7 -0.3 0.2 0.3 1 0.3 0.2 -0.2 0.1 0.7 0.1 -0.7 0 -0.9 -1.7 -0.7 -0.9 -0.9 -0.2 -0.5 0.3 -1.3 -0.3 -0.5 0.4 -0.9 -0.1 -0.7 -1.9 -0.9 -1.1 -3.6 -0.4 -0.8 -0.4 -0.2 -0.1 0.2 -0.3 -2.1 -1.1 -0.1 -0.3 -1.3 -0.8 -0.8 -0.9 -0.4 0 -0.3 0.2 -0.4 -0.2 -1.5 -5.6 -1.3 -1.4 -1.5 -2.5 -0.8 0 -1.1 -2 -2.1 -2.1 -2.6 -2 -0.4 -3.4 1.3 -0.3 -0.1 -0.6 1.3 -1.2 -0.1 -0.2 0.3 0.1 -0.1 -0.2 1 -1.4 0.5 -2 1.6 -0.9 -0.8 -1.6 -0.9 -0.5 -0.6 -1 -1.9 -0.6 0.2 -0.4 -0.5 0.2 -1.3 -0.1 -0.7 -0.5 -2.3 -0.5 0.8 -1 1.5 -0.1 0.4 -0.5 0.2 -2 -0.7 -1.3 0.3 -0.2 0.1 -1.4 -0.6 -0.6 -0.4 0.5 -0.8 0.3 -0.2 0.4 -0.8 0.1 -0.5 0.8 -1 0.2 -2.5 -2.2 -0.8 -0.1 -0.7 0.2 -0.2 0.3 0.3 0.6 -0.5 0 -3.8 -1.6 0.3 -0.4 0.9 0 0.3 -1.4 -0.6 -1.4 -1.3 -0.8 3 -2.2 0.2 0.5 1 -0.3 -0.9 -0.3 0.5 -0.6 -0.4 -0.6 -0.4 -0.1 -0.4 0.4 -0.4 -0.3 -0.3 -0.5 0.4 -0.6 -0.4 -1.1 0.7 -0.1 0.4 0.6 0.7 -0.5 0.9 -0.1 -0.7 0 -0.8 -0.8 -1.2 -0.1 -0.1 -0.4 -1 0 0 -0.2 -0.6 0.7 -1.4 -0.2 -0.4 0.4 -0.8 0.2 0.3 -0.5 0.4 0.3 0.1 -0.9 1.1 0.2 -0.4 -0.3 0.7 -0.2 -0.5 -0.1 0.7 -0.8 -0.3 -0.2 -0.3 0.3 0.1 -0.4 -0.4 -0.2 0.1 0.9 -0.4 0 0.2 0.3 -0.5 0.3 -0.5 -1 0.3 -0.7 -0.3 0.2 0 0.7 -0.3 -0.1 0.4 0.6 -0.3 0.3 -0.8 -0.3 -0.3 -0.6 -0.4 0.3 0.1 0.5 0.4 -0.2 0.1 0.4 1.1 0.2 -0.3 0.4 0 -0.4 -0.4 0.4 -0.8 -0.1 0 0.5 -0.5 0.6 0.2 0.2 -1.7 -0.7 -1.8 0.5 -0.4 0.6 -0.7 -0.2 -1.2 -0.5 0.1 -0.7 -0.3 -0.3 0.3 0 -0.3 0 -1 -0.9 -0.6 0.2 0.4 -0.5 -0.7 0.1 -0.2 -0.3 0.4 -0.1 -0.2 -0.4 0.5 -0.2 0.1 0.4 0.2 -0.4 0.2 0.2 0.2 -0.3 0 0.5 0.3 -0.1 -0.2 0.4 0.5 -0.1 -0.1 0.4 0.3 0.2 0.3 -0.1 -0.3 -0.1 0.1 -0.2 0.4 0.1 0.4 -0.3 0.1 0.7 -0.1 -0.4 0.3 0 -0.2 -0.6 0.5 0 0.3 0.9 0 -0.5 0.4 -0.2 0.1 0.3 0.2 -0.1 -0.1 0.4 0.5 0 0 -0.2 -0.1 0.4 0.8 -0.4 0.3 0.1 0.2 -0.3 -0.2 -0.2 0.7 -1.3 -0.1 -0.4 0.2 0 0 0.6 0.2 -0.7 0.3 0.3 0.2 -0.4 0 -0.6 0.2 -0.1 -0.4 -0.9 0.3 -0.3 -0.5 0 0.4 -0.3 -0.3 0 -0.4 -0.5 0.1 0.6 -0.3 0.2 0.5 0.4 -0.4 -0.1 -0.1 0.2 0.5 0.1 0.2 0.4 -0.2 0.2 -0.2 -0.5 -0.3 0.1 0.2 0.2 -0.1 0.4 0.4 0 -0.6 0.6 0 -0.6 -0.6 -0.2 0.2 0.4 -0.9 -0.8 -0.6 -0.2 0.1 -0.3 1.4 0.6 -0.3 -0.7 -0.3 0.2 -0.2 -0.7 -0.2 -0.1 -0.1 0.4 -0.5 0 0.1 0.2 -0.5 -0.9 0 0.5 0.4 0.4 -0.1 0.3 -0.6 0.1 -0.3 -0.2 -0.8 0.5 0.1 -0.4 -0.3 0.2 -0.7 -0.3 -0.2 0.3 0.4 0.2 -0.4 0.3 0.3 0.2 -0.2 0.3 -0.8 -0.3 0 1.3 -0.2 -0.5 -0.4 0.1 0 -0.4 -0.3 0.4 -0.3 -0.1 0.3 -0.8 -0.3 0.5 -0.2 -0.7 -0.2 1 -0.4 -1.2 0 -0.5 0.5 -0.2 -0.8 -0.1 0 -0.6 -0.3 0 0.1 -0.3 -0.4 -0.6 0.8 2.2 -0.2 -0.1 -0.1 0.3 -0.3 0 0.6 0.5 -0.6 0.5 0.8 0.4 0.7 1.1 -0.9 0 -0.1 -0.4 -0.2 0.5 -0.5 -0.2 0 -0.2 0.3 0.2 -0.1 -0.7 -0.7 -0.4 -0.1 -0.5 0.2 1.2 -0.2 -0.2 -0.3 0.2 -0.7 -1.2 0.2 1.2 -0.8 -1 0 0.4 -0.3 0.1 0 0.4 -0.4 -0.2 -1 0.4 -0.4 -0.5 0.5 0 0 -0.2 -0.4 -0.1 -0.7 -0.8 -0.1 1.1 0.4 0 -0.5 1.3 0.1 1.2 0.4 0.6 0 0.7 1.2 1.2 -0.9 -0.1 -0.3 -0.3 -0.5 0.2 -0.5 -0.4 -0.4 -2 0.5 -0.3 0.3 -0.7 -0.2 -1.6 -0.6 -1.3 -1.3 -0.8 -0.4 -1 0.2 -0.4 -0.2 -0.9 0.7 -0.3 0.1 -0.4 0.8 0.3 0.1 -0.5 0.1 0.2 0.8 -0.8 -0.7 0.1 -0.1 0.3 -0.4 -0.1 0.7 -0.4 -0.1 -0.6 0.3 0.1 -0.1 0.4 0.4 0.1 0 -0.5 0.4 -0.3 -0.2 -0.2 0.8 0.3 -0.3 -0.4 -0.6 -0.1 -0.8 0.5 0.4 -0.7 0.2 0.2 -0.1 -0.3 -0.3 0.2 -0.1 -0.1 0.5 -0.7 -0.4 0.3 -0.1 -0.4 -0.3 1 -0.4 -0.1 0 -0.3 -0.5 0 0 -0.4 -0.5 0 0.3 0 0 0.7 0.5 -0.3 0.2 0.5 -0.1 0.4 0.3 0.7 -0.3 0.2 0 -0.3 -0.7 0.1 -0.1 0.3 0.3 0.3 -0.3 0.2 -0.4 -0.2 0 -0.3 -0.2 0.1 0.3 0.4 -0.1 0.1 0.4 0.1 -0.7 0.9 0.3 0.1 -0.1 0.8 -1.9 -1.6 -1 -0.5 -1.4 -0.3 -0.5 0.4 0.2 -0.6 0.3 0.2 0.6 -0.3 1.3 0.8 0.3 -0.2 -0.5 -0.6 -0.8 0 0.2 -0.4 -0.4 0.3 -0.1 -0.3 -0.6 0.1 -0.3 0.3 -0.4 -0.4 0.4 0.1 0.1 -0.4 0.2 0 -0.3 -0.4 0.3 -0.1 -0.1 -0.4 0.5 0.3 -0.1 -0.3 0.4 0 0.6 -0.6 0.3 -1.1 0.3 0.1 0.1 -0.4 -0.3 -0.4 0.1 -0.3 0.4 -0.1 -0.6 0.3 0.3 0.7 -0.5 -0.1 -0.6 0.9 -0.2 -0.5 0.1 0.9 -0.7 0.3 -0.3 -0.9 -0.3 -0.1 0.1 -0.4 -0.6 -0.7 -0.1 -0.6 -0.4 -0.3 0.1 -1.2 0 0.8 -0.3 0.2 0.6 0.8 -0.2 0.4 0.4 0.1 0.3 1 0.4 0.3 0.1 0.5 -0.4 -0.1 0.3 0.2 -0.1 0.4 -0.4 0.1 0 0.7 -0.6 0.7 -1.4 -0.1 -0.7 0.4 -1.5 -1.4 -0.4 -1.1 -0.7 -0.8 0 -1.2 0.4 -0.7 -0.6 -0.5 -0.2 -0.7 0.6 -1 -0.7 -0.3 0.1 -0.3 0.4 0.9 -0.3 0.3 -0.1 0.8 0.5 0.5 0.1 0.6 -0.3 0.3 -0.2 1.4 -2.1 -0.3 -0.2 -0.2 0.1 -0.2 -0.4 0.4 -1 -0.3 0.1 -0.6 -0.3 0.4 -0.9 0.1 -1.4 -1 0 -0.3 0.5 -0.4 0.2 0.2 0.1 -0.5 0.9 -0.3 0.7 0.2 0.3 -0.4 -0.4 0.3 -0.7 -0.1 -0.6 0.2 -0.1 -0.5 -0.3 0.8 -0.9 0.5 -0.7 -2.1 0.1 0.3 -0.3 0.3 0.4 0.4 -0.2 0.6 0.4 0.3 0 0.5 -2 0.5 -0.7 -0.5 -0.2 0.2 -0.3 -0.2 -0.6 0.4 0 -0.7 -1.5 -1.5 0.7 -1.1 -0.6 0.4 -0.4 0 -0.3 -0.3 0.4 0 0.2 -0.3 -0.4 -0.5 -0.1 0.2 -0.5 -0.1 -0.1 -0.5 -0.5 -0.4 0.1 -0.5 -0.3 0.3 -0.6 0 -0.1 -0.8 -0.1 0.8 -0.4 -0.1 0.4 0.3 -0.3 0.3 0.4 1.4 -2.1 0.5 -0.5 -0.6 -1.1 -0.3 1.4 0.5 -0.9 -0.6 -0.2 -0.6 -0.2 0.2 0.2 0.3 -0.7 0.2 0 -0.4 -0.5 -0.3 0.2 -0.3 -0.5 -0.4 0.2 -0.1 -0.7 -0.3 -0.1 -0.4 0.2 -0.8 0.7 -0.3 0.2 -0.5 1.1 0.2 -0.6 -0.2 0.4 -0.5 -0.4 0.5 -0.5 0 0 -0.4 0.4 -0.2 0.1 -0.6 -0.7 -0.8 0 0.4 0.5 0.2 -0.4 0.2 0 0.5 -0.3 0.1 0.3 0.1 0.1 0.8 -1 0.4 -0.4 0.8 0.2 0.6 -0.6 0.1 -0.4 -0.5 0.2 0.6 0.7 0 0 0.2 0.3 -0.3 0.3 0.3 0.6 1.3 -0.9 0.1 -0.8 0.5 -0.2 0.5 0.2 -0.6 -0.5 -1.3 -0.5 0.1 -0.1 0.9 -0.6 -0.4 0.9 0.7 0.2 0.8 0.8 0.2 -0.2 0.8 -0.6 0.7 -0.3 0.2 -0.5 -0.2 -0.3 -0.6 0.2 0.8 -0.3 0.2 -1.9 0 0.2 -0.4 -0.5 0.4 -0.7 -0.4 -2.2 0.1 0.1 -0.5 -0.3 -0.6 0.9 -0.4 0.1 -0.3 -0.2 -0.1 0.3 -0.1 -0.5 -2.4 -0.7 -1.5 -1.3 -2 -1 -0.9 -2.8 -1.5 0.2 -1.1 1.4 -0.1 -0.7 -0.2 -0.4 0.2 0 -0.2 -0.4 0.3 -0.2 -0.1 0.1 1 -0.9 0.8 -0.9 -0.3 -0.2 -0.4 -0.8 -0.2 -0.4 -0.5 -0.5 0.4 -1.6 -0.3 -1.4 -0.6 1.1 -0.2 -0.3 -1 1.4 0.2 0.3 -0.6 0.3 0.2 0.8 0.1 0 -0.3 0.3 0.2 0.5 -0.3 0.5 0.1 0.3 -0.4 1 0.2 0.5 -0.6 0.4 0.2 0.1 -0.3 0.7 0 0.4 0.3 0.7 -0.7 1.1 0.1 0.6 -0.4 1.8 -0.1 0.7 0.4 0.2 0.7 0 -0.6 0.2 -0.1 0.2 0.3 0.6 0.2 0.6 -0.6 0 -1.2 0.5 -0.3 -0.1 -1 -0.7 -0.2 -0.1 -0.4 0.2 -0.4 -0.8 -1.4 -1.8 0 -0.3 -0.7 -1.1 -0.2 -0.4 -0.3 -0.5 0.2 0.3 -0.2 -1.1 -0.5 -1.2 0.4 0.1 0.7 -0.5 0.3 -0.2 0.9 -0.7 0.5 0 0.5 -0.5 0.1 -0.1 -0.4 0.2 -0.2 0 -1.3 -0.3 -1 -0.3 -0.1 0.8 -0.4 0.1 -0.5 -0.5 -0.4 -0.8 0.4 -1 -0.6 -0.4 0.4 0.3 -0.9 -0.5 -0.4 0.6 0.1 0.4 -0.4 0.4 0.6 0.6 -0.3 0 -1.1 -0.4 -0.7 0.9 -0.9 0.7 -0.2 -0.5 1.5 -0.3 0.2 0.2 0.6 0.5 0.1 0 0.4 1 -1.3 0.2 0 -0.6 0.7 0.5 0.7 1.2 -0.3 0.2 -0.3 1.4 0 0.3 0.9 0.8 0 2.6 -1.1 1.1 0.1 0.3 0.5 -0.6 -0.2 -0.2 0.7 1.1 0.5 -0.4 0.3 0.4 -0.1 0.4 0.5 0.8 -0.4 0.3 0.8 0 -0.2 1.6 0 0.9 0.5 0.7 -0.4 -0.1 1.2 0.2 -1.3 0.4 -0.5 -1.2 0.7 -0.6 -0.3 -1.7 -0.1 -0.4 -0.5 -0.8 0.3 -0.3 -0.5 -1 -0.6 1.5 -0.7 0.3 0.2 1.2 -0.4 -1.6 -0.2 -0.1 -0.4 0.4 -0.3 -0.6 0.3 0 0.4 -0.3 -0.5 -0.9 -0.1 1.1 -0.7 -1.5 0.8 -0.5 -0.3 -0.8 0.2 0.5 -0.5 -0.1 -0.2 0.6 -0.2 -0.5 -0.2 1.2 -0.3 0.2 -0.2 -0.5 -0.2 0.9 -0.4 -1.2 0.1 0 0.5 -1 0.3 0.4 -1.1 -0.9 1 -0.3 -0.2 0.3 -0.4 -0.7 0.4 -0.4 1 -1.2 0 0.6 -0.8 -1.4 0.7 -0.6 0 0.6 -0.7 -0.2 -0.4 0.3 -0.5 1 -1 3.2 -1.7 1.3 -1.4 -1.4 1.2 -0.9 0.3 -0.2 0.4 -0.5 -0.2 -1.3 1 -1 -0.4 -0.2 0.7 -0.5 0.1 -0.1 -0.3 -0.6 0.4 -0.3 -0.2 -1.7 1.2 -0.6 -0.2 -0.7 0.6 -1.2 0.6 -0.6 0 -0.4 -0.4 -1.7 -0.4 -0.4 0.3 0.2 0.5 -0.6 0.4 -1.9 -0.1 0.1 -0.8 -0.4 -0.5 1 -0.1 -0.1 -0.1 0.3 -0.2 -1.3 0.3 0 -0.3 0.5 0.1 0.3 -0.7 -0.5 -0.5 0.1 -0.8 -0.4 0 -0.3 -0.4 1 -2.5 0.3 0.1 0.1 -0.3 1.1 -0.2 -1.5 0.1 -0.5 -1.2 0.4 -0.5 -0.3 -0.5 0.3 0.2 -0.1 -0.3 0.4 0 -0.2 -0.5 0.2 -0.2 0.3 0.4 -0.1 -0.8 0.7 -0.6 0.5 -0.2 0.4 0.4 0 -0.9 0.5 -0.1 0.3 0.3 0.3 -0.4 0.8 0.1 0.7 -0.3 0.9 0.4 0.2 0.8 0.3 -0.1 -0.1 -0.2 0.9 0 1.7 0.7 -0.6 -0.6 -2 -0.2 -0.3 -0.6 -0.6 -0.2 0.3 -0.2 -0.1 -0.7 0.3 -0.5 0.4 0.3 -0.3 0.4 1.7 -0.2 0.7 0.3 0 0.3 0.6 -0.1 0.4 0.6 0.4 0.1 -0.7 -0.8 -0.6 0 -0.3 -0.3 -1.1 -0.4 0.2 -0.3 -0.4 0.1 0.1 -0.8 0.7 0 0 -0.6 0.4 0.4 0.6 -0.3 0.2 0.3 -0.1 0.3 0.3 0.1 1.2 -0.3 0.8 -0.7 0.2 0.3 0 -0.3 1.2 0.3 -1.2 -0.6 -0.1 -0.3 1.3 -0.1 1.6 -1 0.6 0 0.1 0.4 0.5 -0.2 0.6 0.5 -0.2 0.5 -0.6 0.3 0.4 0.1 -0.3 0.3 0.6 0.2 -0.1 -0.3 0.6 -0.2 0.3 -0.3 1.6 -0.3 -0.3 0.3 1.3 -0.1 -0.9 -0.3 0.9 -1.2 2.2 -0.7 1.1 0.2 0 0.2 0.5 -0.2 0.8 1.1 -0.4 -0.7 0.7 -0.1 -0.4 -0.1 0.2 -0.7 0.4 0 0.2 -0.5 0.6 0.1 0.3 -0.7 0.2 0.7 0.4 -0.7 0.4 0.2 0.2 -0.2 0.2 0.3 -0.4 1 0.4 0.4 -0.2 0.8 0.7 0.1 -0.2 2.7 0.2 -0.1 0.5 1 -0.2 -0.8 -0.3 -0.4 -0.1 -1.3 0.7 -0.4 0.3 -0.8 0.4 0.2 0.6 0 -0.4 0.4 0 0.3 0.4 0.6 1.1 0.7 0 1 -0.3 0.2 0.5 -0.1 -0.2 -0.4 0.4 -0.6 1 -0.1 -1 0 -0.6 -2 0.4 -0.1 0 0.5 0.2 0.1 -0.3 -1.4 0.8 -1.1 0.3 0.5 0 -0.8 0.8 0.3 0.4 0.5 0.7 -0.3 1 0 0.6 0.2 0.5 0.7 0.7 0.1 1.2 -0.4 -0.4 0.6 0.5 0.5 -0.6 0.7 0.8 -0.6 -0.1 -0.5 0.4 -0.2 0.5 0.8 1.2 -0.3 0.2 -0.4 -0.5 -0.4 0 -1.3 0.6 -0.6 0.3 0.2 0.2 -0.9 -0.5 -0.7 -0.7 0.2 0.3 -0.3 -0.3 -0.7 0.6 -1 0.4 0.3 0.7 -0.5 -0.1 -0.5 -0.3 0 0.2 -0.5 0.7 0.2 -0.2 -0.5 0.7 -0.5 -0.2 0.3 0.2 0.4 0.1 -0.2 0.5 0.1 -0.2 -0.2 0.4 -0.3 0.7 1 1 -0.2 -0.4 1.1 1.4 -0.1 0.4 -0.2 -0.1 -0.6 1.2 -0.2 1 -0.8 1 0.4 0.5 -0.7 0.4 0.5 0.3 -0.7 1 -1.1 0.7 1.1 -0.5 0.6 0.6 0 -0.2 1 -1 1.2 0.3 -0.1 0.3 0.4 -0.1 -0.6 0.8 -1 0.5 -1.3 0.3 0.1 0.2 -0.6 0.7 0 0.6 -0.5 1.1 -0.2 0.7 -0.6 -0.9 0.7 0.5 0 0.3 0.4 -0.3 -0.2 -0.2 0.1 0.3 0.6 -0.5 0.7 0.9 0.1 -0.4 0.3 -0.5 1 0 1 -0.8 0.5 0 0.6 0.8 -0.4 -0.2 -0.6 0.3 0 0.2 -1.2 0.6 -0.7 0.5 -0.1 0.1 0.4 1.5 -0.2 -0.3 0.4 0.5 0.3 -0.1 0.2 -1.4 0.7 1.2 0.2 -0.6 0.2 0.4 0.5 1.7 0.2 0.5 -0.4 0 0.4 0.7 0.4 -0.4 0.4 0.2 0.4 -0.4 0.5 0.1 0.3 0.5 0.1 0.3 0.6 1 0.4 0.2 1.1 0.8 0 0.7 0.9 0.4 0 0.4 2.2 -0.3 0.6 1.5 0.6 0.1 0.6 0.3 0.3 1.7 0.5 -0.4 0.4 0.2 0.8 0.3 -0.1 -0.2 0.4 1.2 1.6 0.2 -0.8 -0.2 -1.1 0.4 -0.2 0.5 0.5 0.8 -0.1 -0.1 -0.5 1.7 -1.5 0.9 -1.1 0 -0.4 0.6 0.2 0.8 -0.3 1.2 -1 0.2 -0.6 -0.5 -0.1 -0.1 -0.4 1.6 -0.3 0.6 0.3 0.1 0.6 0.2 -0.2 -0.2 -0.2 0.7 -0.1 0.3 -0.4 0.9 -0.2 0.9 -0.7 0.5 -0.9 0.2 0.8 0.9 0.4 -0.9 1.5 -0.8 0.6 0.5 0.1 0.2 0.4 1.3 -1.4 0.9 -0.3 -0.2 0.6 0.4 0.4 -0.1 0.5 0.5 0.2 0.2 0.8 0.3 0 0 1 0.8 -0.9 -0.2 -0.8 0.4 0.1 -0.1 1.1 0.3 0.3 0.7 -0.5 -0.4 -0.4 0.7 -1.1 0.8 0.7 -0.4 -0.4 -0.1 -0.6 -0.4 -0.1 0 -0.4 1 0 0.3 -0.4 0 0.3 0.5 0.2 0.6 -0.4 1 0.2 -0.2 0.6 0.7 -0.1 0.1 1.1 0.3 0 -0.1 0.3 0.4 0.6 0.5 0.1 0.1 0.3 -0.6 0.3 0.4 0.2 0.3 1 0.5 0.1 0.1 0.4 -0.7 0.6 0.3 -0.1 0.1 0.4 0 0.8 -0.7 0.4 0.7 -0.3 0 -0.6 0.4 -0.1 0.1 -0.7 0.6 0.4 -0.2 -0.2 0.2 -0.8 -0.7 0.1 0.2 -0.9 -0.5 0 0.1 -0.6 -0.4 -0.8 0.9 0.5 0.2 -0.2 -0.4 -0.2 0.1 -0.5 -1.2 0.1 0.1 -0.6 -0.6 0.2 0.4 -0.7 -0.4 0 0 -0.6 -0.5 -0.3 0.3 -0.3 -0.3 -0.5 1.3 -0.7 0.3 -0.5 -0.2 -0.4 1.6 0 -0.7 -0.3 0.7 -0.2 0.1 -0.4 0.1 0.4 0.5 -0.1 0.4 0.3 0.5 -0.5 0.5 0.2 1 -0.8 -0.2 0.6 0.5 0.9 -0.9 0.7 -0.2 1.4 0.9 1.1 2.5 0.6 3.4 -0.4 4 -1 0.8 0.2 0.2 0.7 0 -0.3 2.1 -0.2 0.8 -1 0.1 0.2 1.6 -0.1 0.7 0.5 -0.4 -0.7 -1.2 -0.5 0.8 -1.6 -0.8 0.7 -1.1 0.4 -0.4 0.6 -0.1 -0.8 -1.2 -0.7 -0.7 -0.1 -0.8 -2 -0.7 -0.2 -0.7 -0.5 0.2 -2.8 -0.3 -0.9 -0.6 -0.7 -0.7 0.1 1.1 -1 0.8 -3.7 0.2 0 -0.3 0.9 0.2 0.9 0.1 -0.1 0.3 -1.7 -0.7 -0.7 0.1 -2.7 0.3 0.8 0.1 -0.2 -0.3 -1.8 0.8 -0.3 0.9 0.6 -1.2 -1 -0.6 0.2 -0.6 0.8 0.1 1 -0.8 -1.8 0.1 -1.7 -0.4 -0.5 0 0.5 0 -1.6 0.5 -1.2 0.4 0 -0.5 -0.6 -0.6 -3.6 1.5 -0.1 -0.6 -0.6 -0.7 0.1 -0.2 -0.3 -0.4 1.3 -0.7 -0.9 -1 -2.4 0.1 -0.3 0 0.3 0.6 -0.1 -0.9 -0.3 -0.9 -1.8 1.2 -0.3 -0.8 -0.1 -0.7 0.4 -2.2 -2.4 1 0.3 -0.1 -0.2 -0.4 -0.3 -0.5 0.2 -0.1 0.3 -0.6 -0.2 -0.5 -1.4 -0.1 -2.4 -0.7 -1 0 -1.5 -1.3 -1.1 0.1 -0.7 0.9 -0.5 0.6 -1.2 -0.2 -2.1 -0.5 -1.4 -0.4 -0.4 -2.5 -0.8 0.4 -0.7 -0.4 -0.7 0.2 -1.1 1.2 0.2 0.7 0.8 1.1 -0.6 0.9 1.4 2.1 0.5 1.4 0 0.6 0.4 0.4 -0.1 0.5 0.7 1.9 0 -0.5 -0.1 0 0.3 0.5 0.5 0 -0.2 0.4 0.1 0.1 -0.7 0.4 0.5 0.6 -0.3 0.9 0.1 1.8 -0.7 0.5 -1.4 0.6 0.3 0.6 -0.5 2.2 -0.3 2.6 0.8 0.8 -0.2 -0.2 0.8 1.1 1.2 0.4 2.3 -0.9 -0.3 -0.6 2 0.1 -0.6 -0.9 0 -0.3 0.8 -0.1 1.2 1.9 2.9 2.7 3.3 0.3 1 -0.6 0.7 0 0.6 0.5 -0.1 0.9 0.6 0.7 0.1 -0.1 -0.4 1.5 -1.4 4.1 -0.3 0.8 0.2 2.4 1.4 3.2 0.7 3.5 0.1 1.5 0.3 2.5 -0.3 4.3 0.6 3.1 1.7 2.6 0.8 4.5 -0.8 3.3 -1.6 3.9 -3.4 3.1 -1.2 3.9 -0.3 -0.1 -0.8 -2.2 -0.2 0 0.6 -0.3 -0.4 -3 -0.1 -1.7 -0.5 -1 -0.9 0 -0.9 -0.8 -0.5 0.3 -1.2 2.5 -5.2 0.5 -2.1 1.3 -1.3 4.3 -1.5 1.1 -1.1 1.8 -0.7 5.3 -3.3 3.6 -0.9 3.2 -0.2 1.4 -0.7 3 -0.8 1.2 -0.6 2.3 0.1 5.5 -2.5 0.4 -0.2 -0.1 -0.4 0.8 -0.2 3.4 -3 1.7 -0.9 2 -1.6 1.6 -4 0.7 -0.9 1.2 -0.6 0.5 -0.1 -0.2 0.3 0.5 0.7 0.7 0.5 0.6 -0.3 1 0.3 0.1 0.4 0 -0.3 0.9 0.4 0.3 -0.3 -0.7 -1.6 -0.8 -0.2 -0.5 0.2 -0.9 -1.4 -0.1 -0.6 -1.4 -0.1 -0.4 -1 0.6 -3.9 1.9 0 0.4 -0.3 0.5 0.7 -0.5 -0.9 -1.4 -0.3 -0.5 -0.8 -0.4 -0.2 0.9 -6.6 0.2 -0.2 0.3 0.6 0.4 0 0.9 0.8 0.7 0.1 -1.1 -0.6 -0.2 -0.6 -0.3 -0.1 -1.1 -1.8 0 -3.3 -0.5 -2.8 0.4 -0.8 -0.4 -0.4 0.4 -0.1 0 0.5 0.4 -0.7 0.2 0.1 -0.3 0.3 0.5 -0.2 0.1 0.3 -0.3 -0.5 0.5 -1.7 -0.1 -1.8 -0.9 -2.3 0.2 -0.9 2 -0.4 2.3 -2.4 2.2 -1.2 2.1 -0.6 0.2 0.3 0.2 -0.1 -0.2 -0.2 0.6 -0.1 -0.5 -0.1 1.2 -0.1 0.9 -0.5 4.2 -0.7 0.2 -0.3 0.9 -0.2 0.9 0.1 0.6 0.8 -0.5 -0.7 1.2 -0.8 0.2 -0.6 0.1 0.6 0.5 -0.1 0.4 0.7 0 -0.4 0.4 -0.1 -0.5 -0.2 0.6 -0.2 0 -0.4 -0.8 -0.4 1.4 0.6 4.5 -1.4 0.7 0.5 0.8 0 5 -1.9 0.6 1.2 0.3 2.9 1.1 0.6 0.1 0.9 0.8 1.3 -1.4 1.3 0.6 0.4 0.1 2.3 -0.4 0.7 0.5 0 0.6 1.7 0.8 -0.1 0.4 -0.4 0.3 0.5 1.1 -0.1 0.4 0.2 0 0.9 1.2 1 -0.1 0.4 0.3 0.4 0.5 0.2 0.3 1.1 0.9 0.6 1 -0.4 0.7 1 0.5 -0.2 0.7 0.7 0.1 -0.5 0.4 0 0.3 -0.4 0 -0.9 0.5 -0.1 -0.3 -0.6 0.5 -0.4 0.7 0.1 1.4 -1.2 0.6 0.3 0.8 -0.6 1 0.4 0.6 -0.4 0.2 -0.6 0.4 0.4 0.9 -0.2 1.2 2.4 0.4 0.2 -0.3 0.5 0.6 0.3 -0.1 0.3 1.3 0 0.5 0.5 0 0.5 -0.2 0.1 0.3 0.6 -0.7 0.4 -0.1 0.5 0.3 0.5 -0.1 0.4 0.5 0.5 -0.2 0.3 0.8 1.3 0 1.5 0.2 0.1 -0.3 0.2 0.4 1.6 1.1 0.3 0.3 0.5 1 0.2 0.5 0.6 2 -0.9 0.5 0.2 0.1 -0.6 0.7 -0.7 1.5 0.5 -0.8 1.2 0.1 0.5 2.3 -0.6 0.5 0.5 0.8 -0.3 1.2 1.6 0.6 0.3 -0.1 0.5 0.3 0.3 0.2 1.8 -0.6 1.6 0.3 0.2 -0.1 0.8 0.5 0.4 -0.1 0.3 0.6 0.6 -0.3 0.1 0.9 0.7 0.3 0 -0.4 -0.7 0.7 0.4 0 -0.9 0.6 -1 0.5 0.1 0.1 -0.3 1.1 0.1 0.2 -0.2 0.3 0.6 0.3 -0.5 0.8 0.1 0.8 0.7 0.5 -0.2 0 0.7 0.4 0 2.3 -1.1 -0.1 0.4 0.2 -0.3 0.5 0.3 1.2 -0.8 0.5 0.8 0.5 0.1 0.8 0.9 0 0.5 0.6 -0.1 0.4 0.5 0.3 -0.1 0.3 0.7 -0.2 0.6 0.5 0.1 0 0.9 1.1 -0.2 -0.2 -0.5 -0.4 -0.2 0.4 -0.7 0.5 0.2 0 0.5 1 0.1 0.4 1 -1.3 1 -0.3 0.7 -0.7 0.2 0.3 0.7 -0.4 1.2 0.3 0 0 0.4 -1 1.4 0.9 0.3 0.1 -0.3 1.3 0 0.2 0.7 -0.2 0.7 0.3 0 -0.1 0.4 0.8 0.6 0.1 0.6 -1.2 1.1 -1 0 -0.9 1.5 0.2 0.6 0.6 0.2 0.1 0.4 -0.7 0.7 1 0.1 0.8 0.4 0 0.6 3.7 -0.6 1 0.3 0.4 0.5 1 -0.1 0.4 0.3 0.8 0 1 0.5 1.1 -0.5 1.4 -0.1 0.6 -0.9 0.8 -0.1 0.5 -0.6 1.7 -0.2 1.1 -0.4 0.9 0 -0.3 -1.5 0.5 -1.3 -0.6 -0.6 0.4 -0.9 0.3 -0.5 1.6 -0.8 -0.1 -0.5 0.3 0.1 0.2 -0.7 1.4 -0.8 0.7 -0.8 0.2 0.7 1.5 0 0.1 0.6 0.5 0.2 -0.9 0.9 0.1 1.5 -0.7 -0.7 -0.4 0.4 0.3 0.4 -0.3 0.9 -0.6 0 0.7 1.3 -0.7 0.7 0 1.4 -0.5 0.6 -0.4 0.1 -0.1 0.5 0 0.6 1.9 0.4 1.4 2 -0.4 0.2 0.3 0.3 -0.3 0.2 -0.5 1.3 -0.4 0.1 0.2 1.1 0.4 0 0 0.9 0.3 0.2 -0.9 1.2 1.8 0.4 0.9 -0.1 0.8 -0.7 1.3 0.1 0.6 1 1.6 0.6 0 0.2 1 -0.1 0.9 1.3 0.2 1.2 0.6 0.2 0.5 -0.4 0.2 1.1 1.3 -0.1 0.5 0.4 0.4 -0.2 0.4 0.3 0.9 -0.5 2 2 -0.9 1.2 0.3 0.8 0.9 -0.2 0.4 -0.7 1.5 0.8 1 0.9 0.3 1.3 0.6 0.1 -0.5 0.7 0.8 0.6 0.1 0.7 -0.7 0.3 0.6 0.5 0 0.5 0.3 0 0.3 -0.4 1.9 -0.4 0.5 -0.7 1.2 0.3 0.6 0.8 0.4 -0.6 -0.2 -0.5 0.9 -1 0.6 -0.2 1.3 0.7 1.1 -0.3 0.1 0.3 0.3 0 0.4 -0.2 0 -0.8 0.4 -0.1 0.7 0.5 0.8 0.2 -0.3 0.3 0.3 0.2 0.7 -0.2 0.3 0.6 -0.4 0.1 0.1 0.4 0.9 0.9 1 0.2 0.6 -0.3 1 0.1 1 0.4 0 1.3 0.5 0.1 -0.3 0.5 1.6 -0.2 0 0.4 0.5 0 0.5 -0.9 0.7 0.1 0.3 0.5 0.4 0.1 0 -0.7 0.7 -0.3 0.2 -1 0.4 0.1 0 0.3 0.7 -0.4 -0.2 -0.5 0.7 -0.3 0.6 0.2 1.4 -0.1 0.1 -0.3 1.3 0.5 0.3 0.9 0.3 -0.2 0 0.5 0.5 -0.1 0.7 0.7 0.6 0 0.6 0.3 -0.1 -0.4 0.9 0.2 1.1 -0.6 0.4 0.5 0.8 0 0.8 0.7 1.8 0.9 0.5 0.7 -0.7 0.4 0.1 0.4 0.4 0.1 0.4 0.6 0.8 0.1 -0.1 0.8 0.3 -0.1 0.2 0.2 -0.4 0.8 -0.5 -0.4 -0.3 0.1 0.1 0.4 0.4 0.6 0.5 0.2 -0.2 0.4 0.9 1 0.3 0 0.9 1 0.6 0 -0.3 1.1 0.9 0.4 -0.1 0.4 0.4 1.3 0.9 -0.2 0.2 0.6 -0.6 0.9 0.9 1.1 1.5 -0.2 1.6 0.8 0.5 -0.3 -0.2 -0.7 0.6 -0.3 -0.8 -1.6 0.9 -0.5 0.9 0.7 1.1 -0.7 0.4 0 0.8 1 0.5 -0.4 1.1 1.1 0.4 -0.3 0.5 0.1 -0.3 1 0.6 1.5 0 1 0.3 0.3 1.1 -0.9 -0.3 -0.8 0.7 -0.4 0.4 0.2 -0.3 0.6 0.8 -0.1 0.3 0.6 0.7 0.4 0.3 -0.4 0.6 -0.1 0.4 0.8 0.4 -0.5 1.2 -0.2 0.7 0.3 0.5 -0.1 0 0.4 0.4 0.1 1 -1.3 1.3 -0.2 0.1 -1.3 2.6 -0.5 -0.3 0.2 0 0.7 0.4 -0.2 0.4 0.3 1.1 -0.3 0.1 0.7 0.3 0 -0.5 0.8 0.9 0.9 0.4 1 1.1 0.8 1.2 -0.1 1 0.5 0.2 0.9 1.3 0.4 0.7 -0.2 0 -0.4 0.9 0.3 0.3 -0.2 0 0.6 0.8 -0.1 1.2 -1 2.4 1.6 0.7 -0.7 1 0.3 0.5 -0.8 1.1 0.8 0.3 0.7 0.8 -0.1 1.6 0.7 0.8 0.9 0.6 0.3 1.6 0.5 1.8 0.1 0.2 0.5 0.8 -0.4 0.3 0.4 -1.2 0.5 -1.8 2.8 -1.7 4.4 -0.8 0.8 -1.2 0.1 -0.5 1.3 -1.4 0.1 -0.3 1.8 -2.4 2.8 -1.7 1 -1.3 2.7 0.2 3.4 -1.2 1.2 -0.2 1.8 -1 2.6 0.4 3.4 -1.7 1.2 -0.9 3.9 -0.8 0.7 -1.4 2.3 0 1.1 -0.7 0.7 -0.3 4.2 1.3 1.6 0.4 1.3 -1.2 2 -0.1 1.7 -0.8 0.8 0.2 1.7 -1.1 3.1 0.6 2.4 -1.2 1.5 0.3 1.6 1.4 1.4 0.3 0.9 0.6 0.6 -0.2 1.4 -0.6 -0.1 -0.3 0.2 0 0.4 -1.9 1.2 0.1 0.5 0.5 -0.3 0.4 0.4 -0.2 0.6 -0.7 0 -0.2 -0.3 0.5 1.2 -0.8 0.7 -0.6 0 -0.2 -0.4 -1 -0.3 -0.4 0.7 0.5 0 0.6 0.5 -0.8 0.6 -0.9 1.1 -0.6 0.2 -1.8 -0.5 -1.5 0.3 -1.3 0.7 -0.4 -0.9 -1.1 0.2 -1 -0.4 0.2 -1.1 0.8 -1.3 -1.3 0.2zM98.9,215.5l0.7 1.1 -0.9 -0.4 -0.6 0.4 -0.4 -0.3 -0.7 0 -0.2 -0.4 -0.5 0.1 0.2 -0.2 -0.5 -0.3 -0.2 -0.8 0.8 -0.3 1 0.3 0.2 0.4 0.7 -0.1zM102.4,203.9l-0.8 -0.6 -1.4 0.2 -1.2 -1.4 0.3 -1 -0.5 -0.7 1.8 -0.1 0.3 0.4 0.6 0.1 0.3 1.2 -0.8 -0.2 0.3 0.3 -0.2 0.4 0.2 0.3 2.1 1 0.7 0.8 0 2.1 -0.2 -0.1zM75.9,113.5l0 -0.2 -0.3 0.1 -0.1 -0.6 0.5 -0.1 -0.5 -0.2 0.9 -0.4zM43.2,118.3l-0.7 -0.4 -0.3 0.2 -0.6 -0.3 1.1 -0.3 0.6 0.3zM6.5,132.7l-0.5 -0.2 0.9 -0.5 -0.3 -0.3 -1.3 0.4 0.3 -0.6 0.8 -0.2 0 -0.3 1 -0.2 0.1 -0.4 0.7 0.3 -0.2 0.5 0.8 0.2 -1 0.7 -0.5 -0.1zM62.0,171.8l-0.5 -0.4 -0.8 0.4 -1.5 -0.9 -0.2 -0.5 0.9 -0.1 1.9 0.4 0.4 0.6zM79.8,185.1l0.7 -0.3 0 0.4 -0.7 0.5 -0.3 -0.7zM68.2,186.1l-0.9 -1.4 0 -0.9 0.5 0 -0.2 -0.2 0.3 -0.6 0.3 0.4 0.5 0 0 0.4 0.6 -0.1 1 0.6 0.5 -0.2 0.6 1.7 0.5 0 0.7 0.7 1.2 -0.1 0.3 0.4 -0.3 0.1 -0.4 1 -0.5 0.3 -0.9 -0.5 -0.7 0.2 -0.9 -0.8 -0.8 0.4 -0.3 -0.3 -0.6 0.4 -0.9 -1zM77.7,183.7l-0.4 -0.5 -1.1 -0.5 0.1 -0.4 0.7 0.4 1 0 -0.5 0.4zM80.6,174.7l0.1 -1.9 0.3 0.1 0.3 -0.4 -0.1 0.6 0.6 0.2 -0.8 0 -0.3 0.8 0.2 0.3 -0.3 0zM82.2,173.8l-0.1 -0.2 0.3 -0.2 -0.3 -0.2 0.7 -0.7 0.2 0.5zM126.1,239.5l0.8 -0.9 1.5 0 -0.2 0.5 -0.6 0.1 -0.1 0.3 1.2 0.3 1.6 -0.1 1.1 0.9 0.9 0 0.6 1.3 0.7 -0.1 -0.8 0.9 -1.2 0 -1.3 -0.5 -1 -1 -2.5 -1.3 -1.4 0.4 -1 -0.4 -1 -2 0.7 0 0.9 -0.7 0.5 0 0.6 0.5 0.2 0.7 -0.4 0.2 -0.4 -0.3 -0.2 0.4 -0.3 -0.2 0.1 0.4 0.2 0.4 0.4 0.1 0 0.3 0.3 0.2zM133.7,257.0l-0.6 -1.7 -0.8 -0.9 -1.6 -0.9 -1.4 -1.6 -0.4 -1.2 0.3 -1.1 -0.8 -2.3 1.4 0.4 0 0.5 1.1 0.8 0.7 0.9 1 0.3 1.3 -0.1 0.3 0.3 0.1 0.8 -0.3 0.5 0.5 0.7 -0.2 0.7 1.5 1.9 -0.7 1.8 0.4 1 -1 1.2 -0.4 -0.2zM408.4,368.9l-1 -0.1 -0.1 -0.3 1 0.1zM350.2,380.3l0.2 0.1 -0.7 0.7 -0.1 -0.3 0.6 -0.5 -0.4 -0.2 1 -0.2zM387.5,392.9l0.2 -0.5 0.6 -0.1 0.5 -1 1.2 -0.2 -0.2 0.5 -0.5 -0.1 -0.6 1.3 -0.7 0 -0.4 0.6zM386.3,393.9l-0.3 -0.2 -0.5 0.1 -0.1 -0.2 0.4 -0.3 0 -0.4 0.3 0.1 0.6 -0.3 0.1 0.4 0.2 -0.1zM381.2,392.6l0.3 1 -1.2 0.4 -0.3 0.5 -1.5 -0.8 0.6 -0.5 0.6 0.4 0.5 -0.1 0.2 -0.5 0.4 0.1 0.3 -0.7zM485.5,448.4l0.1 1.9 -0.3 1 0 1.1 0.4 0.4 0 2.5 -0.2 1 -0.6 0.2 -0.4 0.5 0.2 0.4 0.4 0 -0.3 0.3 0.2 0.9 -0.3 -0.1 -0.2 0.5 -0.7 0 0.2 1 -0.7 -0.2 -0.5 0.3 0.2 -0.2 -0.6 -0.5 0 0.7 -0.7 0.3 -0.2 0.5 0.5 0.6 0.7 -0.9 0.6 0 0.2 0.5 0.9 -0.2 0 0.3 -0.7 0.8 -0.1 0.8 -0.7 0.1 -1.2 1.2 -0.5 0.1 0.4 0.6 -0.5 0.8 0.3 0.2 0.3 -0.2 0 0.8 -0.4 0.6 -0.2 0 0.3 0.3 -0.4 -0.1 -0.7 1 -0.7 0.2 0.2 0.7 -0.2 0.6 -0.2 0 0.2 0.5 1.3 -1.2 -0.1 0.7 -0.8 1 -0.5 1.3 -1.3 0 -0.4 -0.9 -0.6 0 0.3 -0.2 -1 -0.2 0.1 -0.3 -1.2 0.4 0 -1 0.9 -1.4 -0.8 -0.1 -0.2 -0.3 -0.3 0.4 -0.4 -0.1 -0.1 -1 0.4 -0.6 -1.3 1 -0.1 -0.7 -0.5 0.4 -0.2 -0.7 -0.5 0.1 -0.2 -0.5 -0.4 0.6 -0.8 -0.9 -0.6 0.1 -0.3 -0.3 -0.4 0.3 -0.2 -0.8 -1 0 0.2 -0.5 -0.4 -0.3 -1.2 0.2 0.5 -0.7 -0.1 -0.7 -0.2 0.3 -0.1 -0.3 -0.7 0.2 -0.5 -0.6 -0.6 0 -0.2 -0.5 0.6 -0.3 -0.3 -0.3 0 -0.4 -0.3 0.1 -0.3 -0.3 0.4 -0.3 0.2 -0.6 -0.2 -0.4 0.3 -0.7 0.2 0 0.1 -0.4 0.5 0.6 1 -0.9 0.7 0 0.3 -1.1 1.1 -0.4 0 -0.6 -2.3 -0.2 -1 -0.9 -1 0.7 0.1 -0.4 -0.5 -0.3 0.4 -0.8 -0.3 -0.5 -2.2 1 -0.1 -0.9 -1.5 0 0 -0.5 0.5 -0.1 0.3 0.2 1.5 -1.2 0.1 -0.3 -0.7 -0.7 0 -0.3 0.9 0.1 0.4 -0.6 0.7 0 0.4 -1 -1.1 -0.7 1.2 -0.2 0.1 -0.8 -0.3 -0.8 0.7 -0.3 0 -0.3 -0.7 -1.4 -0.6 0.1 -0.3 -0.5 -0.4 0.1 0 0.7 -0.7 0.4 -1.5 0.2 -1.1 -0.3 -1.1 0.7 0.3 -0.3 -0.3 -0.4 0.5 -1.2 -0.5 -0.2 0 -0.6 -0.4 0 -0.1 -0.6 0.7 -0.3 1.1 0.1 0.5 -0.4 0.2 -0.5 -0.5 -0.6 0.2 -0.6 0.8 -0.7 1.1 -0.1 0.3 -0.3 -0.1 -0.3 0.6 0 0.2 -0.5 -0.3 -0.6 -0.6 0 -0.7 -2.3 -0.3 -0.1 -0.3 0.4 -0.5 0 -0.2 0.2 -0.4 -0.9 -0.8 -0.1 -0.4 -0.6 -1 0.3 0.4 -0.7 -0.2 -0.4 -0.9 0.3 1.1 -1.1 -1 -0.1 0.1 -0.3 0.6 -0.1 -0.2 -0.5 0.1 -0.8 -0.4 0.1 0.3 -0.5 -0.4 -0.2 0.3 -0.4 -0.4 -0.2 -0.4 0.2 -0.4 -0.5 1.1 -0.1 1.5 -0.8 0.7 0.2 1.8 -0.8 -0.2 -0.6 -0.4 -0.1 0 -0.5 -0.5 -0.4 -0.6 0.1 -0.4 -0.2 0 -0.4 -0.9 0.2 -0.1 -0.5 1 -0.6 -0.5 -0.9 -0.8 -0.1 -1.1 1 0.1 -0.6 -0.3 -0.1 0.2 -0.7 -0.4 -0.3 0.1 -0.6 0.2 0.4 0.5 0.1 0.3 -0.2 0 -0.5 1 -0.1 -0.1 -1.5 0.6 -0.2 0.7 0.4 0.4 -0.2 0.2 -0.9 -0.5 -0.3 0.7 -0.1 -0.1 -0.6 0.5 -0.6 -0.2 -0.4 -0.8 0.1 0.5 -1 0 -0.9 0.3 -0.2 0.3 0.2 0.5 -0.6 0.7 0.1 -0.3 -0.5 0.4 -0.5 -0.2 -0.2 0.2 -0.3 -0.2 -0.7 -0.3 0 0 -0.3 0.6 -0.3 0 1 1 -0.4 0.2 0.1 -0.1 0.5 0.7 0.1 0.8 -0.7 -0.2 -0.6 0.4 -0.4 -0.3 -0.5 0.9 -0.2 0.1 0.2 0.6 -0.5 0.6 0.2 0.5 -0.8 -0.1 -0.2 1 0 0.4 -0.5 0.4 0 -0.1 -0.3 0.5 0.6 1.8 -0.5 0.4 0.1 0.5 -0.5 1 -0.4 -0.1 -1.7 0.5 0.2 0.5 -1.1 0.5 0 0.8 -0.8 0.3 0.1 0.9 -0.4 1.2 0.6 0.7 -0.5 0.4 0.7 0.9 0.1 -0.2 0.6 0.5 0.2 0.6 1.3 0.9 -0.7 0.3 -0.4 0 -0.9 0.4 -0.3 0.4 -1 -0.3 -1 0.1 -1.6 -1 -1.7 1 -1.6 -0.4 -0.3 -0.2 -1.2 1.3 -1.3 -0.4 -0.2 0.3 -0.8 -0.4 -0.3 0.1 -0.8 -0.3 -1.2 0.6 -0.6 0.5 0.1 0.3 -0.3 0.8 0.2 0.4 -0.3 1.5 1.3 -0.4 1.1 0.5 1.3 0.3 2.6 -0.1 0.3 0.2 0.4 0 1.4 0.4 1.5 -0.8 2.2 -0.7 4.2 0.5 1.6 1.9 2.9 0.4 1.5 -0.1 2.8 0.5 2.9 -0.4 2.7 0.9 4.3 -0.2 2.4 0.2 1.8 -0.3 4.4 -4.4 6.9 -0.1 2.2 -0.5 1.9z';
+
+  const COUL = ['#4f9d73', '#9bb64a', '#e0b83c', '#e58a3a', '#d9534f'];          // bon → mauvais
+  const COUCHES_FR = {
+    nuages: { nom: 'Nuages', unite: 'Couche et base (centaines de ft) · couleur = plafond BKN/OVC', seuils: [2500, 1500, 700, 300], sens: 1,
+      val: s => s.plafond, txt: s => s.plafond == null ? '–' : String(Math.round(s.plafond / 100)).padStart(3, '0'),
+      bulle: s => {                                                  // [type de couche, base en centaines de ft]
+        const h = x => String(Math.round(x / 100)).padStart(3, '0');
+        if (s.plafond != null) return [s.couv === 'VV' ? 'VV' : s.couv, h(s.plafond)];
+        if (s.bas) return [s.bas.c, h(s.bas.h)];
+        return [s.cav ? 'CVK' : 'CLR', ''];
+      },
+      leg: ['≥ 2500 ft', '≥ 1500', '≥ 700', '≥ 300', '< 300'] },
+    vent: { nom: 'Vent', unite: 'Vent ou rafales en kt · flèche = origine du vent', seuils: [10, 15, 20, 28], sens: -1,
+      val: s => s.spd == null ? null : Math.max(s.spd, s.gst || 0), txt: s => s.spd == null ? '–' : String(Math.max(s.spd, s.gst || 0)),
+      leg: ['≤ 10 kt', '≤ 15', '≤ 20', '≤ 28', '> 28'] },
+    visi: { nom: 'Visibilité', unite: 'Visibilité en kilomètres', seuils: [8000, 5000, 3700, 1600], sens: 1,
+      val: s => s.vis, txt: s => s.vis == null ? '–' : s.vis >= 9999 ? '10+' : (s.vis / 1000).toFixed(s.vis >= 5000 ? 0 : 1),
+      leg: ['≥ 8 km', '≥ 5 km', '≥ 3,7 km', '≥ 1,6 km', '< 1,6 km'] }
+  };
+  const classe = (c, v) => {                                       // v null → on prend « bon » (pas de plafond, etc.)
+    if (v == null) return c === COUCHES_FR.vent ? 0 : 0;
+    const t = c.seuils;
+    for (let i = 0; i < 4; i++) if (c.sens > 0 ? v >= t[i] : v <= t[i]) return i;
+    return 4;
+  };
+
+  // Lit les groupes d'un message (METAR ou période de TAF) : renvoie seulement ce qui y figure
+  function lire(toks) {
+    const r = {}, nu = [];
+    for (const t of toks) {
+      let m;
+      if (t === 'RMK') break;
+      if ((m = t.match(/^(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?(KT|MPS)$/))) {
+        const f = m[4] === 'MPS' ? 1.944 : 1;
+        r.dir = m[1] === 'VRB' ? null : +m[1]; r.spd = Math.round(+m[2] * f); r.gst = m[3] ? Math.round(+m[3] * f) : 0; r.v = 1;
+      } else if (t === 'CAVOK') { r.vis = 9999; r.nuages = []; r.cav = true; }
+      else if (/^\d{4}$/.test(t) && !r.vis) { r.vis = +t; r.cav = false; }
+      else if (/^(NSC|SKC|NCD|CLR)$/.test(t)) { r.nuages = []; r.cav = false; }
+      else if ((m = t.match(/^(FEW|SCT|BKN|OVC|VV)(\d{3})/))) nu.push({ c: m[1], h: +m[2] * 100 });
+    }
+    if (nu.length) { r.nuages = nu; r.cav = false; }
+    return r;
+  }
+  const plafondDe = n => (n || []).filter(x => x.c === 'BKN' || x.c === 'OVC' || x.c === 'VV').reduce((a, x) => Math.min(a, x.h), Infinity);
+  const fin = (s, flags = {}) => {
+    const lay = [...(s.nuages || [])].sort((a, b) => a.h - b.h), bk = lay.find(x => x.c === 'BKN' || x.c === 'OVC' || x.c === 'VV');
+    return { dir: s.dir ?? null, spd: s.spd ?? null, gst: s.gst || 0, vis: s.vis ?? null,
+      plafond: bk ? bk.h : null, couv: bk ? bk.c : null, bas: lay[0] || null, cav: !!s.cav && !lay.length, nuages: s.nuages || [], ...flags };
+  };
+
+  function etatMetar(raw) {
+    const toks = raw.replace(/=\s*$/, '').trim().split(/\s+/), cut = toks.findIndex(t => /^(TEMPO|BECMG|NOSIG)$/.test(t));
+    const m = raw.match(/\b(\d\d)(\d\d)(\d\d)Z\b/);
+    return { ...fin(lire(cut > 0 ? toks.slice(0, cut) : toks)), quand: m ? dateMsg(m[1], m[2], m[3]) : null };
+  }
+
+  // TAF : état dominant (de base / FM / BECMG) à plusieurs instants du vol, pire cas avec les TEMPO / PROB
+  function etatTaf(raw, f) {
+    const toks = raw.replace(/=\s*$/, '').trim().split(/\s+/), per = periodesTaf(toks);
+    const valid = plage(toks.find(t => plage(t)) || '');
+    if (!valid || f.fin <= valid[0] || f.debut >= valid[1]) return null;
+    const tempo = p => p.toks[0] === 'TEMPO' || /^PROB/.test(p.toks[0]);
+    const effet = p => p.toks[0] === 'BECMG' ? ((p.toks.slice(0, 3).map(plage).find(Boolean) || [])[1] || p.deb) : p.deb;
+    const bases = per.filter(p => !tempo(p) && p.deb).map(p => ({ p, t: effet(p) })).sort((a, b) => a.t - b.t);
+    const aTemp = per.filter(p => tempo(p) && p.deb && p.fin && p.deb < f.fin && p.fin > f.debut);
+    const instants = [f.debut, new Date(+f.debut + 3600e3), new Date(+f.fin - 60e3)];
+    let pire = null, temp = false;
+    const pirer = (a, b) => { const pa = a.plafond ?? 1e9, pb = b.plafond ?? 1e9;
+      return { spd: Math.max(a.spd ?? -1, b.spd ?? -1), gst: Math.max(a.gst || 0, b.gst || 0),
+        vis: Math.min(a.vis ?? 1e5, b.vis ?? 1e5), plafond: Math.min(pa, pb), couv: pb < pa ? b.couv : a.couv, cav: !!(a.cav && b.cav),
+        bas: !a.bas ? b.bas : !b.bas ? a.bas : (b.bas.h < a.bas.h ? b.bas : a.bas),
+        dir: (b.spd ?? -1) > (a.spd ?? -1) ? b.dir : a.dir, nuages: b.nuages && b.nuages.length ? b.nuages : a.nuages }; };
+    for (const t of instants) {
+      let cur = {};
+      for (const b of bases) if (b.t <= t) cur = { ...cur, ...lire(b.p.toks) };
+      pire = pire ? pirer(pire, fin(cur)) : fin(cur);
+    }
+    for (const p of aTemp) { pire = pirer(pire, fin({ ...lire(p.toks) })); temp = true; }
+    const nul = v => v === 1e5 || v === 1e9 || v === -1 ? null : v;
+    return { dir: pire.dir ?? null, spd: nul(pire.spd), gst: pire.gst, vis: nul(pire.vis), plafond: nul(pire.plafond), couv: pire.couv || null, bas: pire.bas || null, cav: !!pire.cav, nuages: pire.nuages || [], temp };
+  }
+
+  const VILLES = {LFPG:'Paris CDG',LFPO:'Paris Orly',LFPB:'Le Bourget',LFPT:'Pontoise',LFPN:'Toussus',LFLL:'Lyon',LFLY:'Lyon Bron',LFML:'Marseille',LFMN:'Nice',LFBO:'Toulouse',LFBD:'Bordeaux',LFRS:'Nantes',LFRN:'Rennes',LFRB:'Brest',LFQQ:'Lille',LFST:'Strasbourg',LFSB:'Bâle-Mulhouse',LFBG:'Cognac',LFBL:'Limoges',LFBU:'Angoulême',LFBH:'La Rochelle',LFKJ:'Ajaccio',LFKB:'Bastia',LFKF:'Figari',LFKC:'Calvi',LFMP:'Perpignan',LFTH:'Toulon',LFTW:'Nîmes',LFMT:'Montpellier',LFMK:'Carcassonne',LFMU:'Béziers',LFMD:'Cannes',LFMV:'Avignon',LFMI:'Istres',LFMH:'Saint-Étienne',LFLC:'Clermont-Ferrand',LFLB:'Chambéry',LFLS:'Grenoble',LFLP:'Annecy',LFLW:'Aurillac',LFLX:'Châteauroux',LFJL:'Metz-Nancy',LFSN:'Nancy',LFSR:'Reims',LFSD:'Dijon',LFSQ:'Belfort',LFGJ:'Dole',LFOB:'Beauvais',LFAC:'Calais',LFAT:'Le Touquet',LFAQ:'Albert',LFAV:'Valenciennes',LFOH:'Le Havre',LFRK:'Caen',LFRC:'Cherbourg',LFRD:'Dinard',LFRO:'Lannion',LFRH:'Lorient',LFRV:'Vannes',LFRQ:'Quimper',LFRZ:'Saint-Nazaire',LFRI:'La Roche-sur-Yon',LFOT:'Tours',LFOJ:'Orléans',LFOE:'Évreux',LFOK:'Vatry',LFOP:'Rouen',LFOC:'Châteaudun',LFRM:'Le Mans',LFRG:'Deauville',LFBZ:'Biarritz',LFBP:'Pau',LFBT:'Tarbes',LFBM:'Mont-de-Marsan',LFCR:'Rodez',LFCC:'Cahors',LFBI:'Poitiers',LFBN:'Niort',LFBE:'Bergerac',LFBA:'Agen',LFBX:'Périgueux',LFBV:'Brive',LFBK:'Montluçon',LFCK:'Castres',LFMO:'Orange',LFMY:'Salon',LFMA:'Aix',LFMC:'Le Luc',LFNA:'Gap',LFKS:'Solenzara',LFCI:'Albi',LFCY:'Royan',LFEY:'Île d’Yeu',LFGA:'Colmar',LFSX:'Luxeuil',LFQB:'Troyes',LFQG:'Nevers'};
+  const nomVille = s => VILLES[s.id] || String(s.nom || s.id).split(/[\/,]/)[0].replace(/\b(Airport|Aeroport|Intl|International|Aerodrome|Air Base|AFB|Aeroclub)\b/gi, '').replace(/\s+/g, ' ').trim() || s.id;
+
+  const svg = document.getElementById('fr-svg'), zone = document.getElementById('fr-zone');
+  const pop = document.getElementById('fr-pop'), leg = document.getElementById('fr-leg'), modeEl = document.getElementById('fr-mode'), ageEl = document.getElementById('fr-age'), cptEl = document.getElementById('fr-cpt');
+  let data = null, couche = 'nuages', choisie = null;
+  try { couche = localStorage.getItem('fr_couche') || 'nuages'; } catch (e) {}
+  if (!COUCHES_FR[couche]) couche = 'nuages';
+
+  const hm = d => d.toISOString().slice(11, 16), pad = n => String(n).padStart(2, '0');
+  const mesAd = () => ids;                                        // mêmes aérodromes que les fiches du haut (liste par défaut comprise)
+  const NOMS = { nuages: 'Nuages', vent: 'Vent', visi: 'Visibilité' };
+  const W = 500, H = 480, ZMAX = 12;
+  const satUrl = (couche, b, w, h, t) => 'https://view.eumetsat.int/geoserver/wms?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=' + couche + '&STYLES=&CRS=EPSG:4326&BBOX=' + b + '&WIDTH=' + w + '&HEIGHT=' + h + '&FORMAT=image/jpeg&TIME=' + t;
+  const SATS = { off: 'Aucun', couleurs: 'Couleur', ir: 'IR', vis: 'Visible' };
+  const COUCHES_SAT = { couleurs: 'mtg_fd:rgb_geocolour', ir: 'mtg_fd:ir105_hrfi', vis: 'mtg_fd:vis06_hrfi' };
+  let sat = 'off', opac = 85; try { sat = localStorage.getItem('fr_sat') || 'off'; opac = +(localStorage.getItem('fr_op') || 85); } catch (e) {}
+  if (!SATS[sat]) sat = 'off';
+  // soleil sous l'horizon (ou presque) sur la France : le satellite voit mal les nuages bas et moyens la nuit
+  function soleilBas(t) {
+    const d = new Date(t), j = (d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5, rad = Math.PI / 180;
+    const dec = -23.44 * Math.cos(rad * 360 / 365 * (j + 10)), h = d.getUTCHours() + d.getUTCMinutes() / 60 + 2.5 / 15;
+    const ang = (h - 12) * 15 * rad, lat = 46.5 * rad;
+    const el = Math.asin(Math.sin(lat) * Math.sin(dec * rad) + Math.cos(lat) * Math.cos(dec * rad) * Math.cos(ang)) / rad;
+    return el < 5;
+  }
+  document.getElementById('fr-terre').setAttribute('d', TERRE);
+  const fond = document.getElementById('fr-fond'), pts = document.getElementById('fr-pts'), infoSat = document.getElementById('fr-satinfo');
+  const bboxDe = (x, y, w, h) => [(51.2 - (y + h) / K).toFixed(4), (x / KX - 5.3).toFixed(4), (51.2 - y / K).toFixed(4), ((x + w) / KX - 5.3).toFixed(4)].join(',');
+  const iso = t => t.toISOString().slice(0, 19) + '.000Z';
+  let heureSat = null, cleDetail = '', jeton = 0;
+  function majSat() {                                             // fond : vue d'ensemble + détail net quand on zoome (même heure, même cadre)
+    zone.classList.toggle('sat-on', sat !== 'off');
+    document.querySelector('.fr-sat').classList.toggle('on', sat !== 'off');
+    infoSat.hidden = sat === 'off';
+    if (sat === 'off') { fond.innerHTML = ''; fond.dataset.sat = ''; cleDetail = ''; heureSat = null; return; }
+    const lay = COUCHES_SAT[sat];
+    fond.style.opacity = opac / 100;
+    if (fond.dataset.sat !== sat) {                               // nouvelle image de fond
+      fond.dataset.sat = sat; fond.innerHTML = ''; cleDetail = ''; heureSat = null;
+      infoSat.textContent = 'Chargement de l’image…';
+      // heure de l'image : donnée par le robot (dernière image publiée) ; sinon le service renvoie la plus récente
+      const mien = ++jeton, tr = data?.sat?.[sat] ? new Date(data.sat[sat]) : null, exacte = tr && Date.now() - tr < 3 * 3600e3;
+      const t = exacte ? tr : new Date(), url = satUrl(lay, bboxDe(0, 0, W, H), 1000, 960, iso(t)), im = new Image();
+      im.onload = () => {
+        if (mien !== jeton) return;
+        heureSat = t;
+        fond.innerHTML = `<image class="base" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" href="${url}"/>`;
+        infoSat.textContent = 'Meteosat · ' + (exacte ? 'image de ' + hm(t) + ' UTC' : 'dernière image disponible') + ' · © EUMETSAT' + (soleilBas(t) ? ' · nuit : nuages bas peu visibles' : '');
+        majSat();
+      };
+      im.onerror = () => { if (mien === jeton) infoSat.textContent = 'Satellite indisponible'; };
+      im.src = url;
+      return;
+    }
+    const d = fond.querySelector('.detail');
+    if (!heureSat) return;
+    if (vue.z < 2.2) { if (d) d.remove(); cleDetail = ''; return; }
+    const x = vue.x, y = vue.y, w = W / vue.z, h = H / vue.z, cle = [sat, x.toFixed(2), y.toFixed(2), vue.z.toFixed(2)].join('|');
+    if (cle === cleDetail) return; cleDetail = cle;
+    const pxw = Math.min(1100, Math.round(ZONE_PX() * 2)), pxh = Math.round(pxw * H / W), url = satUrl(lay, bboxDe(x, y, w, h), pxw, pxh, iso(heureSat));
+    const img = new Image(); img.onload = () => {
+      if (cleDetail !== cle) return;                              // la vue a bougé entre-temps : on abandonne
+      fond.querySelector('.detail')?.remove();
+      fond.insertAdjacentHTML('beforeend', `<image class="detail" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none" href="${url}"/>`);
+    }; img.src = url;
+  }
+  const vue = { z: 1, x: 0, y: 0 };                               // coin haut-gauche de la vue (unités de la carte) et zoom
+  const ZONE_PX = () => zone.clientWidth || 360;
+
+  // mes aérodromes absents du fichier du robot : ajoutés avec leurs coordonnées et les METAR / TAF des fiches (CheckWX)
+  const extras = {};
+  async function completer() {
+    const connus = new Set((data?.stations || []).map(s => s.id));
+    let ajout = false;
+    for (const id of mesAd()) {
+      if (connus.has(id) || extras[id]) continue;
+      try { const [lat, lon] = await coords(id); extras[id] = { id, nom: id, lat: +lat, lon: +lon, metar: null, taf: null }; ajout = true; } catch (e) {}
+    }
+    if (ajout) dessiner();
+  }
+  const brutFiche = (type, id) => document.querySelector(`.checkwx-container[data-type="${type}"][data-station="${id}"] .checkwx-item[data-brut]`)?.dataset.brut;
+  function calculer() {                                           // état de chaque station selon METAR / TAF
+    const f = fenetreVol(), mes = mesAd(), connus = new Set((data?.stations || []).map(s => s.id));
+    const liste = (data?.stations || []).concat(Object.values(extras).filter(x => mes.includes(x.id) && !connus.has(x.id)));
+    return liste.map(s0 => {
+      let s = s0;
+      if (!s.taf) { const t = brutFiche('TAF', s.id); if (t) s = { ...s, taf: t }; }
+      // METAR « en direct » des fiches (CheckWX) : plus récent que le fichier du robot (jusqu'à 30-60 min de retard) → on le préfère
+      const live = document.querySelector(`.checkwx-container[data-type="METAR"][data-station="${s0.id}"] .checkwx-item[data-brut]`)?.dataset.brut;
+      if (live && /^(METAR|SPECI)?\s*\w{4}\s+\d{6}Z/.test(live)) {
+        const ql = etatMetar(live).quand, qr = s0.metar ? etatMetar(s0.metar).quand : 0;
+        if (ql && (!qr || ql > qr)) s = { ...s0, metar: live };
+      }
+      let e = null, src = 'METAR', vieux = false;
+      if (f) { src = 'TAF'; if (s.taf) e = etatTaf(s.taf, f); }
+      else if (s.metar) { e = etatMetar(s.metar); vieux = !e.quand || Date.now() - e.quand > 3 * 3600e3; }
+      return { s, e, src, vieux };
+    });
+  }
+
+  function cadrer() {                                             // garde la carte dans la vue
+    vue.z = Math.max(1, Math.min(ZMAX, vue.z));
+    const w = W / vue.z, h = H / vue.z;
+    vue.x = Math.max(0, Math.min(W - w, vue.x)); vue.y = Math.max(0, Math.min(H - h, vue.y));
+    svg.setAttribute('viewBox', `${vue.x.toFixed(2)} ${vue.y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`);
+  }
+
+  let calc = [];
+  function dessiner(recalc = true) {
+    if (!data) return;
+    cadrer();
+    const f = fenetreVol(), c = COUCHES_FR[couche], mes = mesAd();
+    if (recalc) calc = calculer();
+    const age = data.maj ? Math.round((Date.now() - new Date(data.maj)) / 60000) : null;
+    modeEl.innerHTML = '<i></i>' + (f ? `TAF · vol ${hm(f.debut)} → ${hm(f.fin)} UTC` : 'METAR · observations actuelles');
+    modeEl.title = f ? 'Pire cas des prévisions TAF pendant la durée du vol' : 'Choisissez une heure de décollage en haut pour passer aux TAF';
+    ageEl.textContent = age != null ? 'Données il y a ' + (age < 90 ? age + ' min' : Math.round(age / 60) + ' h') : '';
+    // aérodromes affichés : les plus importants d'abord (les miens, puis ceux avec TAF), sans chevauchement à l'écran
+    const w = W / vue.z, h = H / vue.z, px = ZONE_PX() / w, marge = 14 / px;      // px par unité de carte
+    const prio = o => (o.s.id === choisie ? 4e6 : 0) + (mes.includes(o.s.id) ? 3e6 : 0) + (o.s.taf ? 2e6 : 0) + (o.s.metar ? 1e6 : 0) + (VILLES[o.s.id] ? 5e5 : 0) - o.s.id.charCodeAt(3) * 100 - o.s.id.charCodeAt(2);
+    const visibles = calc.filter(o => { const x = X(o.s.lon), y = Y(o.s.lat); return x > vue.x - marge && x < vue.x + w + marge && y > vue.y - marge && y < vue.y + h + marge; })
+      .sort((a, b) => prio(b) - prio(a));
+    const pris = [], boites = [];
+    for (const o of visibles) {
+      const x = X(o.s.lon) * px, y = Y(o.s.lat) * px, nom = nomVille(o.s), lw = Math.max(22, nom.length * 4.6);
+      const b = { x1: x - lw / 2 - 2, x2: x + lw / 2 + 2, y1: y - 13, y2: y + 25 };
+      if (boites.some(q => b.x1 < q.x2 && b.x2 > q.x1 && b.y1 < q.y2 && b.y2 > q.y1) && !mes.includes(o.s.id) && o.s.id !== choisie) continue;
+      boites.push(b); pris.push({ ...o, nom });
+    }
+    const k = 1.0 / px;                                            // taille des bulles fixe à l'écran, quel que soit l'écran ou le zoom
+    let g = '';
+    pris.sort((a, b) => b.s.lat - a.s.lat).forEach(({ s, e, vieux, nom }) => {
+      const v = e ? c.val(e) : null, coul = !e ? '#9a9aa0' : COUL[classe(c, v)];
+      let fleche = '';
+      if (e && couche === 'vent' && e.spd != null && e.dir != null && e.spd > 0)
+        fleche = `<path class="fle" transform="rotate(${e.dir})" d="M0,-12 L-4,-19 L4,-19Z"/>`;
+      g += `<g class="st${vieux ? ' vieux' : ''}${mes.includes(s.id) ? ' mien' : ''}${choisie === s.id ? ' sel' : ''}" data-id="${s.id}" transform="translate(${X(s.lon).toFixed(1)},${Y(s.lat).toFixed(1)}) scale(${k.toFixed(3)})" style="--tx:${X(s.lon).toFixed(1)}px;--ty:${Y(s.lat).toFixed(1)}px">`
+        + `<circle r="${c.bulle && e ? 11.5 : 10}" fill="${coul}"/>${fleche}`
+        + (c.bulle && e ? (b2 => `<text class="t1" y="${b2[1] ? -3.8 : 0}">${b2[0]}</text>${b2[1] ? `<text y="4.6">${b2[1]}</text>` : ''}`)(c.bulle(e)) : `<text>${e ? c.txt(e) : '?'}</text>`)
+        + `<text class="oaci" y="${c.bulle && e ? 13.5 : 12}">${esc(nom)}</text></g>`;
+    });
+    pts.innerHTML = g; majSat();
+    if (!svg.dataset.fait) { svg.dataset.fait = 1; svg.classList.add('init'); setTimeout(() => svg.classList.remove('init'), 900); }
+    cptEl.textContent = pris.length + ' / ' + calc.length + ' aérodromes';
+    leg.innerHTML = '<div class="fr-bar">' + c.leg.map((t, i) => `<span><b style="background:${COUL[i]}"></b>${t}</span>`).join('') + '</div>'
+      + `<div class="fr-unite"><span>${c.unite}</span><em><i></i>sans donnée</em></div>`;
+    if (choisie) { marquer(); posPop(); } else pop.hidden = true;
+  }
+
+  function montrer(id, tourner = true) {
+    const o = calc.find(x => x.s.id === id); if (!o) return;
+    choisie = id; const { s, e, src } = o, f = fenetreVol();
+    const C = COUCHES_FR, pt = (cl, v) => `<i style="background:${v == null ? '#9a9aa0' : COUL[classe(cl, v)]}"></i>`;
+    const vent = !e || e.spd == null ? '–' : (e.dir == null ? 'Variable' : String(e.dir).padStart(3, '0') + '°') + ' ' + e.spd + ' kt';
+    const visi = !e || e.vis == null ? '–' : e.vis >= 9999 ? '10 km +' : (e.vis / 1000).toFixed(1).replace('.', ',') + ' km';
+    const pl = !e ? '–' : e.plafond == null ? 'Aucun' : e.couv + ' ' + String(Math.round(e.plafond / 100)).padStart(3, '0');
+    const tuiles = e ? `<div class="fr-t">
+        <div><small>${pt(C.vent, Math.max(e.spd ?? 0, e.gst || 0))}Vent</small><b>${vent}</b><em>${e.gst ? 'rafales ' + e.gst + ' kt' : 'pas de rafales'}</em></div>
+        <div><small>${pt(C.visi, e.vis)}Visibilité</small><b>${visi}</b><em>${e.vis != null && e.vis < 9999 ? e.vis + ' m' : '&nbsp;'}</em></div>
+        <div><small>${pt(C.nuages, e.plafond)}Plafond</small><b>${pl}</b><em>${e.plafond != null ? e.plafond + ' ft' : 'ni BKN ni OVC'}</em></div></div>
+      <p class="fr-nu">Nuages : <b>${e.nuages && e.nuages.length ? e.nuages.map(x => x.c + String(Math.round(x.h / 100)).padStart(3, '0')).join(' · ') : 'aucun'}</b>${e.temp ? ' · inclut des périodes TEMPO/PROB' : ''}</p>`
+      : `<p class="fr-nu">Pas de ${src} exploitable pour ${f ? 'ce vol' : 'cette station'}.</p>`;
+    pop.hidden = false; pop.scrollTop = 0;
+    pop.innerHTML = `<div class="fr-dh"><h4>${esc(nomVille(s))}</h4><span class="oa">${esc(s.id)}</span><span class="nom"></span><button type="button" id="fr-ferme" aria-label="Fermer">✕</button></div>${tuiles}`
+      + `<div class="fr-brut"><div><span>METAR</span><p>${esc((s.metar || 'indisponible').replace(/^(METAR|SPECI)\s+/, ''))}</p></div><div><span>TAF</span><p>${esc((s.taf || 'indisponible').replace(/^TAF\s+(AMD\s+|COR\s+)?/, ''))}</p></div></div>`;
+    document.getElementById('fr-ferme').onclick = fermer;
+    marquer(); posPop();
+  }
+  const marquer = () => svg.querySelectorAll('.st').forEach(g => g.classList.toggle('sel', g.dataset.id === choisie));
+  function fermer() { choisie = null; pop.hidden = true; marquer(); }
+  function posPop() {                                             // la bulle d'info suit l'aérodrome quand on déplace ou zoome la carte
+    if (!choisie || pop.hidden) return;
+    const o = calc.find(x => x.s.id === choisie); if (!o) { pop.hidden = true; return; }
+    const px = ZONE_PX() / (W / vue.z), bx = (X(o.s.lon) - vue.x) * px, by = (Y(o.s.lat) - vue.y) * px, zw = zone.clientWidth, zh = zone.clientHeight;
+    if (bx < -12 || bx > zw + 12 || by < -12 || by > zh + 12) { pop.style.visibility = 'hidden'; return; }
+    pop.style.visibility = 'visible';
+    const pw = pop.offsetWidth, ph = pop.offsetHeight, ecart = 14;
+    const left = Math.max(8, Math.min(zw - pw - 8, bx - pw / 2));
+    let top = by - ph - ecart, bas = false;
+    if (top < 8) { top = by + ecart; bas = true; }
+    top = Math.max(8, Math.min(zh - ph - 8, top));
+    pop.style.left = left + 'px'; pop.style.top = top + 'px'; pop.style.setProperty('--cx', Math.max(14, Math.min(pw - 14, bx - left)) + 'px'); pop.classList.toggle('bas', bas);
+  }
+
+  /* ----- zoom et déplacement : un doigt = déplacer, deux doigts = pincer, molette, boutons ----- */
+  const ptrs = new Map(); let dep = 0, dernier = null, pince = null, minuteur = 0;
+  const planif = () => { clearTimeout(minuteur); minuteur = setTimeout(() => dessiner(false), 120); };
+  function zoomAutour(facteur, px, py) {                          // (px, py) en pixels dans la zone
+    const r = zone.getBoundingClientRect(), u = ZONE_PX() / (W / vue.z);
+    const ax = vue.x + px / u, ay = vue.y + py / u;               // point de la carte sous le doigt
+    vue.z = Math.max(1, Math.min(ZMAX, vue.z * facteur));
+    const u2 = ZONE_PX() / (W / vue.z);
+    vue.x = ax - px / u2; vue.y = ay - py / u2;
+    cadrer(); posPop();
+  }
+  zone.addEventListener('pointerdown', e => { if (e.target.closest('.fr-zoom, .fr-pop')) return; zone.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); dep = 0; dernier = null;
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pince = Math.hypot(a.x - b.x, a.y - b.y); } });
+  zone.addEventListener('pointermove', e => {
+    const p = ptrs.get(e.pointerId); if (!p) return;
+    const r = zone.getBoundingClientRect(), u = ZONE_PX() / (W / vue.z);
+    if (ptrs.size === 1) {
+      const dx = e.clientX - p.x, dy = e.clientY - p.y; dep += Math.abs(dx) + Math.abs(dy);
+      if (dep > 6) { vue.x -= dx / u; vue.y -= dy / u; cadrer(); posPop(); planif(); }
+    } else if (ptrs.size === 2) {
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pince) { dep = 99; zoomAutour(d / pince, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); planif(); }
+      pince = d; return;
+    }
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  });
+  const fini = e => {
+    if (!ptrs.has(e.pointerId)) return;
+    const etaitClic = ptrs.size === 1 && dep <= 6 && e.type === 'pointerup';
+    ptrs.delete(e.pointerId); pince = null;
+    if (etaitClic) { const g = document.elementFromPoint(e.clientX, e.clientY)?.closest('.st'); if (g) { choisie = g.dataset.id; montrer(choisie); } else fermer(); }
+    else dessiner(false);
+  };
+  zone.addEventListener('pointerup', fini); zone.addEventListener('pointercancel', fini);
+  zone.addEventListener('wheel', e => { if (e.target.closest('.fr-pop')) return; e.preventDefault(); const r = zone.getBoundingClientRect();
+    zoomAutour(Math.exp(-e.deltaY * 0.0025), e.clientX - r.left, e.clientY - r.top); planif(); }, { passive: false });
+  zone.addEventListener('dblclick', e => { const r = zone.getBoundingClientRect(); zoomAutour(2, e.clientX - r.left, e.clientY - r.top); dessiner(false); });
+  const bouton = f => () => { zoomAutour(f, ZONE_PX() / 2, ZONE_PX() * H / W / 2); dessiner(false); };
+  document.getElementById('fr-plus').onclick = bouton(1.8);
+  document.getElementById('fr-moins').onclick = bouton(1 / 1.8);
+  document.getElementById('fr-reset').onclick = () => { vue.z = 1; vue.x = 0; vue.y = 0; dessiner(false); };
+
+  const segCouche = () => segment(document.getElementById('fr-couche'), NOMS, couche, k => {
+    couche = k; try { localStorage.setItem('fr_couche', k); } catch (e) {} segCouche(); dessiner(false); });
+  const segSat = () => { segment(document.getElementById('fr-sat-seg'), SATS, sat, k => { sat = k; try { localStorage.setItem('fr_sat', k); } catch (e) {} segSat(); dessiner(false); }); };
+  document.getElementById('fr-op').value = opac;
+  document.getElementById('fr-op').oninput = e => { opac = +e.target.value; fond.style.opacity = opac / 100; try { localStorage.setItem('fr_op', opac); } catch (er) {} };
+  window.majFrance = dessiner;
+  setTimeout(() => { segCouche(); segSat(); }, 0);
+  addEventListener('resize', () => dessiner(false));
+  // meteo.json est publié sur la branche « cartes » (sans historique), voir .github/workflows/cartes-meteo.yml
+  fetch('https://raw.githubusercontent.com/OlivierMCE/EasyNotam/cartes/cartes/meteo.json?t=' + Date.now(), { cache: 'no-store' })
+    .then(r => { if (!r.ok) throw 0; return r.json(); })
+    .then(d => { data = d; dessiner(); completer(); })
+    .catch(() => { modeEl.innerHTML = '<i></i>Données pas encore téléchargées'; ageEl.textContent = 'lancez le workflow GitHub'; });
+  setInterval(dessiner, 5 * 60000);
+}
+</script>
+<div id="porte" data-mode="connexion">
+  <div class="porte-c">
+    <div class="porte-logo"><svg width="28" height="28" viewBox="0 0 26 26" fill="none" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="7" fill="currentColor"/><path d="M6 17.5 13 7l7 10.5" stroke="var(--bg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>EasyBrief</div>
+    <div><h2>Accès privé</h2><p class="sous">Connectez-vous pour utiliser l’application.</p></div>
+    <div class="porte-seg" role="tablist"><button type="button" id="t-conn" role="tab" aria-selected="true">Connexion</button><button type="button" id="t-crea" role="tab" aria-selected="false">Créer un compte</button></div>
+    <form id="porte-form" novalidate>
+      <label>E-mail<input id="p-mail" type="email" autocomplete="username" inputmode="email" autocapitalize="off" required></label>
+      <label>Mot de passe<input id="p-mdp" type="password" autocomplete="current-password" required></label>
+      <label data-seul="creation">Code d’invitation<input id="p-code" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+      <div id="porte-msg" role="status"></div>
+      <button id="porte-go" type="submit">Se connecter</button>
+      <button id="porte-oubli" type="button">Mot de passe oublié ?</button>
+    </form>
+  </div>
+</div>
+<div id="compte" hidden><span id="compte-mail"></span><button type="button" id="compte-sortie">Se déconnecter</button></div>
+</body>
+</html>
+

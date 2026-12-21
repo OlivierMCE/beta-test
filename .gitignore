@@ -1,0 +1,5 @@
+notam/
+__pycache__/
+# publiés sur la branche « cartes » (sans historique), pas sur main
+cartes/meteo.json
+cartes/fronts-*.png

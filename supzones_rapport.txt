@@ -1,0 +1,4 @@
+SUP AIP dont les contours sont incomplets (trouvées / annoncées) :
+  162/2026 : 1 / 2
+  193/2026 : 0 / 1
+Total : 2

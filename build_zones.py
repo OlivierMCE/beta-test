@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+"""Construit zones.js (contours des zones R, D, P, TRA, TSA, TMA, CTR...) à partir de l'eAIP France du SIA.
+Lit les sections ENR 5.1, ENR 5.2 et ENR 2.1. Aucune bibliothèque externe n'est nécessaire."""
+import html, json, math, os, re, sys, time, urllib.request
+
+SITE = 'https://www.sia.aviation-civile.gouv.fr'
+SORTIE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'zones.js')
+SORTIE_INFO = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'zinfo.json')   # classe, limites, contact, fréquences (carte Navigation)
+SECTIONS = ['FR-ENR-5.1-fr-FR.html', 'FR-ENR-5.2-fr-FR.html', 'FR-ENR-2.1-fr-FR.html']
+MOIS = {'JAN': 1, 'FEB': 2, 'MAR': 3, 'APR': 4, 'MAY': 5, 'JUN': 6, 'JUL': 7, 'AUG': 8, 'SEP': 9, 'OCT': 10, 'NOV': 11, 'DEC': 12}
+UA = {'User-Agent': 'Mozilla/5.0 (compatible; TriNotam-maj/1.0)'}
+
+NUM = r"(\d+)\s*°\s*(\d+)\s*['’′]\s*(\d+(?:[.,]\d+)?)\s*['’\"″”′]{0,2}\s*([NS])\s*[,\-–]?\s*(\d+)\s*°\s*(\d+)\s*['’′]\s*(\d+(?:[.,]\d+)?)\s*['’\"″”′]{0,2}\s*([EWO])"
+RE_TOKEN = re.compile(
+    r'(?P<circ>cercle de (?P<cr>[\d.,]+)\s*(?P<cu>NM|km|m)\s*(?:de rayon\s+)?centr[ée]e?\s+sur\s*:?\s*(?:le point\s*:?\s*)?(?:[A-Z]{4}\s*ARP\s*)?(?:PSN\s*:?\s*)?(?P<cc>' + NUM + r'))'
+    r'|(?P<arc>arc\s+(?:de\s+cercle\s+)?(?:(?P<dir>anti[\s-]?horaire|horaire)\s+)?de\s+(?P<ar>[\d.,]+)\s*(?P<au>NM|km|m)\s*(?:de rayon\s+)?centr[ée]e?\s+sur\s*:?\s*(?:le point\s*:?\s*)?(?:[A-Z]{4}\s*ARP\s*)?(?:PSN\s*:?\s*)?(?P<ac>' + NUM + r'))'
+    r'|(?P<front>fronti[eè]re\b)'
+    r'|(?P<v>' + NUM + r')', re.I)
+RE_V = re.compile(NUM)
+# Coordonnées compactes « 495834N, 0040854E » (certaines CBA) : réécrites au format 49°58'34"N 004°08'54"E
+RE_COMPACT = re.compile(r'(?<!\d)(\d{2})(\d{2})(\d{2}(?:[.,]\d+)?)\s*([NS])\s*[,\-–]?\s*(\d{3})(\d{2})(\d{2}(?:[.,]\d+)?)\s*([EWO])(?![A-Za-z])')
+
+
+def dms_texte(t):
+    return RE_COMPACT.sub(lambda m: '%s°%s\'%s"%s %s°%s\'%s"%s' % m.groups(), t)
+
+
+# Contour de la France métropolitaine (IGN, simplifié à ~150 m) pour suivre les tronçons « Frontière franco-... »
+FRONTIERE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'frontiere.json')))
+
+
+def le_long_frontiere(p0, p1):
+    """Sommets de la frontière entre p0 et p1 (le plus court des deux sens), si les deux points en sont proches."""
+    k = math.cos(math.radians(p0[0]))
+    def d2(a, b): return ((a[0] - b[0]) * 60) ** 2 + ((a[1] - b[1]) * 60 * k) ** 2
+    i0 = min(range(len(FRONTIERE)), key=lambda i: d2(FRONTIERE[i], p0))
+    i1 = min(range(len(FRONTIERE)), key=lambda i: d2(FRONTIERE[i], p1))
+    if d2(FRONTIERE[i0], p0) > 9 or d2(FRONTIERE[i1], p1) > 9 or i0 == i1:   # plus de 3 NM : on garde le segment droit
+        return []
+    n = len(FRONTIERE)
+    av, ar = (i1 - i0) % n, (i0 - i1) % n
+    pas = 1 if av <= ar else -1
+    out, i = [], i0
+    while True:
+        i = (i + pas) % n
+        if i == i1:
+            break
+        out.append(tuple(FRONTIERE[i]))
+    return out
+
+
+def get(url, essais=4):
+    for i in range(essais):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=180) as r:
+                return r.read()
+        except Exception as e:
+            if i == essais - 1:
+                raise
+            print('  nouvel essai (%s)' % e)
+            time.sleep(4 * (i + 1))
+
+
+def dossier_airac():
+    """Nom du dossier eAIP en vigueur et date AIRAC, lus sur la page d'accueil du SIA (sinon calculés)."""
+    try:
+        page = get(SITE + '/').decode('utf-8', 'replace')
+        m = re.search(r'dvd(?:/|%2F)eAIP_(\d{1,2})_([A-Z]{3})_(\d{4})(?:/|%2F)FRANCE', page, re.I)
+        if m:
+            jj, mmm, aaaa = int(m.group(1)), m.group(2).upper(), int(m.group(3))
+            return 'eAIP_%02d_%s_%d' % (jj, mmm, aaaa), '%d-%02d-%02d' % (aaaa, MOIS[mmm], jj)
+        print('Dossier eAIP non trouvé sur la page d\'accueil : calcul de la date AIRAC.')
+    except Exception as e:
+        print('Page d\'accueil illisible (%s) : calcul de la date AIRAC.' % e)
+    import datetime
+    ref = datetime.date(2026, 10, 29)  # début d'un cycle AIRAC, les cycles durent 28 jours
+    n = (datetime.date.today() - ref).days // 28
+    d = ref + datetime.timedelta(days=28 * n)
+    mois = {v: k for k, v in MOIS.items()}
+    return 'eAIP_%02d_%s_%d' % (d.day, mois[d.month], d.year), d.isoformat()
+
+
+def dms(m, o):
+    lat = int(m.group(o + 1)) + int(m.group(o + 2)) / 60 + float(m.group(o + 3).replace(',', '.')) / 3600
+    lon = int(m.group(o + 5)) + int(m.group(o + 6)) / 60 + float(m.group(o + 7).replace(',', '.')) / 3600
+    return (-lat if m.group(o + 4).upper() == 'S' else lat, -lon if m.group(o + 8).upper() in ('W', 'O') else lon)
+
+
+def vertex(texte):
+    m = RE_V.search(texte)
+    return dms(m, 0)
+
+
+def rayon_nm(val, unite):
+    r = float(val.replace(',', '.'))
+    u = unite.lower()
+    return r / 1.852 if u == 'km' else (r / 1852 if u == 'm' else r)
+
+
+def arc(p0, p1, c, horaire):
+    """Points d'un arc de cercle de p0 à p1 autour de c (sens horaire, anti-horaire, ou None : sens non précisé → le plus court)."""
+    k = math.cos(math.radians(c[0]))
+    def xy(p): return ((p[1] - c[1]) * k * 60, (p[0] - c[0]) * 60)
+    (x0, y0), (x1, y1) = xy(p0), xy(p1)
+    a0, a1 = math.atan2(x0, y0), math.atan2(x1, y1)
+    r = (math.hypot(x0, y0) + math.hypot(x1, y1)) / 2
+    if horaire is None:
+        horaire = (a1 - a0) % (2 * math.pi) <= math.pi
+    bal = (a1 - a0) % (2 * math.pi) if horaire else -((a0 - a1) % (2 * math.pi))
+    if abs(bal) < 1e-9:
+        bal = 2 * math.pi if horaire else -2 * math.pi
+    n = max(2, int(abs(math.degrees(bal)) / 5))
+    out = []
+    for i in range(1, n):
+        a = a0 + bal * i / n
+        out.append((c[0] + r * math.cos(a) / 60, c[1] + r * math.sin(a) / (60 * k)))
+    return out
+
+
+def cercle(c, r_nm):
+    k = math.cos(math.radians(c[0]))
+    return [(c[0] + r_nm * math.cos(2 * math.pi * i / 48) / 60, c[1] + r_nm * math.sin(2 * math.pi * i / 48) / (60 * k)) for i in range(48)]
+
+
+def polygones(geo):
+    """Texte des limites latérales -> liste de polygones [(lat, lon), ...]."""
+    polys, pts, attente, tete, front = [], [], None, None, False
+    for m in RE_TOKEN.finditer(dms_texte(geo)):
+        if m.group('front'):
+            front = bool(pts)
+        elif m.group('circ'):
+            polys.append(cercle(vertex(m.group('cc')), rayon_nm(m.group('cr'), m.group('cu'))))
+        elif m.group('arc'):
+            attente = (vertex(m.group('ac')), (m.group('dir').lower() == 'horaire') if m.group('dir') else None)
+        else:
+            v = vertex(m.group('v'))
+            if front:
+                pts += le_long_frontiere(pts[-1], v)
+            elif attente and pts:
+                pts += arc(pts[-1], v, attente[0], attente[1])
+            elif attente:
+                tete = attente          # limites qui commencent par un arc : il ferme le contour (dernier sommet → premier)
+            attente, front = None, False
+            pts.append(v)
+            if len(pts) >= 4 and abs(pts[0][0] - v[0]) < 1e-9 and abs(pts[0][1] - v[1]) < 1e-9:
+                polys.append(pts[:-1])
+                pts = []
+    if tete and len(pts) >= 2:
+        pts = pts + arc(pts[-1], pts[0], tete[0], tete[1])
+    if len(pts) >= 3:
+        polys.append(pts)
+    return [p for p in polys if len(p) >= 3]
+
+
+def texte(cell):
+    t = re.sub(r'<[^>]+>', ' ', cell)
+    return re.sub(r'\s+', ' ', html.unescape(t).replace('\xa0', ' ')).strip()
+
+
+RE_NOM_LF = re.compile(r'^(?:LF|EU)[\s-]*([A-Z]{1,4})\s*(\d+(?:\.\d+)?)\s*([A-Z]\d?)?\b')
+RE_NOM_EU = re.compile(r'^EU[\s-]*((?:CBA\s*)?[A-Z]?)\s*(\d+)\s*([A-Z]{1,4})?\b')
+
+
+def cle_et_type(nom):
+    m = RE_NOM_EU.match(nom)          # EU CBA 1 HZ → CBA1HZ, EU CBA C 25 FC → CBAC25FC, EU-C 25 SL → C25SL
+    if m:
+        return re.sub(r'\s', '', m.group(1) + m.group(2) + (m.group(3) or '')).upper(), 'CBA'
+    m = RE_NOM_LF.match(nom)
+    if m:
+        return (m.group(1) + m.group(2) + (m.group(3) or '')).upper(), m.group(1).upper()
+    return re.sub(r'[^A-Z0-9]', '', nom.upper()), nom.split(' ')[0].upper()
+
+
+def base(nom):
+    b = re.sub(r'\s+partie\s*\d+.*$', '', nom, flags=re.I)
+    return re.sub(r'\s+', ' ', b).strip().upper()
+
+
+def lire_section(contenu, zones):
+    courant = ''
+    for tr in re.finditer(r'<tr\b[^>]*>(.*?)</tr>', contenu, re.S | re.I):
+        cells = re.findall(r'<td\b[^>]*>(.*?)</td>', tr.group(1), re.S | re.I)
+        if not cells:
+            continue
+        t = texte(cells[0])
+        iv = re.search(r'\d+\s*°\s*\d+\s*\'|cercle de|\d{6}(?:[.,]\d+)?\s*[NS]\s*,?\s*\d{7}', t)
+        if not iv:
+            if len(t) < 90 and (RE_NOM_LF.match(t) or RE_NOM_EU.match(t)):
+                courant = t
+            continue
+        nom = re.sub(r'\s*\(\d\)\s*$', '', t[:iv.start()].strip(' -'))
+        if nom and (RE_NOM_LF.match(nom) or RE_NOM_EU.match(nom)):
+            courant = nom                 # une ligne suivante sans nom (2e partie) appartient à cette zone
+        nom = nom or courant
+        if not nom or re.match(r'^(FIR|UIR)\b', nom):
+            continue
+        polys = polygones(t[iv.start():])
+        if not polys:
+            continue
+        cle, typ = cle_et_type(nom)
+        vert = texte(cells[1]) if len(cells) > 1 else ''
+        vert = re.sub(r'\s*-{3,}\s*', ' / ', vert)
+        z = zones.setdefault(cle, {'k': cle, 'n': nom, 't': typ, 'b': base(nom), 'v': vert, 'p': []})
+        z['p'] += [[[round(a, 4), round(b, 4)] for a, b in p] for p in polys]
+        if cle not in INFOS:
+            INFOS[cle] = infos_zone([texte(c) for c in cells], 'ENR-2.1' in SECTION_EN_COURS[0])
+
+
+INFOS = {}
+SECTION_EN_COURS = ['']
+RE_UNITE = re.compile(r'^([A-Z]{4})\s+(.*?)\s+(APP|ACC|TWR|CTL|FIS|AFIS|INFO)\s+(.*)$')
+
+
+def court(t, n=260):
+    return t if len(t) <= n else t[:n - 3].rsplit(' ', 1)[0] + '…'
+
+
+def infos_zone(c, enr21):
+    """Colonnes d'une ligne de l'eAIP → classe, plafond, plancher, contact, horaires, nature, observations."""
+    if enr21 and len(c) >= 5:            # ENR 2.1 : limites latérales | classe | limites verticales | organisme et indicatif | observations
+        sup, _, inf = re.sub(r'\s*-{3,}\s*', '|', c[2]).partition('|')
+        m = RE_UNITE.match(c[3])
+        d = {'cl': c[1], 'sup': sup.strip(), 'inf': inf.strip(), 'org': court(c[3]), 'obs': court(c[4])}
+        if m:
+            d['ad'] = m.group(1)
+            d['ind'] = re.sub(r'\s*\((FR|EN)\).*$', '', m.group(4)).strip()
+        return d
+    sup, _, inf = re.sub(r'\s*-{3,}\s*', '|', c[1] if len(c) > 1 else '').partition('|')   # ENR 5.x : limites | horaires | nature | organisme
+    return {'sup': sup.strip(), 'inf': inf.strip(), 'hor': court(c[2], 200) if len(c) > 2 else '',
+            'nat': court(c[3]) if len(c) > 3 else '', 'org': court(c[4]) if len(c) > 4 else ''}
+
+
+def frequences(base_url):
+    """Fréquences des zones contrôlées (AD 2.18 du terrain de l'organisme) et fréquences citées dans le texte des autres zones."""
+    pages = {}
+    for ad in sorted({d['ad'] for d in INFOS.values() if d.get('ad')}):
+        try:
+            s = get(base_url + 'FR-AD-2.%s-fr-FR.html' % ad).decode('utf-8', 'replace')
+        except Exception as e:
+            print('  AD 2.18 %s illisible (%s)' % (ad, e))
+            continue
+        i = s.find('AD 2.18'); j = s.find('AD 2.19', i + 10)
+        lignes = []
+        for tr in re.findall(r'<tr\b[^>]*>(.*?)</tr>', s[i:j if j > 0 else i + 60000], re.S | re.I):
+            c = [texte(x) for x in re.findall(r'<td\b[^>]*>(.*?)</td>', tr, re.S | re.I)]
+            if len(c) >= 3 and 'MHz' in c[2]:
+                lignes.append(c)
+        pages[ad] = lignes
+    for d in INFOS.values():
+        ind = (d.get('ind') or '').upper()
+        if ind and d.get('ad') in pages:
+            fr = [{'f': c[2].replace(' MHz', ''), 'o': re.split(r'\.\s', c[4] if len(c) > 4 else '')[0][:90]}
+                  for c in pages[d['ad']] if re.sub(r'\s*\((FR|EN)\).*$', '', c[1]).upper() == ind]
+            if fr:
+                d['fr'] = fr
+                continue
+        t = ' '.join(d.get(k, '') for k in ('org', 'obs', 'nat'))
+        fs = re.findall(r'([A-Z][A-Za-zÉé ]{2,40}?)\s*(?::|sur)?\s*(1[1-3]\d[.,]\d{2,3})\s*MHz', t)
+        if fs:
+            d['fr'] = [{'f': f.replace(',', '.'), 'o': o.strip()} for o, f in fs[:3]]
+    for d in INFOS.values():
+        d.pop('ad', None)
+
+
+def main():
+    nom, airac = dossier_airac()
+    if os.path.exists(SORTIE):
+        if ('"airac":"%s"' % airac) in open(SORTIE, encoding='utf-8').read(400) and os.path.exists(SORTIE_INFO):
+            print('zones.js est déjà à jour (AIRAC %s).' % airac)
+            return
+    zones = {}
+    for f in SECTIONS:
+        url = '%s/media/dvd/%s/FRANCE/AIRAC-%s/html/eAIP/%s' % (SITE, nom, airac, f)
+        print('Lecture de', f)
+        SECTION_EN_COURS[0] = f
+        lire_section(get(url).decode('utf-8', 'replace'), zones)
+    if len(zones) < 300:
+        sys.exit('Résultat suspect (%d zones seulement) : zones.js n\'est pas modifié.' % len(zones))
+    data = {'airac': airac, 'z': sorted(zones.values(), key=lambda z: z['k'])}
+    with open(SORTIE, 'w', encoding='utf-8') as f:
+        f.write('window.TRI_ZONES=' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')
+    print('%d zones enregistrées (AIRAC %s).' % (len(zones), airac))
+    print('Fréquences (AD 2.18)')
+    frequences('%s/media/dvd/%s/FRANCE/AIRAC-%s/html/eAIP/' % (SITE, nom, airac))
+    with open(SORTIE_INFO, 'w', encoding='utf-8') as f:
+        json.dump({k: INFOS[k] for k in zones if k in INFOS}, f, ensure_ascii=False, separators=(',', ':'))
+    print('%d fiches de zone, dont %d avec fréquence.' % (len(INFOS), sum(1 for d in INFOS.values() if d.get('fr'))))
+
+
+if __name__ == '__main__':
+    main()
