@@ -1739,7 +1739,7 @@ html.verrou #porte{display:grid}
     if (v === 'meteo' && meteoPerimee) { try { localStorage.setItem('vue_app', 'meteo'); } catch (e) {} location.reload(); return; }
     const notam = v === 'notam', nav = v === 'nav';
     if (notam) chargerNotam();
-    if (nav && !cadreNav.src) cadreNav.src = 'nav.html?v=158';   // numéro de version : jamais une ancienne copie
+    if (nav && !cadreNav.src) cadreNav.src = 'nav.html?v=159';   // numéro de version : jamais une ancienne copie
     document.body.classList.toggle('notam', notam || nav);       // vue plein écran (la page Météo est masquée)
     document.body.classList.toggle('vnav', nav);
     bas.classList.toggle('notam', notam);
@@ -1752,6 +1752,7 @@ html.verrou #porte{display:grid}
     if (!notam) scrollTo({ top: 0 });
   }
   bas.addEventListener('click', e => { const b = e.target.closest('button'); if (b) montrer(b.dataset.v); });
+  window.montrerVue = montrer;
   let depart = 'meteo'; try { depart = localStorage.getItem('vue_app') || 'meteo'; } catch (e) {}
   montrer(depart, false);
   // EasyNotam se charge en arrière-plan pour que la bascule soit instantanée
@@ -2149,6 +2150,70 @@ if ('serviceWorker' in navigator) {
   </div>
 </div>
 <div id="compte" hidden><span id="compte-mail"></span><button type="button" id="compte-sortie">Se déconnecter</button></div>
+<dialog id="nouveautes" aria-labelledby="nv-titre">
+  <div class="nv-c">
+    <div class="nv-ic" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></div>
+    <h2 id="nv-titre" tabindex="-1" autofocus>Nouveau : l’onglet Navigation</h2>
+    <p class="nv-sous">Prépare ta nav directement dans EasyBrief.</p>
+    <ul>
+      <li><span>🗺️</span><div><b>Trace ta route sur la carte</b>Pose tes points, choisis ton avion et ton altitude. Les temps, les caps et le carburant se calculent tout seuls.</div></li>
+      <li><span>✈️</span><div><b>Vois ce que tu traverses</b>Les zones s’affichent sur la carte, et la coupe verticale montre le relief et les espaces aériens le long de ta route.</div></li>
+      <li><span>📋</span><div><b>Emporte ta nav</b>Imprime ta data card (log de nav, terrains de déroutement) ou exporte ta route pour ton GPS.</div></li>
+      <li><span>🔗</span><div><b>Un briefing taillé pour ta route</b>En un clic, les onglets NOTAM et Météo ne gardent que ce qui concerne ton trajet.</div></li>
+    </ul>
+    <button type="button" id="nv-go">C’est parti</button>
+    <button type="button" id="nv-plus-tard">Plus tard</button>
+  </div>
+</dialog>
+<style>
+#nouveautes{border:0;padding:0;border-radius:22px;background:var(--card);color:var(--ink);width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);box-shadow:0 24px 60px rgba(0,0,0,.28)}
+#nouveautes::backdrop{background:rgba(10,15,26,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#nouveautes[open]{animation:nvIn .5s var(--ease2) both}
+#nouveautes[open]::backdrop{animation:nvFond .35s ease both}
+@keyframes nvIn{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes nvFond{from{opacity:0}}
+.nv-c{padding:28px 24px 20px;display:flex;flex-direction:column}
+.nv-ic{width:52px;height:52px;border-radius:15px;background:var(--blue);color:#fff;display:grid;place-items:center;margin-bottom:14px}
+#nouveautes h2{outline:none;margin:0;font-size:22px;letter-spacing:-.02em}
+.nv-sous{margin:6px 0 18px;color:var(--sub)}
+#nouveautes ul{list-style:none;margin:0 0 22px;padding:0;display:flex;flex-direction:column;gap:14px}
+#nouveautes li{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.4;color:var(--sub)}
+#nouveautes li>span{font-size:22px;line-height:1;width:30px;flex:none;text-align:center}
+#nouveautes li b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
+#nouveautes li{opacity:0;animation:nvLi .5s var(--ease2) forwards}
+#nouveautes li:nth-child(1){animation-delay:.12s}#nouveautes li:nth-child(2){animation-delay:.2s}#nouveautes li:nth-child(3){animation-delay:.28s}#nouveautes li:nth-child(4){animation-delay:.36s}
+@keyframes nvLi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#nv-go{height:50px;border:0;border-radius:13px;background:var(--blue);color:#fff;font-weight:600;font-size:16px;cursor:pointer;transition:transform .3s var(--ease2)}
+#nv-go:active{transform:scale(.97)}
+#nv-plus-tard{margin-top:6px;height:40px;border:0;background:none;color:var(--sub);font-size:14px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){#nouveautes[open],#nouveautes[open]::backdrop,#nouveautes li{animation:none;opacity:1}}
+</style>
+<script>
+/* ---------- Fenêtre « Nouveautés » : une fois par appareil, après la connexion ---------- */
+{
+  const CLE = 'eb_nouveautes', VERSION = 'navigation-1';
+  let vu = false; try { vu = localStorage.getItem(CLE) === VERSION; } catch (e) {}
+  const dlg = document.getElementById('nouveautes');
+  if (!vu && dlg && dlg.showModal) {
+    const noter = () => { try { localStorage.setItem(CLE, VERSION); } catch (e) {} };
+    const fermer = () => { noter(); dlg.close(); };
+    document.getElementById('nv-go').onclick = () => { fermer(); if (window.montrerVue) window.montrerVue('nav'); };
+    document.getElementById('nv-plus-tard').onclick = fermer;
+    dlg.addEventListener('cancel', noter);
+    const html = document.documentElement;
+    const pret = () => !html.classList.contains('verrou') && !html.classList.contains('charge');
+    let minuterie = 0;
+    const suivre = () => {
+      if (!pret()) { clearTimeout(minuterie); minuterie = 0; if (dlg.open) dlg.close(); return; }   // reverrouillée : on la remontrera après la connexion
+      if (!minuterie && !dlg.open) minuterie = setTimeout(() => { minuterie = 0; if (pret() && !dlg.open && !dlg.dataset.fait) dlg.showModal(); }, 900);
+    };
+    dlg.addEventListener('close', () => { if (localStorage.getItem(CLE) === VERSION) { dlg.dataset.fait = '1'; o.disconnect(); } });
+    const o = new MutationObserver(suivre);
+    o.observe(html, { attributes: true, attributeFilter: ['class'] });
+    suivre();
+  }
+}
+</script>
 </body>
 </html>
 
