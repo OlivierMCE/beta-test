@@ -45,6 +45,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 #menu{top:52px;left:max(10px,env(safe-area-inset-left));width:190px;max-height:calc(100% - 70px);overflow:auto;padding:4px;display:none;border-radius:10px}
 #menu.ouvert{display:block}
 #menu hr{border:0;border-top:.5px solid var(--sep);margin:4px 8px}
+.ligne.lim{color:var(--ink);font-weight:600}.ligne.lim::after{display:none!important}.ligne.lim[aria-checked=true]{background:transparent}.ligne.lim .t{flex:1}
+.basc{flex:none;width:30px;height:18px;border-radius:9px;background:var(--sep);position:relative;transition:background .25s}
+.basc::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .35s var(--ressort,ease)}
+.ligne.lim[aria-checked=true] .basc{background:#34c759}.ligne.lim[aria-checked=true] .basc::after{transform:translateX(12px)}
+.m-aide{margin:-2px 9px 4px;font-size:11px;color:var(--sub)}
 .ligne{display:flex;align-items:center;gap:9px;width:100%;min-height:30px;padding:4px 9px;border:0;border-radius:7px;background:transparent;text-align:left;color:var(--sub);font:500 13px/1.2 -apple-system,sans-serif;letter-spacing:-.01em;transition:background .15s,color .15s}
 .ligne i{width:9px;height:9px;border-radius:50%;flex:none;border:1.5px solid var(--c);opacity:.55}
 .ligne[aria-checked=true]{background:var(--soft);color:var(--ink);font-weight:600}
@@ -361,7 +366,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
     <label class="rg"><span>Opacité des cartes</span><input type="range" id="reg-op" min="20" max="100" step="5"><b id="reg-op-v" style="width:3.4em;white-space:nowrap"></b></label>
-    <p class="exp" id="version" style="float:right;margin:0">Version 156</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 157</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -581,15 +586,21 @@ const CAT = {}; COUCHES.forEach(k => (k.t || []).forEach(t => { CAT[t] = k; }));
 const couchesOn = lire('eb_nav_couches', null);
 if (couchesOn) { if ('rdp' in couchesOn) ['p', 'r', 'd'].forEach(x => { if (!(x in couchesOn)) couchesOn[x] = couchesOn.rdp; }); COUCHES.forEach(k => { if (k.id in couchesOn) k.on = !!couchesOn[k.id]; }); }
 const estOn = id => COUCHES.find(k => k.id === id).on;
+/* « Limites des zones » éteint : aucun contour sur la carte (on lit la carte MBTiles), mais toucher la carte montre toujours
+   la zone en surbrillance, parmi les couches cochées */
+let LIMITES = lire('eb_nav_limites', true) !== false;
 function dessinerMenu() {             // liste compacte façon ForeFlight : une ligne allumée = couche affichée
   let grp = '';
   $('menu').innerHTML = COUCHES.map(k => {
-    const h = k.grp !== grp ? (grp ? '<hr>' : '') : ''; grp = k.grp;
+    let h = k.grp !== grp ? (grp ? '<hr>' : '') : ''; grp = k.grp;
+    if (h && k.grp === 'Espaces') h += `<button type="button" class="ligne lim" role="menuitemcheckbox" id="m-lim" aria-checked="${LIMITES}"><span class="t">Limites des zones</span><span class="basc" aria-hidden="true"></span></button>${LIMITES ? '' : '<p class="m-aide">Zones visibles au toucher seulement</p>'}`;
     return h + `<button type="button" class="ligne" role="menuitemcheckbox" data-c="${k.id}" aria-checked="${k.on}"><i style="--c:${k.c}"></i><span class="t">${k.nom}</span></button>`;
   }).join('');
 }
-const visibilite = () => COUCHES.forEach(k => k.l.forEach(l => map.getLayer(l) && map.setLayoutProperty(l, 'visibility', k.on ? 'visible' : 'none')));
+const estZone = k => !!(k.t || k.id === 'sup');
+const visibilite = () => COUCHES.forEach(k => k.l.forEach(l => map.getLayer(l) && map.setLayoutProperty(l, 'visibility', k.on && (LIMITES || !estZone(k)) ? 'visible' : 'none')));
 $('menu').addEventListener('click', e => {
+  if (e.target.closest('#m-lim')) { LIMITES = !LIMITES; ecrire('eb_nav_limites', LIMITES); visibilite(); dessinerMenu(); return; }
   const b = e.target.closest('.ligne'); if (!b) return;
   const k = COUCHES.find(k => k.id === b.dataset.c); k.on = !k.on; visibilite();
   ecrire('eb_nav_couches', Object.fromEntries(COUCHES.map(k => [k.id, k.on]))); dessinerMenu(); if (CP.ouvert) majCoupe();
