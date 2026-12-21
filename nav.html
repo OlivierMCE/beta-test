@@ -136,6 +136,26 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
   #imp{display:block}#imp .dc{width:auto;padding:0}
   .dc th,.dc-t span,.dc-der tr.sec td,.dc-log td.br{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+/* ---------- Animations (comme la partie NOTAM) : rebond des boutons, apparition des panneaux, onde au toucher ---------- */
+:root{--ressort:cubic-bezier(.34,1.56,.64,1);--doux:cubic-bezier(.2,.8,.2,1)}
+button,.pill,.act,label.pill{transition:transform .45s var(--ressort),background-color .2s,box-shadow .25s,color .2s,opacity .25s}
+button:active:not(:disabled),.act:active,label.pill:active{transform:scale(.93);transition:transform .1s var(--doux),background-color .2s}
+.chips button[aria-pressed=true],.segv button[aria-pressed=true],.dc-opt .pill[aria-pressed=true]{animation:rebond .42s var(--ressort)}
+@keyframes rebond{0%{transform:scale(.9)}60%{transform:scale(1.05)}100%{transform:none}}
+#menu.ouvert,.pan:not([hidden]){animation:ouvre .32s var(--ressort) both;transform-origin:top left}
+@keyframes ouvre{from{opacity:0;transform:translateY(-6px) scale(.94)}}
+.feuille:not([hidden]){animation:monteF .38s var(--ressort) both}
+@keyframes monteF{from{opacity:0;transform:translateY(22px) scale(.97)}}
+.voile:not([hidden]){animation:voile .25s var(--doux) both}.voile:not([hidden])>.dlg{animation:dlgIn .38s var(--ressort) both}
+@keyframes voile{from{background:rgba(0,0,0,0)}}@keyframes dlgIn{from{opacity:0;transform:translateY(16px) scale(.95)}}
+#coupe:not([hidden]){animation:monteF .38s var(--ressort) both}
+.menu-l,.av-l,.adr,.zf{transition:transform .45s var(--ressort),background-color .2s}
+.mtap{position:fixed;z-index:940;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;pointer-events:none;border:2px solid var(--mag);background:color-mix(in srgb,var(--mag) 16%,transparent);animation:mtap .6s var(--doux) both}
+@keyframes mtap{from{transform:scale(.2);opacity:.9}to{transform:scale(1.5);opacity:0}}
+.mk>.wp{transition:transform .4s var(--ressort)}.mk:hover>.wp{transform:scale(1.12)}
+.mk.neuf>.wp{animation:pose .45s var(--ressort) both}@keyframes pose{from{transform:scale(0)}60%{transform:scale(1.2)}}
+#btn-coupe:active{transform:translateX(-50%) scale(.93)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #avis{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3000;background:rgba(28,28,30,.92);color:#fff;font:500 13.5px -apple-system,sans-serif;padding:9px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100% - 40px);animation:avis .3s ease both}
 #avis.sort{opacity:0;transition:opacity .3s}
 @keyframes avis{from{opacity:0;transform:translate(-50%,8px)}}
@@ -340,7 +360,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
     <label class="rg"><span>Opacité des cartes</span><input type="range" id="reg-op" min="20" max="100" step="5"><b id="reg-op-v" style="width:3.4em;white-space:nowrap"></b></label>
-    <p class="exp" id="version" style="float:right;margin:0">Version 153</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 154</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -600,7 +620,7 @@ pret.then(() => {
     paint: { 'text-color': '#123a75', 'text-halo-color': 'rgba(255,255,255,.92)', 'text-halo-width': 1.6 } });
   visibilite();
 });
-const donner = (id, data) => pret.then(() => map.getSource(id).setData(data));
+const donner = (id, data) => { if (id === 'surb') respirer(!!(data && data.type === 'Feature')); return pret.then(() => map.getSource(id).setData(data)); };
 fetch('frontiere.json').then(r => r.json()).then(p => donner('front', { type: 'Feature', geometry: { type: 'LineString', coordinates: p.map(ll) } })).catch(() => {});
 fetch('zinfo.json').then(r => r.json()).then(j => { ZI = j; }).catch(() => {});
 fetch('terrains.json').then(r => r.json()).then(t => {
@@ -681,8 +701,19 @@ map.on('contextmenu', e => { if (Date.now() - dernierToucher < 1500) return; pos
   el.addEventListener('touchend', fin); el.addEventListener('touchcancel', fin);
   el.addEventListener('contextmenu', e => e.preventDefault());
 }
+/* onde au point touché */
+function onde(x, y) { const d = document.createElement('div'); d.className = 'mtap'; d.style.left = x + 'px'; d.style.top = y + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 650); }
+/* zone choisie : le remplissage respire doucement (comme sur la carte des NOTAM) */
+var respT = null;
+function respirer(on) {
+  cancelAnimationFrame(respT); respT = null;
+  if (!on || matchMedia('(prefers-reduced-motion: reduce)').matches) { pret.then(() => map.getLayer('surb-f') && map.setPaintProperty('surb-f', 'fill-opacity', .22)); return; }
+  const t0 = performance.now(), pas = t => { if (map.getLayer('surb-f')) map.setPaintProperty('surb-f', 'fill-opacity', .14 + .14 * (1 - Math.cos((t - t0) / 1800 * 2 * Math.PI)) / 2); respT = requestAnimationFrame(pas); };
+  respT = requestAnimationFrame(pas);
+}
 map.on('click', e => {
   if (sansClic() || (e.originalEvent && e.originalEvent.target.closest && e.originalEvent.target.closest('.mk'))) return;
+  if (e.point) { const r = map.getContainer().getBoundingClientRect(); onde(r.left + e.point.x, r.top + e.point.y); }
   if (panneauOuvert()) { fermerPanneaux(); return; }
   if (ouvert != null) { fermerWp(); return; }
   const p = [e.lngLat.lat, e.lngLat.lng], a = plusProche(p, 16);
@@ -1091,11 +1122,12 @@ function calcul() {
   return { legs, cumul, T, F, D };
 }
 
+const posesVus = new WeakSet();                             // points déjà affichés : seuls les nouveaux apparaissent avec un rebond
 function tracer() {
   majLigne(); marqueurs.forEach(m => m.remove()); marqueurs = [];
   const c = calcul();
   pts.forEach((x, i) => {
-    const el = document.createElement('div'); el.className = 'mk';
+    const el = document.createElement('div'); el.className = 'mk' + (posesVus.has(x) ? '' : ' neuf'); posesVus.add(x);
     el.innerHTML = `<div class="wp${x.type ? ' forme ' + x.type : ''}${i === ouvert ? ' sel' : ''}">${x.type ? FORME[x.type] : ''}<span>${i + 1}</span></div>${x.label ? `<span class="wp-lab">${esc(x.label)}</span>` : ''}`;
     const m = new maplibregl.Marker({ element: el, draggable: true, anchor: 'center' }).setLngLat(ll(x.p)).addTo(map);
     el.addEventListener('click', e => { e.stopPropagation(); if (glisse || sansClic()) { glisse = false; return; } fermerInfo(); ouvrirWp(i); });
