@@ -259,7 +259,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <div class="ft"><h3 id="reg-t">Réglages de la carte</h3><button type="button" class="pill" id="reg-ok">OK</button></div>
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
-    <p class="exp" id="version" style="float:right;margin:0">Version 144</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 145</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -531,10 +531,27 @@ function plusProche(p, max = 22) {                 // un appui long près d'un a
   for (const a of ADS) { const r = ecran(a.p), e = Math.hypot(r.x - q.x, r.y - q.y); if (e < d) { d = e; best = a; } }
   return best;
 }
+/* branche de la route sous le doigt ou la souris (à moins de 12 px du trait, loin des points) */
+function brancheProche(p) {
+  const q = ecran(p); let best = null, m = Math.max(12, (+RC.ep || 4) + 6);
+  if (pts.some(x => { const r = ecran(x.p); return Math.hypot(r.x - q.x, r.y - q.y) < 16; })) return null;
+  for (let i = 1; i < pts.length; i++) {
+    const A = ecran(pts[i - 1].p), B = ecran(pts[i].p), dx = B.x - A.x, dy = B.y - A.y, l = dx * dx + dy * dy;
+    const t = l ? Math.max(0, Math.min(1, ((q.x - A.x) * dx + (q.y - A.y) * dy) / l)) : 0, d = Math.hypot(A.x + t * dx - q.x, A.y + t * dy - q.y);
+    if (d < m) { m = d; best = i; }
+  }
+  return best;
+}
+function inserer(i, p, nom) {
+  if (ouvert != null) fermerWp();
+  pts.splice(i, 0, nouveau(p, nom || 'WPT'));
+  pts.forEach((x, n) => { if (/^WPT\d*$/.test(x.nom)) { const a = x.nom; x.nom = 'WPT' + (n + 1); if (x.label === a) x.label = x.nom; } });   // numéros dans l'ordre de la route
+  tracer();
+}
 function poserIci(p) {
   fermerInfo(); fermerPanneaux();
-  const a = plusProche(p);
-  ajouter(a ? a.p : p, a && a.id);
+  const a = plusProche(p), i = brancheProche(p);
+  if (i != null) inserer(i, a ? a.p : p, a && a.id); else ajouter(a ? a.p : p, a && a.id);
 }
 map.on('contextmenu', e => { if (Date.now() - dernierToucher < 1500) return; poserIci([e.lngLat.lat, e.lngLat.lng]); });
 {
@@ -561,6 +578,8 @@ map.on('click', e => {
   if (panneauOuvert()) { fermerPanneaux(); return; }
   if (ouvert != null) { fermerWp(); return; }
   const p = [e.lngLat.lat, e.lngLat.lng], a = plusProche(p, 16);
+  const br = brancheProche(p);
+  if (br != null) { fermerInfo(); inserer(br, a ? a.p : p, a && a.id); return; }   // appui sur la route : nouveau point entre les deux
   a ? montrerInfo(a.p, a) : montrerInfo(p);
 });
 
