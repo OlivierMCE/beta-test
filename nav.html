@@ -324,7 +324,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <div class="ft"><h3 id="reg-t">Réglages de la carte</h3><button type="button" class="pill" id="reg-ok">OK</button></div>
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
-    <p class="exp" id="version" style="float:right;margin:0">Version 148</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 149</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -353,6 +353,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <div class="dc-opt">
       <label>Couloir ±<input id="dc-L" type="number" inputmode="numeric" min="1" max="100">NM</label>
       <label>Piste ≥<input id="dc-min" type="number" inputmode="numeric" min="0" step="100">m</label>
+      <label>Largeur ≥<input id="dc-larg" type="number" inputmode="numeric" min="0" step="5" placeholder="—">m</label>
       <button type="button" class="pill petit" id="dc-dur" aria-pressed="false">En dur seulement</button>
       <label>Secours si LDA &lt;<input id="dc-sec" type="number" inputmode="numeric" min="0" step="100" placeholder="—">m</label>
     </div>
@@ -1297,7 +1298,7 @@ $('rc-brief').addEventListener('click', () => { if (RC.brief) retirerBrief(); el
 /* ---------- Data card : log de nav et terrains de déroutement le long de la route (format A5, à imprimer ou en PDF) ---------- */
 let ADI = null;
 const chargerAdi = () => ADI ? Promise.resolve(ADI) : fetch('adinfo.json').then(r => r.json()).then(j => (ADI = j)).catch(() => null);
-const DC_DEF = a => /^pc/i.test(a.id || '') || (a.unite === 'lb') ? { L: 25, min: 1000, dur: true, sec: 1600 } : { L: 15, min: 500, dur: false, sec: 0 };
+const DC_DEF = a => /^pc/i.test(a.id || '') || (a.unite === 'lb') ? { L: 25, min: 1000, larg: 20, dur: true, sec: 1600 } : { L: 15, min: 500, larg: 0, dur: false, sec: 0 };
 const dcCfg = () => Object.assign(DC_DEF(avion()), (lire('eb_nav_card', {}) || {})[avion().id] || {});
 const dcSave = o => { const t = lire('eb_nav_card', {}) || {}; t[avion().id] = o; ecrire('eb_nav_card', t); };
 const DUR = /rev[êe]tue|b[ée]ton|bitum|enrob|asphalt|macadam/i;
@@ -1306,7 +1307,7 @@ function deroutements(k) {
   const out = [];
   for (const [id, a] of Object.entries(ADI.ad)) {
     if (!a.pos || a.pos[0] == null || /^Priv/.test(a.st)) continue;
-    const rw = a.rw.filter(r => r.L >= k.min && (!k.dur || DUR.test(r.rev)));
+    const rw = a.rw.filter(r => r.L >= k.min && (!(+k.larg) || r.l >= +k.larg) && (!k.dur || DUR.test(r.rev)));
     if (!rw.length) continue;
     const r = surRoute(a.pos); if (r.d > k.L) continue;
     const lda = Math.max(...rw.map(x => Math.max(...(x.lda || [x.L]))));
@@ -1353,14 +1354,14 @@ function carteHtml() {
   <h2>Log de navigation</h2>
   <table class="dc-log"><thead><tr><th>Point</th><th>Alt. ft</th><th>HE UTC</th><th>Cumul</th><th>Fuel</th><th>Rm</th><th>NM</th><th>Temps</th><th>Notes</th></tr></thead><tbody>${lignes}</tbody></table>
   <p class="dc-n">Rm, NM et temps : branche vers le point suivant. Fuel : restant au point (plein ${fd == null ? '—' : L1(fd)}, roulage compris).</p>
-  <h2>Terrains de déroutement et secours <small>à ${k.L} NM ou moins de la route · pistes ≥ ${k.min} m${k.dur ? ' en dur' : ''}${k.sec ? ' · secours : LDA &lt; ' + k.sec + ' m' : ''}</small></h2>
+  <h2>Terrains de déroutement et secours <small>à ${k.L} NM ou moins de la route · pistes ≥ ${k.min} m${+k.larg ? ' × ' + k.larg + ' m' : ''}${k.dur ? ' en dur' : ''}${k.sec ? ' · secours : LDA &lt; ' + k.sec + ' m' : ''}</small></h2>
   ${der.length ? `<table class="dc-der"><thead><tr><th>Aérodrome · OACI · alt</th><th>Pistes (m)</th><th>Fréquences (MHz)</th><th>PK NM</th></tr></thead><tbody>${dl}</tbody></table>` : `<p class="dc-n">${ADI ? 'Aucun terrain dans ce couloir.' : 'Liste des terrains indisponible (hors connexion).'}</p>`}
   <footer class="dc-f">EasyBrief · AIP France AIRAC ${ADI ? ADI.airac.split('-').reverse().join('/') : '—'} · PK : distance depuis le départ, G/D : côté de la route · à vérifier avec les documents officiels</footer>
 </article>`;
 }
 function dessinerCarte() {
   const k = dcCfg();
-  $('dc-L').value = k.L; $('dc-min').value = k.min; $('dc-sec').value = k.sec || ''; $('dc-dur').setAttribute('aria-pressed', String(!!k.dur));
+  $('dc-L').value = k.L; $('dc-min').value = k.min; $('dc-sec').value = k.sec || ''; $('dc-larg').value = +k.larg || ''; $('dc-dur').setAttribute('aria-pressed', String(!!k.dur));
   $('card-ap').innerHTML = carteHtml();
   const p = $('card-ap').firstElementChild, w = $('card-ap').clientWidth;
   if (p) p.style.zoom = Math.min(1, (w - 2) / p.offsetWidth);
@@ -1379,6 +1380,7 @@ $('dlg-card').addEventListener('change', e => {
   if (e.target.id === 'dc-L' && v > 0 && v <= 100) k.L = v;
   else if (e.target.id === 'dc-min' && v >= 0) k.min = v;
   else if (e.target.id === 'dc-sec' && v >= 0) k.sec = v;
+  else if (e.target.id === 'dc-larg' && v >= 0) k.larg = v;
   else return;
   dcSave(k); dessinerCarte();
 });
