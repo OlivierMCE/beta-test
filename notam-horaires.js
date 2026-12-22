@@ -9,7 +9,7 @@ const NotamHoraires = (() => {
   const NOMS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
   const MOIS = { JAN: 0, FEV: 1, FEB: 1, MAR: 2, AVR: 3, APR: 3, MAI: 4, MAY: 4, JUIN: 5, JUN: 5, JUIL: 6, JUL: 6, AOU: 7, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
   /* sujets du code Q qui portent des horaires de service */
-  const SERVICES = { FF: 'RFFS', AC: 'ATS', AT: 'ATS', ST: 'ATS', SF: 'AFIS', AZ: 'AFIS', FU: 'Avitaillement', FA: 'Service', FI: 'Dégivrage', FZ: 'Douane', MA: 'Service piste', MK: 'Parking', WB: 'Zone' };
+  const SERVICES = { FF: 'RFFS', AC: 'ATS', AT: 'ATS', ST: 'ATS', SF: 'AFIS', AZ: 'AFIS', FU: 'Avitaillement', FA: 'Service', FI: 'Dégivrage', FZ: 'Douane', MA: 'Service piste', MK: 'Parking' };
 
   /* même longueur que l'original, pour garder les positions */
   const plat = s => Array.from(String(s), c => { const n = c.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase(); return n.length === c.length ? n : c; }).join('');
@@ -113,7 +113,7 @@ const NotamHoraires = (() => {
     /* précisions saisonnières : « (SUM : -1HR) », « (UTC HIV, ETE : -1HR) » */
     const ete = /(?:SUM|HOR ETE|ETE) ?:? ?- ?1 ?HR/.test(x);
     const y = x.replace(/\((?=[^)]*(?:SUM|ETE|HIV))[^)\n]*\)/g, r => ' '.repeat(r.length)).replace(/(^|[^A-Z])((?:SUM|HOR ETE) ?: ?- ?1 ?HR)/g, (r, av, q) => av + ' '.repeat(q.length));
-    const T = mots(y);
+    const T = mots(y.replace(/\b20[2-4]\d ?- ?20[2-4]\d\b/g, r => +r.slice(-4) - +r.slice(0, 4) === 1 ? ' '.repeat(r.length) : r));   // « 2025-2026 » : des années
     const premPlage = T.findIndex(k => k.t === 'plage'), premNiv = T.findIndex(k => k.t === 'niv');
     const prefixe = premNiv >= 0 && premNiv < premPlage;            // « NIVEAU 5 : LUN 0800-… » ou « LUN 0800-… NIVEAU 5 »
     const R = [], hors = [];
@@ -327,7 +327,7 @@ const NotamHoraires = (() => {
     const t = titre, ctr = /\bCTR\b/.test(t), ats = /\bAT[SC]\b|CONTROLE D/.test(t);
     const o = (n, oui, non) => ({ n, oui: oui || 'assuré', non: non || 'non assuré' });
     if (q === 'FF') return o('RFFS');
-    if (q === 'WB') return o('Zone', 'active', 'non active');
+    if (/^[RW]/.test(q)) return o('Zone', 'active', 'non active');
     if (q === 'FU') return o('Avitaillement' + (/JET ?A?-?1?/.test(t) ? (/100 ?LL/.test(t) ? '' : ' JET A1') : /100 ?LL/.test(t) ? ' 100LL' : ''));
     if (/\bTWR\b/.test(t)) return o('TWR');
     if (/\bAFIS\b/.test(t)) return o('AFIS');
@@ -364,7 +364,7 @@ const NotamHoraires = (() => {
     const c = e.exclu || (!R.length && H.filter(h => h.autres)[0]) || H.filter(h => !h.autres && R.some(r => r.bloc === h.bloc))[0] || H.filter(h => !h.autres)[0];
     if (sansHeure.some(r => r.neg) && !(c && condition(c.t))) { ligne(); return { t: nom.n + ' ' + nom.non, s }; }
     if (!R.length && /(?:PENDANT|DURANT|DANS) LES HORAIRES (?:ATC|ATS|AFIS|TWR)/.test(L.x)) return { t: nom.n + ' selon les horaires ATC du terrain', s };
-    if (!c) { ligne(); return { t: R.length ? nom.n + (/^(?:Zone|CTR)/.test(nom.n) ? ' ' + nom.non : ' hors horaires') : nom.n + ' : aucun horaire indiqué ce jour', s }; }
+    if (!c) { ligne(); return { t: R.length ? nom.n + (/^(?:Zone|CTR)/.test(nom.n) ? ' ' + nom.non : ' hors horaires') : nom.n === 'Zone' ? 'Zone non active' : nom.n + ' : aucun horaire indiqué ce jour', s }; }
     s.push([c.a, c.b]);
     if (c.autres && /INCHANGE/.test(c.t)) return { t: nom.n + ' : jour non modifié par ce NOTAM', s };
     const cd = condition(c.t);
@@ -509,7 +509,8 @@ const NotamHoraires = (() => {
       return c ? rend(c.lignes, [], zones(sansAutres(c.s, R), x)) : illisible;
     }
     const x = plat(item.text || '');
-    if (SERVICES[q] && /\d{4} ?- ?(?:\d{4}|SS)|SR ?- ?(?:\d{4}|SS)/.test(x) && !/AU LIEU DE/.test(x)) {
+    const activ = zone && /(?:CA|LW)$/.test(code) && !/ACTIVABLE|TRIGGER/.test(x);      // zone réellement activée, pas créée ni « activable »
+    if ((SERVICES[q] || activ) && /\d{4} ?- ?(?:\d{4}|SS)|SR ?- ?(?:\d{4}|SS)/.test(x) && !/AU LIEU DE/.test(x)) {
       const L = lire(x), rffs = q === 'FF', B = [];
       L.regles.forEach(r => { if (r.plages.length && B.indexOf(r.bloc) < 0) B.push(r.bloc); });
       if (B.length) {
