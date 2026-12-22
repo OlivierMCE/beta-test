@@ -386,7 +386,7 @@ const NotamCore = (() => {
   /* ---------- Profil de l'avion ---------- */
   const PROFILE = {
     runwayMain: 1600, runwayAlt: 1000, rffsMin: 2, maxFL: 250,
-    approaches: 'ILS, VOR, RNP (hors LNAV/VNAV, hors NDB)', fuel: 'F-34, JET A1, JP-8'
+    approaches: 'ILS, VOR, RNP (LNAV/VNAV compris), hors NDB', fuel: 'F-34, JET A1, JP-8'
   };
   const WEEK = ['LUN', 'MAR', 'MER', 'JEU', 'VEN', 'SAM', 'DIM'];
   const RE_DAYS = /((?:LUN|MAR|MER|JEU|VEN|SAM|DIM)(?:\s*(?:-|,|ET)\s*(?:LUN|MAR|MER|JEU|VEN|SAM|DIM))*)\s*:\s*((?:\d{4}\s*-\s*\d{4}\s*)+)/g;
@@ -428,13 +428,10 @@ const NotamCore = (() => {
     return true;
   }
 
-  /* Approches : lesquelles sont utilisables avec cet avion ? */
+  /* Approches : lesquelles sont utilisables avec cet avion ? Toutes (LNAV/VNAV compris) sauf NDB */
   function approachInfo(x) {
-    const s = x.replace(/LNAV[ \/-]*VNAV/g, ' §VNAV ');
-    const hadVnav = s !== x;
-    const useful = /\bILS\b|\bLOC\b|\bLOCALIZER\b|\bVOR\b|\bLPV\b|\bLNAV\b|\bLP\b/.test(s) || (/\bRNP\b|\bRNAV\b/.test(s) && !hadVnav);
-    const unusable = /\bNDB\b/.test(x) || hadVnav;
-    return { useful, unusable: !useful && unusable };
+    const useful = /\b(?:ILS|LOC|LOCALIZER|VOR|LPV|LP|LNAV|VNAV|RNP|RNAV)\b/.test(x);
+    return { useful, unusable: !useful && /\bNDB\b/.test(x) };
   }
 
   const RE_JET = /\bJET\b|JET ?A-?1|\bF-?34\b|JP-?8|KEROSENE|\bTR0\b/;
@@ -494,11 +491,12 @@ const NotamCore = (() => {
     }
     if (subj === 'MX' || (RE_TWY.test(x) && closed)) return { id: 'yellow', why: 'Voie de circulation fermée ou limitée' };
 
-    /* Approches et aides : seulement ILS, VOR, RNP (hors LNAV/VNAV), pas NDB */
+    /* Approches et aides : ILS, VOR, RNP (LNAV/VNAV compris), pas NDB */
     if (f === 'P' || f === 'I' || f === 'N') {
       const ap = approachInfo(x);
-      if (ap.unusable) return { id: 'grey', why: 'Approche NDB ou LNAV/VNAV : non utilisable par ton avion' };
-      if (f === 'P') return { id: hs ? 'orange' : 'yellow', why: hs ? 'Procédure d’approche indisponible' : 'Procédure ou minima modifiés' };
+      if (ap.unusable) return { id: 'grey', why: 'NDB : non utilisable par ton avion' };
+      const susp = hs || (subj === 'PI' && /SUSPENDUE?S?\b/.test(x) && !/\bLVP\b/.test(x));   // PI : procédure d’approche aux instruments ; LVP : faible visibilité, pas une approche
+      if (f === 'P') return { id: susp ? 'orange' : 'yellow', why: susp ? 'Procédure d’approche indisponible' : 'Procédure ou minima modifiés' };
       if (f === 'I') return { id: hs || closed ? 'orange' : 'yellow', why: hs || closed ? 'ILS / aide à l’atterrissage indisponible' : 'ILS / aide à l’atterrissage modifié' };
       if (f === 'N') return { id: hs || closed ? 'orange' : 'yellow', why: hs || closed ? 'Radionavigation indisponible' : 'Radionavigation modifiée' };
     }

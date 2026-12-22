@@ -191,6 +191,13 @@ input[type="search"]::placeholder { color: var(--muted); opacity: .8; }
 .plc { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; line-height: 1.35; }
 .etext { margin: 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .sched, .lim { margin: 0; font-family: var(--font-mono); font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.etext b.moi { font-weight: 800; color: var(--ink); background: var(--accent-soft); border-radius: 4px; padding: 1px 0; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.etext b.moi .hl { font-weight: inherit; }
+.horo { border-radius: 12px; padding: 9px 12px 10px; background: var(--fill); display: grid; gap: 3px; font-size: 13.5px; line-height: 1.4; }
+.horo span { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.horo p { margin: 0; color: var(--ink); font-variant-numeric: tabular-nums; }
+.horo b { font-weight: 650; }
+.sched b.moi { font-weight: 800; color: var(--ink); background: var(--accent-soft); border-radius: 4px; }
 .why { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
 .why li { padding: 2px 10px; border-radius: 980px; background: var(--tone-bg); color: var(--tone); font-size: 12.5px; font-weight: 500; }
 .strip.ad .why li { background: var(--fill); color: var(--muted); }
@@ -210,9 +217,8 @@ input[type="search"]::placeholder { color: var(--muted); opacity: .8; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 
 mark.hl { color: inherit; background: transparent; padding: 0 2px; border-radius: 4px; }
-.hl-danger { background: var(--hl-danger); font-weight: 600; }
-.hl-user { background: var(--hl-user); font-weight: 600; }
-.hl-num { font-weight: 600; }
+.hl-danger { background: var(--hl-danger); }
+.hl-user { background: var(--hl-user); }
 
 /* NOTAM pris en compte : la carte se replie en une ligne grisée */
 .fold, .sumrow { display: grid; transition: grid-template-rows .34s cubic-bezier(.3, .7, .2, 1); }
@@ -751,11 +757,12 @@ html.fullmap .toMap { display: none; }
 
 
   <p class="legal">Mentions légales : outil d’aide à la lecture, non officiel. Seul le briefing du site officiel (SOFIA-Briefing, SIA) fait foi. L’auteur décline toute responsabilité en cas d’erreur, d’omission ou de bug, notamment sur un vol réel ; le commandant de bord reste seul responsable de la préparation de son vol.</p>
-  <p class="ver" id="ver">EasyBrief · version 122 · 15 déc. 2026<span id="verMotion"></span></p>
+  <p class="ver" id="ver">EasyBrief · version 123 · 22 déc. 2026<span id="verMotion"></span></p>
 </div>
 
 <button type="button" class="toMap" id="toMap" aria-hidden="true" tabindex="-1">↑ Carte</button>
 <script src="notam-core.js"></script>
+<script src="notam-horaires.js"></script>
 <script>
 (function () {
   'use strict';
@@ -858,6 +865,34 @@ html.fullmap .toMap { display: none; }
     var m = /^[A-Z]{2}[A-Z0-9]{2}\s+(.+)$/.exec(it.place || '');
     return m && !/ FIR\b/.test(it.place) ? m[1] : '';
   }
+  /* Heures du vol : celles des Réglages (ou du PDF importé). Sans heure saisie, maintenant et les 2 prochaines heures. */
+  function volPrevu() {
+    var m = new Date(Math.floor(Date.now() / 6e4) * 6e4), defaut = { deco: m, atterr: new Date(+m + 72e5), defaut: true };
+    if (state.source === 'pdf') { var h = state.last && state.last.header; return h && h.departure ? { deco: h.departure, atterr: null } : defaut; }
+    var cr = (lireJSON('eb_reglages', {}) || {}).creneau || {}, c = creneau(cr);
+    if (!hm(cr.debut)) return c.jour ? null : defaut;                     // briefing du lendemain sans heure : l'heure actuelle n'a pas de sens
+    return { deco: c.debut, atterr: hm(cr.fin) ? c.fin : null };
+  }
+  function horaires(it) { try { var v = volPrevu(), h = NotamHoraires.analyser(it, v); if (h && v.defaut) h.defaut = true; return h; } catch (e) { return null; } }
+  /* texte du NOTAM, lignes qui concernent le vol en gras */
+  function texteHoraires(it, h, kw) {
+    if (!h || !h.spans.length) return textHtml(it.text, kw);
+    var out = '', last = 0;
+    h.spans.forEach(function (s) { out += textHtml(it.text.slice(last, s[0]), kw) + '<b class="moi">' + textHtml(it.text.slice(s[0], s[1]), kw) + '</b>'; last = s[1]; });
+    return out + textHtml(it.text.slice(last), kw);
+  }
+  /* constat entre décollage et atterrissage, sans avis : « RFFS 5 de 10:30 à 11:00 » */
+  function horoHtml(h) {
+    if (!h) return '';
+    return '<div class="horo"><span>' + esc(h.jour.charAt(0).toUpperCase() + h.jour.slice(1) + (h.defaut ? ' · 2 prochaines heures (UTC)' : ' · heures UTC')) + '</span>' +
+      (h.ok ? h.lignes.map(function (l) { return '<p><b>' + esc(l.t) + '</b> ' + esc(l.q) + '</p>'; }).join('') : '<p>Horaires non lus automatiquement, à lire dans le texte.</p>') + '</div>';
+  }
+  /* champ D), partie du jour en gras */
+  function schedHtml(it, h) {
+    var x = it.schedule, out = '', last = 0;
+    (h ? h.spansD : []).forEach(function (s) { out += esc(x.slice(last, s[0])) + '<b class="moi">' + esc(x.slice(s[0], s[1])) + '</b>'; last = s[1]; });
+    return 'D) ' + out + esc(x.slice(last));
+  }
   function strip(r, kw) {
     var it = r.item, lv = r.level ? C.LEVELS.filter(function (l) { return l.id === r.level; })[0] : null;
     var key = keyOf(it), done = state.done.has(key);
@@ -869,16 +904,18 @@ html.fullmap .toMap { display: none; }
     var noteHtml = '<div class="noterow">' + (note ? '<textarea class="notebox" data-note="' + esc(key) + '" rows="2" placeholder="Note…" aria-label="Note sur ce NOTAM">' + esc(note) + '</textarea>' : '<button type="button" class="btn small addnote" data-note-add="' + esc(key) + '">＋ Note</button>') + '</div>';
     var snip = (it.text || it.raw || '').replace(/\s+/g, ' ').slice(0, 160);
     var why = [];
-    if (r.why) why.push(r.why);
+    var h = it.text ? horaires(it) : null;
+    if (r.why && !(h && h.ok && !it.schedule)) why.push(r.why);                // la chronologie du vol remplace le commentaire général
     if (r.dim) why.push(r.dim);
     if (state.changed.has(key)) why.push('Modifié depuis ta liste de non facteurs');
     return '<article class="strip' + (r.dim ? ' dim' : '') + (lv ? ' ad' : '') + (done ? ' done' : '') + (note ? ' has-note' : '') + '" data-key="' + esc(key) + '" tabindex="0" role="button" aria-expanded="' + (done ? 'false' : 'true') + '">' +
       '<div class="sumrow"><div class="sumin"><div class="sumc">' + '<span class="nid">' + esc(key) + '</span><span class="icao">' + esc(locTxt) + '</span><span class="notemk">' + (note ? '📝 ' + esc(note.replace(/\s+/g, ' ').slice(0, 50)) : '') + '</span><span class="snip">' + esc(snip) + '</span><span class="okmark">✓ non facteur</span></div></div></div>' +
       '<div class="fold"><div class="foldin"><div class="cols">' +
       '<div class="idc">' + '<span class="nid">' + esc(key) + '</span><span class="icao">' + esc(locTxt) + '</span>' + (pn ? '<span class="plc">' + esc(pn) + '</span>' : '') + (it.section ? '<span class="plc">' + esc(it.section) + '</span>' : '') + '<button type="button" class="maplink" data-map="' + esc(key) + '">Voir sur la carte</button></div>' +
-      '<div class="body"><pre class="etext">' + (it.text ? textHtml(it.text, kw) : esc(it.raw || '(texte vide)')) + '</pre>' +
-      (it.schedule ? '<p class="sched"><b>D)</b> ' + esc(it.schedule) + '</p>' : '') +
+      '<div class="body"><pre class="etext">' + (it.text ? texteHoraires(it, h, kw) : esc(it.raw || '(texte vide)')) + '</pre>' +
+      (it.schedule ? '<p class="sched">' + schedHtml(it, h) + '</p>' : '') +
       (it.lowerTxt || it.upperTxt ? '<p class="lim">Limites : ' + esc(it.lowerTxt || '—') + ' → ' + esc(it.upperTxt || '—') + '</p>' : '') +
+      horoHtml(h) +
       (why.length ? '<ul class="why">' + why.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>' : '') + noteHtml + '</div>' +
       '<div class="when"><span class="k">Début</span><span class="v">' + esc(C.fmtDate(it.start)) + '</span><span class="k">Fin</span><span class="v">' + esc(end) + '</span></div>' +
       '</div></div></div></article>';
@@ -1225,9 +1262,10 @@ html.fullmap .toMap { display: none; }
     var locs = it.locs && it.locs.length ? it.locs : [it.q && it.q.fir ? it.q.fir : ''];
     var sub = (e.code ? e.code + (e.name ? ' · ' + e.name : '') : locs.slice(0, 3).join(' ') + (locs.length > 3 ? ' +' + (locs.length - 3) : '') + (placeName(it) ? ' · ' + placeName(it) : ''));
     var end = it.perm ? 'PERM' : C.fmtDate(it.end) + (it.est ? ' EST' : '');
-    var notes = [];
-    if (it.schedule) notes.push('<p class="mp-note"><b>D)</b> ' + esc(it.schedule) + '</p>');
+    var h = it.text ? horaires(it) : null, notes = [];
+    if (it.schedule) notes.push('<p class="mp-note sched">' + schedHtml(it, h) + '</p>');
     if (it.lowerTxt || it.upperTxt) notes.push('<p class="mp-note">Limites : ' + esc(it.lowerTxt || '—') + ' → ' + esc(it.upperTxt || '—') + '</p>');
+    if (h) notes.push(horoHtml(h));
     if (e.zn) notes.push('<p class="mp-note">Contour de l’AIP : ' + esc(e.zn) + '</p>');
     if (e.apx) notes.push('<p class="mp-note">Position seule : repère au centre de la zone, sans contour.</p>');
     if (e.warn) notes.push('<p class="mp-note mp-warn">' + esc(e.warn) + '</p>');
@@ -1237,7 +1275,7 @@ html.fullmap .toMap { display: none; }
       (n > 1 ? '<div class="mp-nav"><button type="button" data-pp="-1" aria-label="NOTAM précédent">‹</button><span>' + (POP.i + 1) + '/' + n + '</span><button type="button" data-pp="1" aria-label="NOTAM suivant">›</button></div>' : '') +
       '<button type="button" class="mp-x" data-pp="x" aria-label="Fermer">✕</button></div>' +
       '<div class="mp-tags">' + (cat.label ? '<span class="mp-cat">' + esc(cat.label) + '</span>' : '') + '<span>' + esc(C.fmtDate(it.start)) + ' → ' + esc(end) + '</span>' + (e.done ? '<span class="mp-nf">✓ non facteur</span>' : '') + '</div>' +
-      '<div class="mp-body"><pre class="etext">' + (it.text ? textHtml(it.text, kw) : esc(it.raw || '(texte vide)')) + '</pre>' + notes.join('') + '</div>' +
+      '<div class="mp-body"><pre class="etext">' + (it.text ? texteHoraires(it, h, kw) : esc(it.raw || '(texte vide)')) + '</pre>' + notes.join('') + '</div>' +
       '<div class="mp-foot">' + (n > 1 ? '<span class="mp-dots" aria-hidden="true">' + POP.list.map(function (x, i) { return '<i' + (i === POP.i ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '') +
       '<button type="button" class="mp-go" data-pp="go">Voir dans la liste ›</button></div></div>';
     popHl(e.key);
@@ -1777,7 +1815,7 @@ html.fullmap .toMap { display: none; }
   }
 
   function render() {
-    var a = state.last;
+    var a = state.last; state.vuA = Date.now();
     rtBar();
     renderLoaded(a);
     updateHideBtn();
@@ -2310,6 +2348,12 @@ html.fullmap .toMap { display: none; }
       await echecBriefing((g.cr.jour ? 'Briefing du lendemain' : 'Briefing du jour') + ' indisponible', why);
     } finally { brief.cours = false; btn.disabled = false; }
   }
+  /* retour sur l'appli après plus de 5 min, sans heure de vol saisie : « maintenant » a changé */
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden || !state.last || brief.cours || Date.now() - (state.vuA || 0) < 3e5) return;
+    var v = volPrevu(), f = document.activeElement;
+    if (v && v.defaut && !(f && /^(?:TEXTAREA|INPUT)$/.test(f.tagName))) render();
+  });
   window.EB_briefing = chargerBriefing;
   window.EB_notam = { importer: importFile, importerListe: importList, exporterListe: exportList, majMode: majMode };
   $('#jourBtn').addEventListener('click', function () { chargerBriefing(false); });
