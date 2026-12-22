@@ -3,48 +3,22 @@
 
 - AD 1.3 (liste des aérodromes) : nom, position de l'ARP, altitude, statut (civil, militaire, mixte ; ouvert à la CAP,
   restreint, réservé…), pistes (QFU, dimensions, revêtement) ;
-- AD 2.13 de terrains.json : LDA des terrains qui ont une fiche AD 2 ;
+- terrains.json : LDA (AD 2.13 des fiches AD 2, sinon tableau de la carte VAC) ;
 - fréquences : AD 2.18 de la fiche AD 2, sinon le cadre des fréquences de la VAC (1re page, lue avec pdftotext).
 
 Le fichier n'est refait que lorsque le cycle AIRAC change (ou avec --force)."""
-import html, json, os, re, subprocess, sys, tempfile
+import json, os, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_zones import SITE, dossier_airac, get
+from aerodromes import telecharger_ad13, txt
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 SORTIE = os.path.join(ICI, 'adinfo.json')
+# pistes laissées hors de la data card : Limoges 03R/21L, en herbe, réservée aux planeurs et remorqueurs basés (VAC)
+HORS_CARTE = {'LFBL': {'03R/21L'}}
 SERVICES = ('APP', 'TWR', 'AFIS', 'A/A', 'ATIS')
-
-
-def txt(h):
-    return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', h))).strip()
-
-
-def dms(t):
-    m = re.match(r"(\d{2,3})°(\d{2})'([\d.]+)\"?([NSEW])", t.replace(' ', ''))
-    if not m:
-        return None
-    v = int(m.group(1)) + int(m.group(2)) / 60 + float(m.group(3)) / 3600
-    return round(-v if m.group(4) in 'SW' else v, 5)
-
-
-def liste_ad13(base):
-    page = get(base + 'FR-AD-1.3-fr-FR.html').decode('utf-8', 'replace')
-    out, cur = {}, None
-    for tr in re.findall(r'<tr\b.*?</tr>', page, re.S):
-        c = [txt(x) for x in re.findall(r'<t[dh]\b.*?</t[dh]>', tr, re.S)]
-        if len(c) >= 8 and re.fullmatch(r'LF[A-Z]{2}', c[0]):
-            pos = c[3].split()
-            la, lo = (dms(pos[0]), dms(pos[1])) if len(pos) >= 2 else (None, None)
-            cur = out[c[0]] = {'nom': c[1], 'pos': [la, lo], 'alt': int(c[4]) if c[4].lstrip('-').isdigit() else None,
-                               'trafic': c[5], 'st': c[7], 'rw': []}
-        elif cur is not None and len(c) >= 2 and re.fullmatch(r'\d{2}[LRC]?( \d{2}[LRC]?)?|[A-Z]{1,3}( [A-Z]{1,3})?', c[0]):
-            m = re.match(r'(\d+)\s*x\s*(\d+)\s*(.*)', c[1])
-            if m:
-                cur['rw'].append({'q': c[0].replace(' ', '/'), 'L': int(m.group(1)), 'l': int(m.group(2)), 'rev': m.group(3).strip()})
-    return out
 
 
 def mhz(f):
@@ -130,8 +104,8 @@ def main():
         return
     base = '%s/media/dvd/%s/FRANCE/AIRAC-%s/html/eAIP/' % (SITE, nom, airac)
     vac = '%s/media/dvd/%s/Atlas-VAC/PDF_AIPparSSection/VAC/AD/AD-2.%%s.pdf' % (SITE, nom)
-    ads = liste_ad13(base)
-    if len(ads) < 200:
+    ads = telecharger_ad13(get, base + 'FR-AD-1.3-fr-FR.html')
+    if len(ads) < 400:
         sys.exit('Résultat suspect (%d aérodromes en AD 1.3) : adinfo.json n\'est pas modifié.' % len(ads))
     menu = get(base + 'FR-menu-fr-FR.html').decode('utf-8', 'replace')
     ad2 = set(re.findall(r'FR-AD-2\.([A-Z]{4})-fr-FR\.html', menu))
@@ -153,10 +127,12 @@ def main():
             print('  %s : %s' % (code, x))
             e.setdefault('fq', [])
         lda = {p['q']: p['lda'] for p in terr.get(code, {}).get('pistes', []) if isinstance(p.get('lda'), int)}
+        e['rw'] = [r for r in e['rw'] if r['q'] not in HORS_CARTE.get(code, ())]
         for r in e['rw']:
             v = [lda.get(q) for q in r['q'].split('/')]
             if any(v):
                 r['lda'] = v
+            r.pop('pos', None); r.pop('vrai', None)      # déjà dans terrains.json
         return code, e
 
     with ThreadPoolExecutor(6) as ex:

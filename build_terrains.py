@@ -5,20 +5,24 @@ et les minimums des approches aux instruments.
 Sources :
 - eAIP France du SIA, AD 2.12 et AD 2.13 de chaque aérodrome (pistes) et cartes IAC (minimums, lus dans
   le tableau « MNM AD » du PDF avec pdftotext, paquet poppler-utils) ;
-- pour les terrains sans fiche AD 2 (terrains VFR), base libre OurAirports (pistes seulement, non officielle).
+- pour les terrains sans fiche AD 2 (terrains VFR), AD 1.3 (pistes, revêtement, seuils) et tableau de la carte VAC
+  (TODA, ASDA, LDA), lus par aerodromes.py.
+
+Toutes les données viennent du SIA. Les écarts entre AD 1.3, fiches AD 2 et cartes VAC sont listés dans terrains_rapport.txt.
 
 Le fichier n'est refait que lorsque le cycle AIRAC change (ou avec --force)."""
-import csv, html, io, json, os, re, sys, tempfile, urllib.parse
+import html, json, os, re, sys, tempfile, urllib.error, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_zones import SITE, dossier_airac, get
 import minimas_iac
+from aerodromes import completer, controler, est_dur, telecharger_ad13, pistes_vac
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 SORTIE = os.path.join(ICI, 'terrains.json')
 CROQUIS = os.path.join(ICI, 'pistes.json')
-OA_PISTES = 'https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/runways.csv'
+RAPPORT = os.path.join(ICI, 'terrains_rapport.txt')
 
 
 def txt(h):
@@ -130,36 +134,34 @@ def lire_carte(base, h, code):
     return {'carte': nom, 'rwy': piste_carte(h), 'pdf': h, 'app': aps}
 
 
-def pistes_ourairports(codes):
+def lire_vac(url):
+    """Pistes du tableau de la VAC ; None si le SIA ne publie pas de VAC pour ce terrain (404)."""
     try:
-        brut = get(OA_PISTES).decode('utf-8', 'replace')
-    except Exception as e:
-        print('OurAirports : téléchargement impossible (%s).' % e)
-        return {}
-    out = {}
-    for r in csv.DictReader(io.StringIO(brut)):
-        c = (r.get('airport_ident') or '').upper()
-        if c not in codes or r.get('closed') == '1':
-            continue
-        def m(ft):
-            try:
-                return round(float(ft) * 0.3048)
-            except Exception:
-                return None
-        for q, autre in (('le_ident', 'he_ident'), ('he_ident', 'le_ident')):
-            if not r.get(q):
-                continue
-            p = {'q': r[q], 'L': m(r.get('length_ft')), 'l': m(r.get('width_ft')), 'rev': (r.get('surface') or '').lower()}
-            pre = q[:2]
-            try:
-                p['pos'] = [round(float(r[pre + '_latitude_deg']), 5), round(float(r[pre + '_longitude_deg']), 5)]
-            except Exception:
-                pass
-            try:
-                p['vrai'] = round(float(r[pre + '_heading_degT']), 1)
-            except Exception:
-                pass
-            out.setdefault(c, []).append(p)
+        data = get(url)
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        raise
+    if data[:4] != b'%PDF':
+        return None
+    with tempfile.NamedTemporaryFile(suffix='.pdf') as f:
+        f.write(data); f.flush()
+        return pistes_vac(f.name)
+
+
+def pistes_vfr(rw, vac):
+    """Pistes d'un terrain sans fiche AD 2 : AD 1.3, complété par les distances de la VAC, un élément par QFU."""
+    out = []
+    for r in rw:
+        for i, q in enumerate(r['q'].split('/')):
+            p = {'q': q, 'L': r['L'], 'l': r['l'], 'rev': r['rev']}
+            if r.get('pos'):
+                p['pos'] = r['pos'][i]
+            if r.get('vrai') is not None:
+                p['vrai'] = (r['vrai'] + 180 * i) % 360
+            v = vac.get(q, {})
+            p.update({k: v[k] for k in ('mag', 'toda', 'asda', 'lda') if v.get(k) is not None})
+            out.append(p)
     return out
 
 
@@ -199,14 +201,6 @@ def ecrire_croquis(ad):
     print('Croquis : %d terrains.' % len(data))
 
 
-def codes_connus():
-    try:
-        t = open(os.path.join(ICI, 'adnames.js'), encoding='utf-8').read()
-        return set(json.loads(re.search(r'window\.TRI_AD=(\{.*?\});', t, re.S).group(1)))
-    except Exception:
-        return set()
-
-
 def main():
     force = '--force' in sys.argv
     nom, airac = dossier_airac()
@@ -223,7 +217,17 @@ def main():
     if len(codes) < 80:
         sys.exit('Résultat suspect (%d aérodromes AD 2) : terrains.json n\'est pas modifié.' % len(codes))
     print('%d aérodromes avec fiche AD 2 (AIRAC %s).' % (len(codes), airac))
+    ad13 = telecharger_ad13(get, base + 'FR-AD-1.3-fr-FR.html')
+    if len(ad13) < 400:
+        sys.exit('Résultat suspect (%d aérodromes en AD 1.3) : terrains.json n\'est pas modifié.' % len(ad13))
     ad = {}
+    url_vac = '%s/media/dvd/%s/Atlas-VAC/PDF_AIPparSSection/VAC/AD/AD-2.%%s.pdf' % (SITE, nom)
+    with ThreadPoolExecutor(6) as ex:
+        tous = sorted(set(ad13) | set(codes))
+        vacs = dict(zip(tous, ex.map(lambda c: lire_vac(url_vac % c), tous)))
+    n_vac = sum(v is not None for v in vacs.values())
+    if n_vac < 380:
+        sys.exit('Trop peu de cartes VAC trouvées (%d) : terrains.json n\'est pas modifié.' % n_vac)
 
     def un(code):
         page = get(base + 'FR-AD-2.%s-fr-FR.html' % code).decode('utf-8', 'replace')
@@ -239,23 +243,45 @@ def main():
             ad[code] = e
             lus = sum(1 for c in e['iac'] if c['app'])
             print('%s : %d pistes, %d/%d cartes IAC lues' % (code, len(e['pistes']), lus, len(e['iac'])))
-    autres = codes_connus() - set(ad)
-    for code, p in pistes_ourairports(autres).items():
-        ad[code] = {'src': 'OurAirports', 'pistes': p}
-    try:
-        t = open(os.path.join(ICI, 'adnames.js'), encoding='utf-8').read()
-        noms = json.loads(re.search(r'window\.TRI_AD=(\{.*?\});', t, re.S).group(1))
-    except Exception:
-        noms = {}
+    ecarts = []
+    for code, a in ad13.items():
+        vac = vacs.get(code)
+        if code in ad:
+            e = ad[code]
+            vus = {p['q'] for p in e['pistes']}     # piste illisible dans la fiche AD 2 (QFU en cours de changement…) : AD 1.3 et VAC
+            manque = [p for p in pistes_vfr(a['rw'], vac or {}) if p['q'] not in vus]
+            e['pistes'] += manque
+            ecarts += ['%s %s : LDA vide ou en cours de changement dans la fiche AD 2, reprise de la VAC' % (code, q) for q in completer(e['pistes'], vac or {})]
+            ecarts += ['%s %s : illisible dans la fiche AD 2, reprise de AD 1.3' % (code, p['q']) for p in manque]
+        else:
+            e = ad[code] = {'src': 'AD 1.3', 'pistes': pistes_vfr(a['rw'], vac or {})}
+            if a['alt'] is not None:
+                e['alt'] = a['alt']
+        e['nom'] = a['nom']
+        if a['pos'][0] is not None:
+            e['pos'] = a['pos']
+        e['vac'] = vac is not None
+        ecarts += controler(code, a['rw'], vac or {}, e['pistes'] if e['src'] == 'AIP' else None)
+        if vac == {}:
+            ecarts.append('%s : tableau des pistes de la VAC non lu' % code)
+        elif vac is None:
+            ecarts.append('%s : pas de carte VAC publiée' % code)
     for code, e in ad.items():
-        if noms.get(code):
-            e['nom'] = noms[code]
+        e.setdefault('vac', vacs.get(code) is not None)
+        for p in e['pistes']:
+            p['dur'] = est_dur(p.get('rev'))
+    contraires = [x for x in ecarts if 'revêtement différent' in x]
+    if len(contraires) > 10:
+        sys.exit('Trop de revêtements contradictoires (%d) : terrains.json n\'est pas modifié.\n%s' % (len(contraires), '\n'.join(contraires)))
     n_iac = sum(len(e.get('iac', [])) for e in ad.values())
     n_lues = sum(1 for e in ad.values() for c in e.get('iac', []) if c['app'])
     if n_iac and n_lues < n_iac * 0.7:
         sys.exit('Trop de cartes illisibles (%d/%d) : terrains.json n\'est pas modifié.' % (n_lues, n_iac))
     with open(SORTIE, 'w', encoding='utf-8') as f:
         json.dump({'airac': airac, 'base': base, 'ad': dict(sorted(ad.items()))}, f, ensure_ascii=False, separators=(',', ':'))
+    with open(RAPPORT, 'w', encoding='utf-8') as f:
+        f.write('Contrôle des aérodromes, AIRAC %s : %d terrains, %d cartes VAC, %d écarts ou absences.\n\n%s\n'
+                % (airac, len(ad), n_vac, len(ecarts), '\n'.join(sorted(ecarts))))
     ecrire_croquis(ad)
     print('%d terrains, %d cartes IAC dont %d lues.' % (len(ad), n_iac, n_lues))
 

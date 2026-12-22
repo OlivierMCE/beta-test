@@ -436,7 +436,8 @@
   function fermer() {
     if (boite.hidden || boite.classList.contains('sortie')) return;
     const fin = () => { if (!boite.classList.contains('sortie')) return; boite.classList.remove('sortie'); boite.hidden = true; };
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) fin(); else { boite.classList.add('sortie'); setTimeout(fin, 210); }
+    boite.classList.add('sortie');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) fin(); else setTimeout(fin, 210);
     document.documentElement.style.overflow = ''; $('reglages-btn') && $('reglages-btn').focus();
   }
 
