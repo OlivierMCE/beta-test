@@ -1,6 +1,6 @@
-/* Horaires écrits dans un NOTAM (texte ou champ D) : que se passe-t-il entre le décollage et l'atterrissage ?
+/* Horaires écrits dans un NOTAM (texte ou champ D) : quelles lignes touchent le vol, et avec quelles heures ?
    NotamHoraires.analyser(item, { deco: Date, atterr: Date|null }) → null si le NOTAM n'a pas d'horaires, sinon
-     { ok, jour, lignes: [{ t: 'RFFS 5', q: 'de 10:30 à 11:00' }…], spans: [[début, fin]…] à mettre en gras dans item.text, spansD: idem dans item.schedule }
+     { ok, jour, lignes: [{ t: 'Pas d’AFIS', q: 'jusqu’à 12:30' }, { t: 'AFIS disponible', q: 'jusqu’à 17:30', suite: true }…], spans: [[début, fin]…] à mettre en gras dans item.text, spansD: idem dans item.schedule }
    Constat seulement, sans avis : l'appli sert à plusieurs pilotes et avions.
    Prudence : dès qu'une date ou une heure utile n'est pas comprise, ok = false, rien en gras, et l'appli le dit. */
 const NotamHoraires = (() => {
@@ -13,7 +13,6 @@ const NotamHoraires = (() => {
 
   /* même longueur que l'original, pour garder les positions */
   const plat = s => Array.from(String(s), c => { const n = c.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase(); return n.length === c.length ? n : c; }).join('');
-  const fin24 = n => n % 1440 === 0 ? '24:00' : hm(((n % 1440) + 1440) % 1440);
   const hm = n => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
   /* heure fixe en minutes, ou lever (SR) / coucher (SS) du soleil avec son écart */
   const heure = v => { const m = /^S([SR]) ?(PLUS|MINUS|\+|-)? ?(\d+)?$/.exec(v); return m ? { s: m[1], e: (m[3] ? +m[3] : 0) * (/^(?:MINUS|-)$/.test(m[2]) ? -1 : 1) } : min(v); };
@@ -376,7 +375,15 @@ const NotamHoraires = (() => {
       }
     }
     if (cd) return { t: nom.n + ' hors horaires' + cd, s };
-    return { t: nom.n + (/NON ASSURE|PAS DE|DESACTIVE|DECLASSE/.test(c.t) || (/^(?:Zone|CTR)/.test(nom.n) && !/SUSCEPTIBLE/.test(c.t)) ? ' ' + nom.non : ' hors horaires'), s };
+    return { t: nom.n + (/NON ASSURE|PAS DE|DESACTIVE|DECLASSE/.test(c.t) || (/^(?:Zone|CTR)/.test(nom.n) && !/SUSCEPTIBLE/.test(c.t)) ? ' ' + nom.non : ' hors horaires, voir le texte'), s };            // clause sans refus net (« susceptible d'être maintenue ») : ne pas écrire « Pas de »
+  }
+
+  /* services qui se relaient : celui qui est ouvert, sinon l'état commun sous le nom « ATS » */
+  function relais(E) {
+    if (E.length === 1) return E[0].e;
+    const ouv = E.filter(o => o.e.t.indexOf(o.nom.n + ' ' + o.nom.oui) === 0), l = ouv.length ? ouv : E;
+    const t = l.map(o => ouv.length ? o.e.t : o.e.t.replace(o.nom.n, 'ATS')).filter((x, i, a) => a.indexOf(x) === i);
+    return { t: t.join(' et '), s: [].concat.apply([], l.map(o => o.e.s)) };
   }
 
   /* ---------- Champ D (anglais) : jours, dates, EXC, H24, SR / SS ---------- */
@@ -442,12 +449,11 @@ const NotamHoraires = (() => {
     return { oui, s, v: pl };
   }
 
-  /* ---------- Chronologie entre décollage et atterrissage ---------- */
-  const hz = t => hm(Math.round((t - minuit(t)) / 6e4));
+  /* ---------- Chronologie : ce qui touche le vol, avec les heures du NOTAM ---------- */
   /* instants où quelque chose peut changer entre a et b, avec ceux qui viennent du soleil */
   function coupures(plages, a, b, item, ete) {
     const c = {}, met = (t, sol) => { if (t > +a && t < +b) c[t] = c[t] === false ? false : !!sol; };
-    for (let j = +minuit(a) - JOUR; j < +b; j += JOUR) {
+    if (plages.length) for (let j = +minuit(a) - JOUR; j < +b; j += JOUR) {
       met(j, false);
       const d = new Date(j), dec = ete && heureEte(d) ? -60 : 0;
       plages.forEach(p => { const o = bornes(p, d, item, dec); if (o) { met(j + o.d * 6e4, o.sd); met(j + o.f * 6e4, o.sf); } });
@@ -455,24 +461,54 @@ const NotamHoraires = (() => {
     [item.start, item.perm || item.est ? null : item.end].forEach(t => { if (t) met(+t, false); });
     return c;
   }
-  /* etat(t) → { t, s } ou null. Renvoie { lignes, s } ou null si un moment n'est pas lisible */
+  const COURT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  /* « jusqu’à 17:30 », « jusqu’à lundi 07:00 », « jusqu’au 17 févr. 23:59 » ; le jour n'est écrit que s'il diffère de celui du vol.
+     Sans fin connue : « à partir de 17:00 » si l'état commence pendant le vol, sinon « pendant tout le créneau ». */
+  function periode(o, vol, env) {
+    const j0 = minuit(vol), t = o.fin != null ? o.fin : o.de;
+    if (t == null) return 'pendant tout le créneau';
+    const d = new Date(t), n = Math.round((minuit(d) - j0) / JOUR), h = hm(Math.floor((t - minuit(d)) / 6e4)) + (env[t] ? ' env.' : '');
+    const jour = k => NOMS[(d.getUTCDay() + k) % 7] + ' ', loin = Math.abs(n) >= 7;
+    const quand = !n ? h
+      : loin ? (d.getUTCDate() === 1 ? '1er' : d.getUTCDate()) + ' ' + COURT[d.getUTCMonth()] + ' ' + h
+      : o.fin != null && t === +minuit(d) ? (n === 1 ? '' : jour(6)) + '24:00'                // minuit : « vendredi 24:00 », pas « samedi 00:00 »
+      : jour(0) + h;
+    return o.fin != null ? 'jusqu’' + (loin ? 'au ' : 'à ') + quand : 'à partir ' + (loin ? 'du ' : 'de ') + quand;
+  }
+  /* « AFIS hors horaires » → « Pas d’AFIS » ; « AFIS assuré » → « AFIS disponible ». Une condition entre parenthèses est gardée telle quelle. */
+  function clair(t, suite) {
+    const bas = x => /^[A-ZÉ][a-zé]/.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x;
+    const m = /^(?!Parking)(.+?) (?:non assurée?|hors horaires)((?:, auto-information \(A\/A\))?)$/.exec(t);
+    const r = m ? 'Pas ' + (/^[aeiouyéh]/i.test(m[1]) ? 'd’' : 'de ') + bas(m[1]) + m[2] : t.replace(/(^| et )(.+?) assurée?(?= et |$|,| \()/g, '$1$2 disponible');
+    return suite ? bas(r) : r;
+  }
+  /* etat(t) → { t, s } ou null. Renvoie { lignes, s } ou null si un moment du vol n'est pas lisible.
+     Le vol choisit les lignes ; leurs heures de fin sont celles du NOTAM, cherchées jusqu'à 7 jours après le vol. */
   function chrono(etat, plages, vol, item, ete) {
-    const a = vol.deco, seul = !vol.atterr || vol.atterr <= a, b = seul ? new Date(+a + JOUR) : vol.atterr;
-    const c = coupures(plages, a, b, item, ete), T = [+a].concat(Object.keys(c).map(Number).sort((x, y) => x - y));
-    const out = [], s = [], garde = e => { s.push.apply(s, e.s); (e.v || []).forEach(p => { p.vu = true; }); };
-    for (let i = 0; i < T.length; i++) {
-      const e = etat(new Date(T[i]));
-      if (!e) { if (seul && i) break; return null; }
-      const d = out[out.length - 1];
-      if (d && d.t === e.t) { if (!seul) garde(e); continue; }
-      if (d && seul) { d.fin = T[i]; break; }
-      if (d) d.fin = T[i];
-      out.push({ t: e.t, de: T[i], fin: null }); garde(e);
-    }
-    /* « 0700-1500 » puis « 1501-0659 » : la minute entre les deux n'est pas un trou */
-    for (let i = 1; i < out.length - 1; i++) if (out[i].fin - out[i].de <= 6e4) { out[i - 1].fin = out[i].fin; out.splice(i--, 1); }
-    const h = t => hz(new Date(t)) + (c[t] ? ' env.' : '');
-    return { s, lignes: out.map(o => ({ t: o.t, q: seul ? 'à ' + hz(a) + (o.fin ? ', jusqu’à ' + h(o.fin) : '') : 'de ' + h(o.de) + ' à ' + (o.fin ? h(o.fin) : hz(b)) })) };
+    const a = +vol.deco, seul = !vol.atterr || +vol.atterr <= a, b = seul ? a + 1 : +vol.atterr;
+    const s = [], garde = e => { s.push.apply(s, e.s); (e.v || []).forEach(p => { p.vu = true; }); };
+    const essai = marge => {
+      const x = plages.length ? a - marge : Math.min(a, item.start ? +item.start : a) - 1, y = plages.length ? b + marge : Math.max(b, item.end ? +item.end : b) + 1;
+      const c = coupures(plages, x, y, item, ete), T = [x].concat(Object.keys(c).map(Number).sort((m, n) => m - n)), out = [];
+      T.forEach((t, i) => {
+        const e = etat(new Date(t)), fin = i + 1 < T.length ? T[i + 1] : null, d = out[out.length - 1], k = e ? e.t : null;
+        if (d && d.t === k) { d.fin = fin; d.e.push([t, fin, e]); } else out.push({ t: k, de: i ? t : null, fin, e: [[t, fin, e]] });
+      });
+      /* « 0700-1500 » puis « 1501-0659 » : la minute entre les deux n'est pas un trou */
+      for (let i = 1; i < out.length - 1; i++) if (out[i].t != null && out[i].fin - out[i].de <= 6e4) { out[i - 1].fin = out[i].fin; out.splice(i--, 1); if (out[i + 1] && out[i].t === out[i + 1].t) { out[i].fin = out[i + 1].fin; out[i].e = out[i].e.concat(out[i + 1].e); out.splice(i + 1, 1); } }
+      const i0 = out.findIndex(o => o.fin == null || o.fin > a);
+      return { c, out, x, i0, vus: out.filter(o => (o.fin == null || o.fin > a) && (o.de == null || o.de < b)) };
+    };
+    let r = essai(JOUR);
+    if (plages.length && (r.vus[0].de == null || r.vus[r.vus.length - 1].fin == null)) r = essai(7 * JOUR);
+    if (r.vus.some(o => o.t == null)) return null;
+    r.vus.forEach(o => o.e.forEach(q => { if ((q[1] == null || q[1] > a) && q[0] < b) garde(q[0] < a ? etat(new Date(a)) || q[2] : q[2]); }));
+    /* la fin n'est pas connue si le moment suivant est illisible */
+    const ap = r.out[r.i0 + r.vus.length];
+    return { s, lignes: r.vus.map((o, i) => {
+      const fin = i < r.vus.length - 1 || !(ap && ap.t == null) ? o.fin : null;
+      return { t: clair(o.t, i > 0), q: periode({ de: i ? o.de : null, fin }, vol.deco, r.c), suite: i > 0 };
+    }) };
   }
   /* une ligne « 0800-1100 1500-1700 » dont seule la première plage sert : la seconde sort du gras */
   function sansAutres(s, R) {
@@ -516,10 +552,22 @@ const NotamHoraires = (() => {
       if (B.length) {
         const titre = x.split(/:|\n\n/)[0], G = rffs ? [new Set(L.regles.map(r => r.bloc))] : B.map(b => new Set([b]));
         const lignes = [], s = [];
-        for (const g of G) {
-          const lab = rffs ? '' : (L.regles.filter(r => g.has(r.bloc))[0].label || ''), nom = nommer(G.length > 1 && lab ? lab : titre + ' ' + lab, q);
-          const pl = [].concat.apply([], L.regles.filter(r => g.has(r.bloc)).map(r => r.plages));
-          const c = chrono(t => { if (!vigueur(item, t)) return { t: non, s: [] }; const o = etatA(L, t, item); return o && Object.assign(decrire(L, o, nom, rffs, g), { v: o.v }); }, pl, vol, item, L.ete);
+        const suites = G.map(g => {
+          const lab = rffs ? '' : (L.regles.filter(r => g.has(r.bloc))[0].label || '');
+          return [{ g, nom: nommer(G.length > 1 && lab ? lab : titre + ' ' + lab, q) }];
+        });
+        /* TWR et AFIS se relaient : un seul service ATS, une seule chronologie */
+        const ats = suites.filter(u => /^(?:TWR|AFIS)$/.test(u[0].nom.n));
+        if (ats.some(u => u[0].nom.n === 'TWR') && ats.some(u => u[0].nom.n === 'AFIS')) {
+          const i = suites.indexOf(ats[0]), uni = [].concat.apply([], ats);
+          ats.forEach(u => suites.splice(suites.indexOf(u), 1)); suites.splice(i, 0, uni);
+        }
+        for (const u of suites) {
+          const pl = [].concat.apply([], L.regles.filter(r => u.some(o => o.g.has(r.bloc))).map(r => r.plages));
+          const c = chrono(t => {
+            if (!vigueur(item, t)) return { t: non, s: [] };
+            const o = etatA(L, t, item); return o && Object.assign(relais(u.map(k => ({ nom: k.nom, e: decrire(L, o, k.nom, rffs, k.g) }))), { v: o.v });
+          }, pl, vol, item, L.ete);
           if (!c) return illisible;
           c.lignes.forEach(l => { if (!lignes.some(o => o.t === l.t && o.q === l.q)) lignes.push(l); }); s.push.apply(s, c.s);
         }
