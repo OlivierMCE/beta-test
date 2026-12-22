@@ -757,7 +757,7 @@ html.fullmap .toMap { display: none; }
 
 
   <p class="legal">Mentions légales : outil d’aide à la lecture, non officiel. Seul le briefing du site officiel (SOFIA-Briefing, SIA) fait foi. L’auteur décline toute responsabilité en cas d’erreur, d’omission ou de bug, notamment sur un vol réel ; le commandant de bord reste seul responsable de la préparation de son vol.</p>
-  <p class="ver" id="ver">EasyBrief · version 123 · 22 déc. 2026<span id="verMotion"></span></p>
+  <p class="ver" id="ver">EasyBrief · version 124 · 22 déc. 2026<span id="verMotion"></span></p>
 </div>
 
 <button type="button" class="toMap" id="toMap" aria-hidden="true" tabindex="-1">↑ Carte</button>
@@ -881,7 +881,7 @@ html.fullmap .toMap { display: none; }
     h.spans.forEach(function (s) { out += textHtml(it.text.slice(last, s[0]), kw) + '<b class="moi">' + textHtml(it.text.slice(s[0], s[1]), kw) + '</b>'; last = s[1]; });
     return out + textHtml(it.text.slice(last), kw);
   }
-  /* constat entre décollage et atterrissage, sans avis : « RFFS 5 de 10:30 à 11:00 » */
+  /* lignes qui touchent le vol, avec les heures du NOTAM : « AFIS assuré de 12:30 à 17:30 » */
   function horoHtml(h) {
     if (!h) return '';
     return '<div class="horo"><span>' + esc(h.jour.charAt(0).toUpperCase() + h.jour.slice(1) + (h.defaut ? ' · 2 prochaines heures (UTC)' : ' · heures UTC')) + '</span>' +
