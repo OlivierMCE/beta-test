@@ -1,6 +1,6 @@
 /* Horaires écrits dans un NOTAM (texte ou champ D) : quelles lignes touchent le vol, et avec quelles heures ?
    NotamHoraires.analyser(item, { deco: Date, atterr: Date|null }) → null si le NOTAM n'a pas d'horaires, sinon
-     { ok, jour, lignes: [{ t: 'RFFS 5', q: 'de 07:00 à 11:00' }…], spans: [[début, fin]…] à mettre en gras dans item.text, spansD: idem dans item.schedule }
+     { ok, jour, lignes: [{ t: 'Pas d’AFIS', q: 'jusqu’à 12:30' }, { t: 'AFIS disponible', q: 'jusqu’à 17:30', suite: true }…], spans: [[début, fin]…] à mettre en gras dans item.text, spansD: idem dans item.schedule }
    Constat seulement, sans avis : l'appli sert à plusieurs pilotes et avions.
    Prudence : dès qu'une date ou une heure utile n'est pas comprise, ok = false, rien en gras, et l'appli le dit. */
 const NotamHoraires = (() => {
@@ -375,7 +375,7 @@ const NotamHoraires = (() => {
       }
     }
     if (cd) return { t: nom.n + ' hors horaires' + cd, s };
-    return { t: nom.n + (/NON ASSURE|PAS DE|DESACTIVE|DECLASSE/.test(c.t) || (/^(?:Zone|CTR)/.test(nom.n) && !/SUSCEPTIBLE/.test(c.t)) ? ' ' + nom.non : ' hors horaires'), s };
+    return { t: nom.n + (/NON ASSURE|PAS DE|DESACTIVE|DECLASSE/.test(c.t) || (/^(?:Zone|CTR)/.test(nom.n) && !/SUSCEPTIBLE/.test(c.t)) ? ' ' + nom.non : ' hors horaires, voir le texte'), s };            // clause sans refus net (« susceptible d'être maintenue ») : ne pas écrire « Pas de »
   }
 
   /* services qui se relaient : celui qui est ouvert, sinon l'état commun sous le nom « ATS » */
@@ -462,23 +462,28 @@ const NotamHoraires = (() => {
     return c;
   }
   const COURT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-  /* « de 12:30 à 17:30 », « de vendredi 17:30 à lundi 07:00 », « du 10 août 13:29 au 17 févr. 23:59 » ; le jour n'est écrit que s'il diffère de celui du vol */
+  /* « jusqu’à 17:30 », « jusqu’à lundi 07:00 », « jusqu’au 17 févr. 23:59 » ; le jour n'est écrit que s'il diffère de celui du vol.
+     Sans fin connue : « à partir de 17:00 » si l'état commence pendant le vol, sinon « pendant tout le créneau ». */
   function periode(o, vol, env) {
-    const j0 = minuit(vol);
-    const dit = (t, finir) => {
-      const d = new Date(t), n = Math.round((minuit(d) - j0) / JOUR), e = env[t] ? ' env.' : '', h = hm(Math.floor((t - minuit(d)) / 6e4)) + e;
-      if (!n) return { t: h };
-      if (finir && t === +minuit(d) && Math.abs(n) < 7) return { t: (n === 1 ? '' : NOMS[(d.getUTCDay() + 6) % 7] + ' ') + '24:00' };   // minuit : « vendredi 24:00 », pas « samedi 00:00 »
-      return Math.abs(n) < 7 ? { t: NOMS[d.getUTCDay()] + ' ' + h } : { t: (d.getUTCDate() === 1 ? '1er' : d.getUTCDate()) + ' ' + COURT[d.getUTCMonth()] + ' ' + h, loin: true };
-    };
-    const d = o.de != null && dit(o.de), f = o.fin != null && dit(o.fin, true);
-    if (d && f) return (d.loin ? 'du ' : 'de ') + d.t + (f.loin ? ' au ' : ' à ') + f.t;
-    if (f) return 'jusqu’' + (f.loin ? 'au ' : 'à ') + f.t;
-    if (d) return 'depuis ' + (d.loin ? 'le ' : '') + d.t;
-    return 'sans interruption';
+    const j0 = minuit(vol), t = o.fin != null ? o.fin : o.de;
+    if (t == null) return 'pendant tout le créneau';
+    const d = new Date(t), n = Math.round((minuit(d) - j0) / JOUR), h = hm(Math.floor((t - minuit(d)) / 6e4)) + (env[t] ? ' env.' : '');
+    const jour = k => NOMS[(d.getUTCDay() + k) % 7] + ' ', loin = Math.abs(n) >= 7;
+    const quand = !n ? h
+      : loin ? (d.getUTCDate() === 1 ? '1er' : d.getUTCDate()) + ' ' + COURT[d.getUTCMonth()] + ' ' + h
+      : o.fin != null && t === +minuit(d) ? (n === 1 ? '' : jour(6)) + '24:00'                // minuit : « vendredi 24:00 », pas « samedi 00:00 »
+      : jour(0) + h;
+    return o.fin != null ? 'jusqu’' + (loin ? 'au ' : 'à ') + quand : 'à partir ' + (loin ? 'du ' : 'de ') + quand;
+  }
+  /* « AFIS hors horaires » → « Pas d’AFIS » ; « AFIS assuré » → « AFIS disponible ». Une condition entre parenthèses est gardée telle quelle. */
+  function clair(t, suite) {
+    const bas = x => /^[A-ZÉ][a-zé]/.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x;
+    const m = /^(?!Parking)(.+?) (?:non assurée?|hors horaires)((?:, auto-information \(A\/A\))?)$/.exec(t);
+    const r = m ? 'Pas ' + (/^[aeiouyéh]/i.test(m[1]) ? 'd’' : 'de ') + bas(m[1]) + m[2] : t.replace(/(^| et )(.+?) assurée?(?= et |$|,| \()/g, '$1$2 disponible');
+    return suite ? bas(r) : r;
   }
   /* etat(t) → { t, s } ou null. Renvoie { lignes, s } ou null si un moment du vol n'est pas lisible.
-     Le vol choisit les lignes ; leurs heures sont celles du NOTAM, cherchées jusqu'à 7 jours autour du vol. */
+     Le vol choisit les lignes ; leurs heures de fin sont celles du NOTAM, cherchées jusqu'à 7 jours après le vol. */
   function chrono(etat, plages, vol, item, ete) {
     const a = +vol.deco, seul = !vol.atterr || +vol.atterr <= a, b = seul ? a + 1 : +vol.atterr;
     const s = [], garde = e => { s.push.apply(s, e.s); (e.v || []).forEach(p => { p.vu = true; }); };
@@ -498,12 +503,11 @@ const NotamHoraires = (() => {
     if (plages.length && (r.vus[0].de == null || r.vus[r.vus.length - 1].fin == null)) r = essai(7 * JOUR);
     if (r.vus.some(o => o.t == null)) return null;
     r.vus.forEach(o => o.e.forEach(q => { if ((q[1] == null || q[1] > a) && q[0] < b) garde(q[0] < a ? etat(new Date(a)) || q[2] : q[2]); }));
-    /* au-delà d'un moment illisible, la borne n'est pas connue */
-    const av = r.out[r.i0 - 1], ap = r.out[r.i0 + r.vus.length];
-    const flou = (av && av.t == null) || (ap && ap.t == null);
+    /* la fin n'est pas connue si le moment suivant est illisible */
+    const ap = r.out[r.i0 + r.vus.length];
     return { s, lignes: r.vus.map((o, i) => {
-      const u = { de: i || !(av && av.t == null) ? o.de : null, fin: i < r.vus.length - 1 || !(ap && ap.t == null) ? o.fin : null };
-      return { t: o.t, q: flou && u.de == null && u.fin == null ? 'pendant le créneau' : periode(u, vol.deco, r.c) };
+      const fin = i < r.vus.length - 1 || !(ap && ap.t == null) ? o.fin : null;
+      return { t: clair(o.t, i > 0), q: periode({ de: i ? o.de : null, fin }, vol.deco, r.c), suite: i > 0 };
     }) };
   }
   /* une ligne « 0800-1100 1500-1700 » dont seule la première plage sert : la seconde sort du gras */

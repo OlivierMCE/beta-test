@@ -873,7 +873,7 @@ html.fullmap .toMap { display: none; }
     if (!hm(cr.debut)) return c.jour ? null : defaut;                     // briefing du lendemain sans heure : l'heure actuelle n'a pas de sens
     return { deco: c.debut, atterr: hm(cr.fin) ? c.fin : null };
   }
-  function horaires(it) { try { var v = volPrevu(), h = NotamHoraires.analyser(it, v); if (h && v.defaut) h.defaut = true; return h; } catch (e) { return null; } }
+  function horaires(it) { try { var v = volPrevu(), h = NotamHoraires.analyser(it, v); if (h) h.des = v.deco.toISOString().slice(11, 16); return h; } catch (e) { return null; } }
   /* texte du NOTAM, lignes qui concernent le vol en gras */
   function texteHoraires(it, h, kw) {
     if (!h || !h.spans.length) return textHtml(it.text, kw);
@@ -881,11 +881,11 @@ html.fullmap .toMap { display: none; }
     h.spans.forEach(function (s) { out += textHtml(it.text.slice(last, s[0]), kw) + '<b class="moi">' + textHtml(it.text.slice(s[0], s[1]), kw) + '</b>'; last = s[1]; });
     return out + textHtml(it.text.slice(last), kw);
   }
-  /* lignes qui touchent le vol, avec les heures du NOTAM : « AFIS assuré de 12:30 à 17:30 » */
+  /* lignes qui touchent le vol, avec les heures du NOTAM : « Pas d'AFIS jusqu'à 12:30, puis AFIS disponible jusqu'à 17:30 » */
   function horoHtml(h) {
     if (!h) return '';
-    return '<div class="horo"><span>' + esc(h.jour.charAt(0).toUpperCase() + h.jour.slice(1) + (h.defaut ? ' · 2 prochaines heures (UTC)' : ' · heures UTC')) + '</span>' +
-      (h.ok ? h.lignes.map(function (l) { return '<p><b>' + esc(l.t) + '</b> ' + esc(l.q) + '</p>'; }).join('') : '<p>Horaires non lus automatiquement, à lire dans le texte.</p>') + '</div>';
+    return '<div class="horo"><span>' + esc(h.jour.charAt(0).toUpperCase() + h.jour.slice(1)) + (' · à partir de ' + esc(h.des) + ' UTC') + '</span>' +
+      (h.ok ? h.lignes.map(function (l) { return '<p>' + (l.suite ? 'puis ' : '') + '<b>' + esc(l.t) + '</b> ' + esc(l.q) + '</p>'; }).join('') : '<p>Horaires non lus automatiquement, à lire dans le texte.</p>') + '</div>';
   }
   /* champ D), partie du jour en gras */
   function schedHtml(it, h) {
