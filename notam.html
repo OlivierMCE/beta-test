@@ -193,10 +193,11 @@ input[type="search"]::placeholder { color: var(--muted); opacity: .8; }
 .sched, .lim { margin: 0; font-family: var(--font-mono); font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .etext b.moi { font-weight: 800; color: var(--ink); background: var(--accent-soft); border-radius: 4px; padding: 1px 0; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .etext b.moi .hl { font-weight: inherit; }
-.horo { --hc: var(--t-green); --hb: var(--t-green-bg); border-radius: 12px; padding: 9px 12px 10px; background: var(--hb); display: grid; gap: 3px; font-size: 13.5px; line-height: 1.4; }
-.horo.verif { --hc: var(--t-amber); --hb: var(--t-amber-bg); } .horo.non { --hc: var(--t-red); --hb: var(--t-red-bg); }
-.horo span { font-size: 11.5px; font-weight: 600; color: var(--hc); }
-.horo p { margin: 0; color: var(--ink); }
+.horo { border-radius: 12px; padding: 9px 12px 10px; background: var(--fill); display: grid; gap: 3px; font-size: 13.5px; line-height: 1.4; }
+.horo span { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.horo p { margin: 0; color: var(--ink); font-variant-numeric: tabular-nums; }
+.horo b { font-weight: 650; }
+.sched b.moi { font-weight: 800; color: var(--ink); background: var(--accent-soft); border-radius: 4px; }
 .why { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
 .why li { padding: 2px 10px; border-radius: 980px; background: var(--tone-bg); color: var(--tone); font-size: 12.5px; font-weight: 500; }
 .strip.ad .why li { background: var(--fill); color: var(--muted); }
@@ -881,8 +882,17 @@ html.fullmap .toMap { display: none; }
     h.spans.forEach(function (s) { out += textHtml(it.text.slice(last, s[0]), kw) + '<b class="moi">' + textHtml(it.text.slice(s[0], s[1]), kw) + '</b>'; last = s[1]; });
     return out + textHtml(it.text.slice(last), kw);
   }
+  /* constat entre décollage et atterrissage, sans avis : « RFFS 5 de 10:30 à 11:00 » */
   function horoHtml(h) {
-    return h ? '<div class="horo ' + h.niveau + '"><span>' + esc(h.nom + ' · ' + h.jour + ' · heures UTC') + '</span>' + h.lignes.map(function (l) { return '<p>' + esc(l) + '</p>'; }).join('') + '</div>' : '';
+    if (!h) return '';
+    return '<div class="horo"><span>' + esc(h.jour.charAt(0).toUpperCase() + h.jour.slice(1) + ' · heures UTC') + '</span>' +
+      (h.ok ? h.lignes.map(function (l) { return '<p><b>' + esc(l.t) + '</b> ' + esc(l.q) + '</p>'; }).join('') : '<p>Horaires non lus automatiquement, à lire dans le texte.</p>') + '</div>';
+  }
+  /* champ D), partie du jour en gras */
+  function schedHtml(it, h) {
+    var x = it.schedule, out = '', last = 0;
+    (h ? h.spansD : []).forEach(function (s) { out += esc(x.slice(last, s[0])) + '<b class="moi">' + esc(x.slice(s[0], s[1])) + '</b>'; last = s[1]; });
+    return '<b>D)</b> ' + out + esc(x.slice(last));
   }
   function strip(r, kw) {
     var it = r.item, lv = r.level ? C.LEVELS.filter(function (l) { return l.id === r.level; })[0] : null;
@@ -896,7 +906,7 @@ html.fullmap .toMap { display: none; }
     var snip = (it.text || it.raw || '').replace(/\s+/g, ' ').slice(0, 160);
     var why = [];
     var h = it.text ? horaires(it) : null;
-    if (r.why && !h) why.push(r.why);                // l'analyse à l'heure du vol remplace le commentaire général
+    if (r.why && !(h && h.ok && !it.schedule)) why.push(r.why);                // la chronologie du vol remplace le commentaire général
     if (r.dim) why.push(r.dim);
     if (state.changed.has(key)) why.push('Modifié depuis ta liste de non facteurs');
     return '<article class="strip' + (r.dim ? ' dim' : '') + (lv ? ' ad' : '') + (done ? ' done' : '') + (note ? ' has-note' : '') + '" data-key="' + esc(key) + '" tabindex="0" role="button" aria-expanded="' + (done ? 'false' : 'true') + '">' +
@@ -904,7 +914,7 @@ html.fullmap .toMap { display: none; }
       '<div class="fold"><div class="foldin"><div class="cols">' +
       '<div class="idc">' + '<span class="nid">' + esc(key) + '</span><span class="icao">' + esc(locTxt) + '</span>' + (pn ? '<span class="plc">' + esc(pn) + '</span>' : '') + (it.section ? '<span class="plc">' + esc(it.section) + '</span>' : '') + '<button type="button" class="maplink" data-map="' + esc(key) + '">Voir sur la carte</button></div>' +
       '<div class="body"><pre class="etext">' + (it.text ? texteHoraires(it, h, kw) : esc(it.raw || '(texte vide)')) + '</pre>' +
-      (it.schedule ? '<p class="sched"><b>D)</b> ' + esc(it.schedule) + '</p>' : '') +
+      (it.schedule ? '<p class="sched">' + schedHtml(it, h) + '</p>' : '') +
       (it.lowerTxt || it.upperTxt ? '<p class="lim">Limites : ' + esc(it.lowerTxt || '—') + ' → ' + esc(it.upperTxt || '—') + '</p>' : '') +
       horoHtml(h) +
       (why.length ? '<ul class="why">' + why.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>' : '') + noteHtml + '</div>' +
@@ -1253,9 +1263,10 @@ html.fullmap .toMap { display: none; }
     var locs = it.locs && it.locs.length ? it.locs : [it.q && it.q.fir ? it.q.fir : ''];
     var sub = (e.code ? e.code + (e.name ? ' · ' + e.name : '') : locs.slice(0, 3).join(' ') + (locs.length > 3 ? ' +' + (locs.length - 3) : '') + (placeName(it) ? ' · ' + placeName(it) : ''));
     var end = it.perm ? 'PERM' : C.fmtDate(it.end) + (it.est ? ' EST' : '');
-    var h = it.text ? horaires(it) : null, notes = h ? [horoHtml(h)] : [];
-    if (it.schedule) notes.push('<p class="mp-note"><b>D)</b> ' + esc(it.schedule) + '</p>');
+    var h = it.text ? horaires(it) : null, notes = [];
+    if (it.schedule) notes.push('<p class="mp-note sched">' + schedHtml(it, h) + '</p>');
     if (it.lowerTxt || it.upperTxt) notes.push('<p class="mp-note">Limites : ' + esc(it.lowerTxt || '—') + ' → ' + esc(it.upperTxt || '—') + '</p>');
+    if (h) notes.push(horoHtml(h));
     if (e.zn) notes.push('<p class="mp-note">Contour de l’AIP : ' + esc(e.zn) + '</p>');
     if (e.apx) notes.push('<p class="mp-note">Position seule : repère au centre de la zone, sans contour.</p>');
     if (e.warn) notes.push('<p class="mp-note mp-warn">' + esc(e.warn) + '</p>');

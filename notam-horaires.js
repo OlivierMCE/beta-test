@@ -1,26 +1,28 @@
-/* Horaires écrits dans le texte d'un NOTAM (RFFS, ATS, AFIS, avitaillement…) : quelle ligne s'applique à l'heure du vol ?
+/* Horaires écrits dans un NOTAM (texte ou champ D) : que se passe-t-il entre le décollage et l'atterrissage ?
    NotamHoraires.analyser(item, { deco: Date, atterr: Date|null }) → null si le NOTAM n'a pas d'horaires, sinon
-     { ok, spans: [[début, fin]…] à mettre en gras dans item.text, lignes: [phrases], niveau: 'ok' | 'non' | 'verif' }
+     { ok, jour, lignes: [{ t: 'RFFS 5', q: 'de 10:30 à 11:00' }…], spans: [[début, fin]…] à mettre en gras dans item.text, spansD: idem dans item.schedule }
+   Constat seulement, sans avis : l'appli sert à plusieurs pilotes et avions.
    Prudence : dès qu'une date ou une heure utile n'est pas comprise, ok = false, rien en gras, et l'appli le dit. */
 const NotamHoraires = (() => {
   'use strict';
   const JOURS = ['DIM', 'LUN', 'MAR', 'MER', 'JEU', 'VEN', 'SAM'];                      // même ordre que getUTCDay()
   const NOMS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
   const MOIS = { JAN: 0, FEV: 1, FEB: 1, MAR: 2, AVR: 3, APR: 3, MAI: 4, MAY: 4, JUIN: 5, JUN: 5, JUIL: 6, JUL: 6, AOU: 7, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
-  const RFFS_REQUIS = 2;
   /* sujets du code Q qui portent des horaires de service */
-  const SERVICES = { FF: 'RFFS', AC: 'ATS / CTR', AT: 'ATS / TMA', ST: 'Contrôle', SF: 'AFIS', AZ: 'AFIS / RMZ', FU: 'Avitaillement', FA: 'Service', FI: 'Dégivrage', FZ: 'Douane / police', MA: 'Service piste (GRF)', MK: 'Parking', WB: 'Voltige' };
+  const SERVICES = { FF: 'RFFS', AC: 'ATS', AT: 'ATS', ST: 'ATS', SF: 'AFIS', AZ: 'AFIS', FU: 'Avitaillement', FA: 'Service', FI: 'Dégivrage', FZ: 'Douane', MA: 'Service piste', MK: 'Parking', WB: 'Zone' };
 
   /* même longueur que l'original, pour garder les positions */
   const plat = s => Array.from(String(s), c => { const n = c.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase(); return n.length === c.length ? n : c; }).join('');
   const fin24 = n => n % 1440 === 0 ? '24:00' : hm(((n % 1440) + 1440) % 1440);
   const hm = n => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
+  /* heure fixe en minutes, ou lever (SR) / coucher (SS) du soleil avec son écart */
+  const heure = v => { const m = /^S([SR]) ?(PLUS|MINUS|\+|-)? ?(\d+)?$/.exec(v); return m ? { s: m[1], e: (m[3] ? +m[3] : 0) * (/^(?:MINUS|-)$/.test(m[2]) ? -1 : 1) } : min(v); };
   const min = h => h.length === 2 ? +h * 60 : +h.slice(0, 2) * 60 + +h.slice(2);
 
   /* ---------- Découpage en mots ---------- */
   const M_MOIS = '(?:JANVIER|FEVRIER|MARS|AVRIL|JUILLET|AOUT|SEPTEMBRE|OCTOBRE|NOVEMBRE|DECEMBRE|JAN|FEV|FEB|AVR|APR|MAI|MAY|JUIN|JUN|JUIL|JUL|AOU|AUG|SEPT|SEP|OCT|NOV|DEC)';
   const M_JOUR = '(?:LUNDI|MARDI|MERCREDI|JEUDI|VENDREDI|SAMEDI|DIMANCHE|LUN|MAR|MER|JEU|VEN|SAM|DIM)';
-  const HEURE = '(?:SS|SR)(?: ?(?:PLUS|MINUS) ?\\d+)?';
+  const HEURE = '(?:SS|SR)(?: ?(?:PLUS|MINUS|\\+|-(?! ?\\d{4})) ?\\d{1,3}(?!\\d))?';
   const MOTIFS = [
     '(?<nl>\\n)', '(?<esp>[^\\S\\n]+)',
     '(?<plage>(?:\\d{4}|\\d{2}(?= ?- ?\\d{4})|' + HEURE + ') ?(?:-|A(?= )) ?(?:\\d{4}|' + HEURE + ')(?![\\d]))',
@@ -50,7 +52,8 @@ const NotamHoraires = (() => {
   function mots(x) {
     const out = [];
     for (let i = 0; i < x.length;) {
-      const re = motif(i ? x[i - 1] : ''); re.lastIndex = i;
+      /* « .18 DEC » : un point en début de ligne est une puce */
+      const re = motif(!i || (x[i - 1] === '.' && /^(?:|\s)$/.test(x[i - 2] || '')) ? '' : x[i - 1]); re.lastIndex = i;
       const m = re.exec(x); if (!m) break;
       i = m.index + m[0].length;
       const g = m.groups; let t = '';
@@ -188,8 +191,8 @@ const NotamHoraires = (() => {
         let p;
         if (k.t === 'h24') p = { d: 0, f: 1440 };
         else {
-          const m = /^(\S+?(?: ?(?:PLUS|MINUS) ?\d+)?) ?(?:-|A) ?(.+)$/.exec(k.v);
-          p = /^S/.test(m[1]) || /^S/.test(m[2]) ? { soleil: true, d: /^S/.test(m[1]) ? null : min(m[1]), f: /^S/.test(m[2]) ? null : min(m[2]) } : { d: min(m[1]), f: min(m[2]) };
+          const m = /^(\d{4}|\d{2}|S[SR](?: ?(?:PLUS|MINUS|\+|-(?! ?\d{4}|S)) ?\d{1,3}(?!\d))?) ?(?:-|A) ?(.+)$/.exec(k.v);
+          p = { d: heure(m[1]), f: heure(m[2]) };
           if (p.f === 0 || p.f === 1439) p.f = 1440;
           if (p.d > 1440 || p.f > 1440) { cur.doute = true; continue; }
         }
@@ -266,110 +269,262 @@ const NotamHoraires = (() => {
     return { g: out, doute, special };
   }
 
-  function etatA(L, t, item) {
-    const j = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate())), n = t.getUTCHours() * 60 + t.getUTCMinutes();
-    const dec = L.ete && heureEte(j) ? -60 : 0;
-    const J = duJour(L, j, item), V = duJour(L, new Date(+j - 864e5), item);
-    if (J.doute) return { inconnu: true };
-    const touche = [], suivantes = [];
-    let inconnu = false;
-    const voir = (r, p, veille) => {
-      if (p.soleil) { if (veille) return; if (p.d == null || n >= p.d + dec) inconnu = true; else suivantes.push(p.d + dec); return; }
-      const d = p.d + dec, f = p.f + dec, nuit = f <= d;
-      if (veille) { if (nuit && n < f) touche.push({ r, p, d, f }); return; }
-      if (n >= d && (nuit || n < f)) touche.push({ r, p, d, f }); else if (n < d && !COMM.test(r.note) && !r.dem && !r.neg) suivantes.push(d);
+  /* ---------- Lever et coucher du soleil (minutes UTC, formule NOAA, environ 1 min près) ---------- */
+  function soleil(j, pos, quoi) {
+    const rad = Math.PI / 180, an = Date.UTC(j.getUTCFullYear(), 0, 1);
+    let mn = 720 - 4 * pos.lon;
+    for (let i = 0; i < 2; i++) {
+      const g = 2 * Math.PI / 365 * ((j - an) / 864e5 + (mn / 60 - 12) / 24), c = Math.cos, n = Math.sin;
+      const eq = 229.18 * (.000075 + .001868 * c(g) - .032077 * n(g) - .014615 * c(2 * g) - .040849 * n(2 * g));
+      const de = .006918 - .399912 * c(g) + .070257 * n(g) - .006758 * c(2 * g) + .000907 * n(2 * g) - .002697 * c(3 * g) + .00148 * n(3 * g);
+      const x = c(90.833 * rad) / (c(pos.lat * rad) * c(de)) - Math.tan(pos.lat * rad) * Math.tan(de);
+      if (x < -1 || x > 1) return null;
+      mn = 720 - 4 * (pos.lon + (quoi === 'R' ? 1 : -1) * Math.acos(x) / rad) - eq;
+    }
+    return Math.round(mn);
+  }
+  /* bornes d'une plage le jour j ; null si le soleil ne peut pas être calculé */
+  function bornes(p, j, item, dec) {
+    const pos = item.q && item.q.pos, un = v => {
+      if (typeof v === 'number') return v + dec;
+      const m = pos && pos.r < 100 ? soleil(j, pos, v.s) : null; return m == null ? null : m + v.e;
     };
-    J.g.forEach(r => r.plages.forEach(p => voir(r, p, false)));
-    if (!V.doute) V.g.forEach(r => r.plages.forEach(p => voir(r, p, true)));
-    if (inconnu) return { inconnu: true };
-    return { j, n, touche, suivantes, regles: J.g, special: J.special };
+    const d = un(p.d), f = un(p.f);
+    return d == null || f == null ? null : { d, f: f <= d ? f + 1440 : f, sd: typeof p.d !== 'number', sf: typeof p.f !== 'number' };
+  }
+
+  const JOUR = 864e5, minuit = t => new Date(Math.floor(+t / JOUR) * JOUR);
+
+  /* ---------- Horaires dans le texte (français) ---------- */
+  /* état à l'instant t pour les règles d'un ou plusieurs blocs */
+  function etatA(L, t, item) {
+    const j = minuit(t), n = (t - j) / 6e4;
+    const dec = d => L.ete && heureEte(d) ? -60 : 0;
+    const J = duJour(L, j, item), hier = new Date(+j - JOUR), V = duJour(L, hier, item);
+    if (J.doute) return null;
+    const touche = [];
+    for (const r of J.g) for (const p of r.plages) { const b = bornes(p, j, item, dec(j)); if (!b) return null; if (n >= b.d && n < b.f) touche.push(r); }
+    if (!V.doute) for (const r of V.g) for (const p of r.plages) { const b = bornes(p, hier, item, dec(hier)); if (b && n + 1440 < b.f) touche.push(r); }
+    /* « en dehors de ces horaires, et 25 décembre : … » : la clause vaut toute la journée */
+    const exclu = L.hors.filter(h => h.sel && force({ sel: h.sel }, j, item) > 0)[0];
+    return exclu ? { touche: [], regles: [], exclu } : { touche, regles: J.g };
   }
 
   const niveauDe = r => r.niv != null ? r.niv : r.nivBloc;
   const COMM = /(?:VOLS?|AVIONS?) (?:REGULIERS )?COMMERCIAUX/;
-  const citation = s => '« ' + s.replace(/\s+/g, ' ').replace(/^[\s.:,-]+|[\s.:,-]+$/g, '') + ' »';
+  /* condition écrite à côté des heures : PPR, préavis, demande, vols commerciaux */
+  function condition(t) {
+    const c = []; t = t.replace(/\s+/g, ' ').replace(/SANS (?:AUCUN )?PREAVIS/g, '');
+    const p = /\bPPR(?: (\d+) ?(HR|H|JOURS?|MIN))?/.exec(t), a = /(?:\bPN\b|PREAVIS(?: DE)?)(?: (\d+) ?(HR|H|JOURS?|MIN))?/.exec(t);
+    const u = m => m[1] ? ' ' + (+m[1]) + ' ' + ({ HR: 'h', H: 'h', MIN: 'min' }[m[2]] || 'jours') : '';
+    if (p) c.push('sur PPR' + u(p)); else if (a) c.push('avec préavis' + u(a)); else if (/SUR DEMANDE|O\/R|ACTIVABLE|ASTREINTE/.test(t)) c.push('sur demande');
+    if (COMM.test(t)) c.push('réservé aux vols commerciaux');
+    return c.length ? ' (' + c.join(', ') + ')' : '';
+  }
 
-  function phrase(quoi, t, e, L, item, nom, rffs) {
-    const tete = quoi + ' à ' + hm(t.getUTCHours() * 60 + t.getUTCMinutes()) + ' : ', spans = [];
-    if (e.inconnu) return null;
-    const span = r => { if (r.sel) spans.push([r.sel.a, r.sel.b]); if (r.tete) spans.push(r.tete); spans.push([r.a2 != null ? r.a2 : r.a, r.b]); if (r.extra) spans.push(r.extra); };
-    let ouv = e.touche.filter(o => !o.r.neg);
-    const ferme = e.touche.filter(o => o.r.neg);
-    /* RFFS : meilleur niveau assuré à cette heure, hors vols commerciaux et demande */
-    const libre = ouv.filter(o => !COMM.test(o.r.note) && !o.r.dem);
-    if (libre.length) ouv = rffs ? libre.sort((a, b) => (niveauDe(b.r) || 0) - (niveauDe(a.r) || 0)).slice(0, 1) : libre.slice(0, 1);
-    const H = L.hors.filter(h => !h.autres), autres = L.hors.filter(h => h.autres);
+  /* nom court du service, tiré du titre du bloc ou du NOTAM */
+  function nommer(titre, q) {
+    const t = titre, ctr = /\bCTR\b/.test(t), ats = /\bAT[SC]\b|CONTROLE D/.test(t);
+    const o = (n, oui, non) => ({ n, oui: oui || 'assuré', non: non || 'non assuré' });
+    if (q === 'FF') return o('RFFS');
+    if (q === 'WB') return o('Zone', 'active', 'non active');
+    if (q === 'FU') return o('Avitaillement' + (/JET ?A?-?1?/.test(t) ? (/100 ?LL/.test(t) ? '' : ' JET A1') : /100 ?LL/.test(t) ? ' 100LL' : ''));
+    if (/\bTWR\b/.test(t)) return o('TWR');
+    if (/\bAFIS\b/.test(t)) return o('AFIS');
+    if (ctr && !ats && /^A/.test(q)) return /\bTMA\b/.test(t) ? o('CTR et TMA', 'actives', 'non actives') : o('CTR', 'active', 'non active');
+    if (q === 'FZ') return /\bPAF\b|POLICE/.test(t) ? o('Police aux frontières', 'assurée', 'non assurée') : o('Douane', 'assurée', 'non assurée');
+    if (/\bGRF\b/.test(t)) return o('Service GRF');
+    if (/\bSPPA\b/.test(t)) return o('SPPA');
+    if (/ASSISTANCE|HANDLING|ESCALE/.test(t)) return o('Assistance', 'assurée', 'non assurée');
+    if (/EXPLOITANT|GESTIONNAIRE/.test(t)) return o('Exploitant AD', 'présent', 'absent');
+    if (q === 'MK') return o('Parking', 'dans les horaires', 'hors horaires');
+    return o(SERVICES[q]);
+  }
+
+  /* { t: état en clair, s: zones à mettre en gras } ; null si l'instant n'est pas lisible */
+  function decrire(L, e, nom, rffs, blocs) {
+    const s = [], span = r => { if (r.sel) s.push([r.sel.a, r.sel.b]); if (r.tete) s.push(r.tete); s.push([r.a2 != null ? r.a2 : r.a, r.b]); if (r.extra) s.push(r.extra); };
+    const R = e.regles.filter(r => blocs.has(r.bloc)), T = e.touche.filter(r => blocs.has(r.bloc));
+    const niv = n => n != null ? ' ' + n : '';
+    let ouv = T.filter(r => !r.neg);
+    const libre = ouv.filter(r => !COMM.test(r.note) && !r.dem);
+    if (libre.length) ouv = libre;
+    if (rffs) ouv.sort((a, b) => (niveauDe(b) || 0) - (niveauDe(a) || 0));
     if (ouv.length) {
-      const o = ouv[0], r = o.r, cond = COMM.test(r.note), niv = niveauDe(r);
-      span(r);
-      const jusque = o.f - o.d >= 1440 ? '' : ' jusqu’à ' + fin24(o.f);
-      if (cond && !r.dem) return { spans, v: 'verif', s: tete + (rffs && niv != null ? 'RFFS niveau ' + niv + ' ' : '') + 'réservé aux vols commerciaux de ' + hm(o.d) + ' à ' + fin24(o.f) + '.' };
-      if (r.dem) return { spans, v: 'verif', s: tete + 'plage de ' + hm(o.d) + ' à ' + fin24(o.f) + ' avec condition, ' + citation(r.note) + '.' };
-      if (rffs) {
-        if (niv == null) return { spans, v: 'verif', s: tete + 'RFFS assuré' + jusque + ', niveau non précisé.' };
-        const ok = niv >= RFFS_REQUIS;
-        return { spans, v: ok ? 'ok' : 'non', s: tete + 'RFFS niveau ' + niv + jusque + ', ' + (ok ? 'suffisant pour toi.' : 'sous ton niveau ' + RFFS_REQUIS + '.') };
-      }
-      if (nom === 'Voltige') return { spans, v: 'verif', s: tete + 'activité possible' + jusque + '.' };
-      return { spans, v: 'ok', s: tete + (/^(?:TWR|AFIS|ATC)$/.test(r.label) ? r.label + ', ' : '') + 'dans les horaires' + jusque + '.' + (r.note.trim() ? ' Précision : ' + citation(r.note) + '.' : '') };
+      const r = ouv[0], c = condition(r.note); span(r);
+      return { t: rffs ? 'RFFS' + (niveauDe(r) != null ? niv(niveauDe(r)) : ' assuré, niveau non précisé') + c : nom.n + ' ' + nom.oui + c, s };
     }
-    /* hors horaires */
-    const jourVu = e.regles.length > 0;
-    e.regles.forEach(span);
-    if (!jourVu && /(?:PENDANT|DURANT|DANS) LES HORAIRES (?:ATC|ATS|AFIS|TWR)/.test(L.x)) return { spans, v: 'verif', s: tete + 'dépend des horaires ATC de ce terrain, à vérifier dans son NOTAM ATS.' };
-    if (!jourVu && !autres.length && H.length !== 1) return { spans, v: 'verif', s: tete + 'aucun horaire indiqué pour ce jour.' };
-    const demande = e.regles.filter(r => !r.plages.length && (r.dem || r.aa));
-    if (demande.length) return { spans, v: 'verif', s: tete + (demande[0].aa ? 'auto-information (A/A).' : 'sur demande seulement.') };
-    const reprise = e.suivantes.length ? ' Ouverture suivante à ' + hm(Math.min.apply(null, e.suivantes)) + '.' : '';
-    const c = (!jourVu && autres[0]) || H.filter(h => e.regles.some(r => r.bloc === h.bloc))[0] || H[0];
-    if (c) spans.push([c.a, c.b]);
+    const ferme = T.filter(r => r.neg);
+    if (ferme.length) { ferme.forEach(span); return { t: nom.n + ' ' + nom.non, s }; }
+    /* pas dans une plage : ligne du jour, puis clause « en dehors de ces horaires » */
+    R.forEach(span);
+    const sansHeure = R.filter(r => !r.plages.length), dem = sansHeure.filter(r => r.dem || r.aa)[0];
+    if (dem) return { t: dem.aa ? nom.n + ' ' + nom.non + ', auto-information (A/A)' : nom.n + (condition(dem.note) || ' (sur demande)'), s };
+    const H = L.hors.filter(h => blocs.size === 1 && !rffs ? blocs.has(h.bloc) || L.hors.length === 1 : true);
+    const c = e.exclu || (!R.length && H.filter(h => h.autres)[0]) || H.filter(h => !h.autres && R.some(r => r.bloc === h.bloc))[0] || H.filter(h => !h.autres)[0];
+    if (sansHeure.some(r => r.neg) && !(c && condition(c.t))) return { t: nom.n + ' ' + nom.non, s };
+    if (!R.length && /(?:PENDANT|DURANT|DANS) LES HORAIRES (?:ATC|ATS|AFIS|TWR)/.test(L.x)) return { t: nom.n + ' selon les horaires ATC du terrain', s };
+    if (!c) return { t: R.length ? nom.n + (/^(?:Zone|CTR)/.test(nom.n) ? ' ' + nom.non : ' hors horaires') : nom.n + ' : aucun horaire indiqué ce jour', s };
+    s.push([c.a, c.b]);
+    if (c.autres && /INCHANGE/.test(c.t)) return { t: nom.n + ' : jour non modifié par ce NOTAM', s };
+    const cd = condition(c.t);
     if (rffs) {
-      const m = c && /NIVEAU ?(\d)/.exec(c.t), cd = c && /PPR|SUR DEMANDE|O\/R|PREAVIS|SUR PN|COMMERCIAUX/.test(c.t) && !/NIVEAU ?\d OU/.test(c.t);
-      if (m && !cd && !/PAS DE|NON ASSURE/.test(c.t)) { const ok = +m[1] >= RFFS_REQUIS; return { spans, v: ok ? 'ok' : 'non', s: tete + 'hors de ces horaires, RFFS niveau ' + m[1] + ', ' + (ok ? 'suffisant pour toi.' : 'sous ton niveau ' + RFFS_REQUIS + '.') + (ok ? '' : reprise) }; }
-      if (m && cd) return { spans, v: 'verif', s: tete + 'hors horaires, RFFS niveau ' + m[1] + ' sous condition (voir la ligne en gras).' + reprise };
+      const m = /NIVEAU ?(\d)/.exec(c.t);
+      if (m && !/PAS DE|NON ASSURE/.test(c.t)) {
+        const plus = /NIVEAU ?\d OU|EXTENSION|POSSIBLE/.test(c.t);
+        return { t: 'RFFS ' + m[1] + (plus ? cd.replace('(', '(plus élevé ') : cd), s };
+      }
     }
-    if (nom === 'Voltige') return { spans, v: 'ok', s: tete + 'hors des horaires d’activité.' + (e.suivantes.length ? ' Activité à partir de ' + hm(Math.min.apply(null, e.suivantes)) + '.' : '') };
-    if (rffs && !c && !e.regles.some(r => r.neg)) return { spans, v: 'non', s: tete + 'aucun RFFS indiqué à cette heure.' + reprise };
-    const cond = c && /PPR|SUR DEMANDE|O\/R|SUR PN|ACTIVABLE|ASTREINTE/.test(c.t);
-    const non = ferme.length || e.regles.some(r => r.neg && !r.plages.length) || (c && /NON ASSURE|PAS DE|DESACTIVE|DECLASSE|INCHANGE/.test(c.t));
-    const inch = c && c.autres && /INCHANGE/.test(c.t);
-    return { spans, v: cond || inch ? 'verif' : 'non', s: tete + (inch ? 'jour non modifié par ce NOTAM.' : (non && !cond ? 'non assuré.' : 'hors horaires' + (cond ? ', possible sous condition (voir la ligne en gras).' : '.')) + reprise) };
+    if (cd) return { t: nom.n + ' hors horaires' + cd, s };
+    return { t: nom.n + (/NON ASSURE|PAS DE|DESACTIVE|DECLASSE/.test(c.t) || (/^(?:Zone|CTR)/.test(nom.n) && !/SUSCEPTIBLE/.test(c.t)) ? ' ' + nom.non : ' hors horaires'), s };
   }
 
-  /* même réponse au décollage et à l'atterrissage : une seule phrase */
-  function fusion(l) {
-    const c = l.map(s => /^(\S+ à \d\d:\d\d) : ([^]*)$/.exec(s));
-    return l.length === 2 && c[0] && c[1] && c[0][2] === c[1][2] ? [c[0][1] + ' et ' + c[1][1].toLowerCase() + ' : ' + c[0][2]] : l;
+  /* ---------- Champ D (anglais) : jours, dates, EXC, H24, SR / SS ---------- */
+  const JE = { SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6 }, ME = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
+  function lireD(x) {
+    const H = '(?:\\d{4}|S[SR](?: ?(?:PLUS|MINUS) ?\\d{1,3})?)';
+    const re = new RegExp('\\s+|(' + H + ') ?- ?(' + H + ')|(H24)|(EXC)\\b|(DAILY|AND)\\b|(MON|TUE|WED|THU|FRI|SAT|SUN)\\b|(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\\b|(\\d{2})(?!\\d)|(-)|([,;.])', 'g');
+    const R = []; let i = 0, cur = null, S = null, mois = null, plage = false;
+    const sel = () => ({ jours: new Set(), dates: [] }), neuf = a => { cur = { a, b: a, sel: sel(), exc: sel(), plages: [] }; S = cur.sel; mois = null; R.push(cur); };
+    while (i < x.length) {
+      re.lastIndex = i; const m = re.exec(x);
+      if (!m || m.index !== i) return null;
+      i += m[0].length;
+      if (/^\s+$/.test(m[0])) continue;
+      if (m[10]) { if (cur && cur.plages.length) cur = null; continue; }
+      if (!cur || (cur.plages.length && S === cur.sel && (m[6] || m[7] || m[8]))) neuf(m.index);
+      if (m[1]) { S = cur.sel; cur.plages.push({ d: heure(m[1]), f: m[2] === '2359' ? 1440 : heure(m[2]) }); }
+      else if (m[3]) { S = cur.sel; cur.plages.push({ d: 0, f: 1440 }); }
+      else if (m[4]) { S = cur.exc; mois = null; }
+      else if (m[6]) {
+        const d = JE[m[6]];
+        if (plage && S.dernier != null) for (let n = S.dernier; n !== d;) { n = (n + 1) % 7; S.jours.add(n); } else S.jours.add(d);
+        S.dernier = d; plage = false;
+      } else if (m[7]) mois = ME[m[7]];
+      else if (m[8]) {
+        const d = +m[8]; if (d < 1 || d > 31) return null;
+        if (plage && S.dates.length) { const p = S.dates[S.dates.length - 1]; p.d2 = d; p.m2 = mois; } else S.dates.push({ d, m: mois });
+        plage = false;
+      } else if (m[9]) { plage = true; continue; }
+      cur.b = i;
+    }
+    return R.length && R.every(r => r.plages.length) ? R : null;
+  }
+  /* le sélecteur vise-t-il le jour j ? null = date sans mois ambiguë */
+  function vise(s, j, item) {
+    if (s.jours.has(j.getUTCDay())) return true;
+    const d = j.getUTCDate(), n = j.getUTCMonth() * 100 + d;
+    for (const p of s.dates) {
+      if (p.m == null) {
+        if (p.d2 != null ? !(p.d <= p.d2 ? d >= p.d && d <= p.d2 : d >= p.d || d <= p.d2) : d !== p.d) continue;
+        if (item.start && item.end && item.end - item.start > 62 * JOUR) return null;
+        return true;
+      }
+      if (p.d2 == null) { if (n === p.m * 100 + p.d) return true; continue; }
+      const a = p.m * 100 + p.d, b = p.m2 * 100 + p.d2;
+      if (a <= b ? n >= a && n <= b : n >= a || n <= b) return true;
+    }
+    return false;
+  }
+  function actifD(R, t, item) {
+    const s = [], jours = [minuit(t), new Date(+minuit(t) - JOUR)];
+    let oui = false;
+    for (let k = 0; k < 2; k++) for (const r of R) {
+      const j = jours[k], tous = !r.sel.jours.size && !r.sel.dates.length, v = tous || vise(r.sel, j, item), x = vise(r.exc, j, item);
+      if (v === null || x === null) return null;
+      if (!v || x) continue;
+      if (!k) s.push([r.a, r.b]);
+      for (const p of r.plages) {
+        const b = bornes(p, j, item, 0); if (!b) return null;
+        const n = (t - j) / 6e4; if (n >= b.d && n < b.f) { oui = true; if (k) s.push([r.a, r.b]); }
+      }
+    }
+    return { oui, s };
   }
 
-  function analyser(item, vol) {
-    const x = plat(item.text || ''), q = item.q && item.q.code ? item.q.code.slice(1, 3) : '';
-    const nom = SERVICES[q];
-    if (!vol || !vol.deco || !nom || !/\d{4} ?- ?\d{4}|\d{4} ?-SS/.test(x) || /AU LIEU DE|LIRE/.test(x)) return null;
-    const rffs = q === 'FF', L = lire(x);
-    if (q === 'FU') {                                             // avion à réaction : on ignore le bloc essence
-      const g = L.regles.filter(r => !/AVGAS|100 ?LL/.test(r.label) || /JET/.test(r.label)); if (!g.length) return null; L.regles = g;
+  /* ---------- Chronologie entre décollage et atterrissage ---------- */
+  const hz = t => hm(Math.round((t - minuit(t)) / 6e4));
+  /* instants où quelque chose peut changer entre a et b, avec ceux qui viennent du soleil */
+  function coupures(plages, a, b, item, ete) {
+    const c = {}, met = (t, sol) => { if (t > +a && t < +b) c[t] = c[t] === false ? false : !!sol; };
+    for (let j = +minuit(a) - JOUR; j < +b; j += JOUR) {
+      met(j, false);
+      const d = new Date(j), dec = ete && heureEte(d) ? -60 : 0;
+      plages.forEach(p => { const o = bornes(p, d, item, dec); if (o) { met(j + o.d * 6e4, o.sd); met(j + o.f * 6e4, o.sf); } });
     }
-    if (!L.regles.some(r => r.plages.length)) return null;
-    const moments = [['Décollage', vol.deco]]; if (vol.atterr) moments.push(['Atterrissage', vol.atterr]);
-    /* seulement les moments où le NOTAM est en vigueur */
-    const vus = moments.filter(m => !(item.start && m[1] < item.start) && (item.perm || item.est || !item.end || m[1] <= item.end));
-    if (!vus.length) return null;
-    const P = vus.map(m => phrase(m[0], m[1], etatA(L, m[1], item), L, item, nom, rffs));
-    const jour = NOMS[vol.deco.getUTCDay()] + ' ' + vol.deco.getUTCDate();
-    if (P.some(p => !p)) return { ok: false, nom, jour, spans: [], lignes: ['Horaires trop particuliers pour être lus automatiquement : vérifie dans le texte.'], niveau: 'verif' };
-    /* zones en gras : fusionnées, sans déborder sur les blancs */
-    const sp = [].concat.apply([], P.map(p => p.spans)).filter(s => s[0] != null && s[1] > s[0]).sort((a, b) => a[0] - b[0]), U = [];
-    sp.forEach(s => { const d = U[U.length - 1]; if (d && (s[0] <= d[1] || /^[\s:.,-]*$/.test(x.slice(d[1], s[0])))) d[1] = Math.max(d[1], s[1]); else U.push(s.slice()); });
+    [item.start, item.perm || item.est ? null : item.end].forEach(t => { if (t) met(+t, false); });
+    return c;
+  }
+  /* etat(t) → { t, s } ou null. Renvoie { lignes, s } ou null si un moment n'est pas lisible */
+  function chrono(etat, plages, vol, item, ete) {
+    const a = vol.deco, seul = !vol.atterr || vol.atterr <= a, b = seul ? new Date(+a + JOUR) : vol.atterr;
+    const c = coupures(plages, a, b, item, ete), T = [+a].concat(Object.keys(c).map(Number).sort((x, y) => x - y));
+    const out = [], s = [];
+    for (let i = 0; i < T.length; i++) {
+      const e = etat(new Date(T[i]));
+      if (!e) { if (seul && i) break; return null; }
+      const d = out[out.length - 1];
+      if (d && d.t === e.t) { if (!seul) s.push.apply(s, e.s); continue; }
+      if (d && seul) { d.fin = T[i]; break; }
+      if (d) d.fin = T[i];
+      out.push({ t: e.t, de: T[i], fin: null }); s.push.apply(s, e.s);
+    }
+    /* « 0700-1500 » puis « 1501-0659 » : la minute entre les deux n'est pas un trou */
+    for (let i = 1; i < out.length - 1; i++) if (out[i].fin - out[i].de <= 6e4) { out[i - 1].fin = out[i].fin; out.splice(i--, 1); }
+    const h = t => hz(new Date(t)) + (c[t] ? ' env.' : '');
+    return { s, lignes: out.map(o => ({ t: o.t, q: seul ? 'à ' + hz(a) + (o.fin ? ', jusqu’à ' + h(o.fin) : '') : 'de ' + h(o.de) + ' à ' + (o.fin ? h(o.fin) : hz(b)) })) };
+  }
+  /* zones en gras : triées et fusionnées, sans déborder sur les blancs */
+  function zones(l, x) {
+    const U = [];
+    l.filter(s => s[0] != null && s[1] > s[0]).sort((a, b) => a[0] - b[0]).forEach(s => { const d = U[U.length - 1]; if (d && (s[0] <= d[1] || /^[\s:.,-]*$/.test(x.slice(d[1], s[0])))) d[1] = Math.max(d[1], s[1]); else U.push(s.slice()); });
     U.forEach((s, i) => {                                         // parenthèse coupée par un retour à la ligne
       const t = x.slice(s[0], s[1]), f = x.indexOf(')', s[1]);
       if ((t.match(/\(/g) || []).length > (t.match(/\)/g) || []).length && f > 0 && f - s[1] < 80 && !(U[i + 1] && U[i + 1][0] <= f)) s[1] = f + 1;
     });
-    const rang = { ok: 0, verif: 1, non: 2 };
-    return { ok: true, nom, jour, spans: U, lignes: fusion(P.map(p => p.s)), niveau: P.map(p => p.v).sort((a, b) => rang[b] - rang[a])[0] };
+    return U;
   }
 
-  const api = { analyser, lire: t => lire(plat(t)) };
+  const vigueur = (item, t) => !(item.start && t < item.start) && (item.perm || item.est || !item.end || t < item.end);
+
+  function analyser(item, vol) {
+    if (!vol || !vol.deco) return null;
+    const code = item.q && item.q.code || '', q = code.slice(1, 3), zone = /^[RW]/.test(q);
+    const jour = NOMS[vol.deco.getUTCDay()] + ' ' + vol.deco.getUTCDate();
+    const rend = (l, s, d) => ({ ok: true, jour, lignes: l, spans: s || [], spansD: d || [] }), illisible = { ok: false, jour, lignes: [], spans: [], spansD: [] };
+    const oui = zone ? 'Zone active' : 'NOTAM actif', non = zone ? 'Zone non active' : 'NOTAM inactif';
+    if (item.schedule) {
+      const x = plat(item.schedule), R = lireD(x); if (!R) return illisible;
+      const e = t => { const o = actifD(R, t, item); return o && { t: o.oui && vigueur(item, t) ? oui : non, s: o.s }; };
+      const c = chrono(e, [].concat.apply([], R.map(r => r.plages)), vol, item, false);
+      return c ? rend(c.lignes, [], zones(c.s, x)) : illisible;
+    }
+    const x = plat(item.text || '');
+    if (SERVICES[q] && /\d{4} ?- ?(?:\d{4}|SS)|SR ?- ?(?:\d{4}|SS)/.test(x) && !/AU LIEU DE/.test(x)) {
+      const L = lire(x), rffs = q === 'FF', B = [];
+      L.regles.forEach(r => { if (r.plages.length && B.indexOf(r.bloc) < 0) B.push(r.bloc); });
+      if (B.length) {
+        const titre = x.split(/:|\n\n/)[0], G = rffs ? [new Set(L.regles.map(r => r.bloc))] : B.map(b => new Set([b]));
+        const lignes = [], s = [];
+        for (const g of G) {
+          const lab = rffs ? '' : (L.regles.filter(r => g.has(r.bloc))[0].label || ''), nom = nommer(G.length > 1 && lab ? lab : titre + ' ' + lab, q);
+          const pl = [].concat.apply([], L.regles.filter(r => g.has(r.bloc)).map(r => r.plages));
+          const c = chrono(t => { if (!vigueur(item, t)) return { t: non, s: [] }; const o = etatA(L, t, item); return o && decrire(L, o, nom, rffs, g); }, pl, vol, item, L.ete);
+          if (!c) return illisible;
+          c.lignes.forEach(l => { if (!lignes.some(o => o.t === l.t && o.q === l.q)) lignes.push(l); }); s.push.apply(s, c.s);
+        }
+        return rend(lignes, zones(s, x));
+      }
+    }
+    /* zone activée par les seules dates de début et de fin */
+    if (zone && /(?:CA|LW)$/.test(code) && item.start && item.end && !item.perm && !/ACTIVABLE|ACTIVITE REELLE|INFO(?:RMATION)? (?:D')?ACTIVITE|TRIGGER|MODIFI|HORAIRE|\d{4} ?- ?\d{4}/.test(x)) {
+      const c = chrono(t => ({ t: vigueur(item, t) ? oui : non, s: [] }), [], vol, item, false);
+      return c && rend(c.lignes);
+    }
+    return null;
+  }
+
+  const api = { analyser, soleil, lire: t => lire(plat(t)) };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   return api;
 })();
