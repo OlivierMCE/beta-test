@@ -196,7 +196,7 @@ const NotamHoraires = (() => {
           if (p.f === 0 || p.f === 1439) p.f = 1440;
           if (p.d > 1440 || p.f > 1440) { cur.doute = true; continue; }
         }
-        p.v = k.v; cur.plages.push(p); cur.ligne = y.lastIndexOf('\n', k.a); etend(k); continue;
+        p.v = k.v; p.a = k.a; p.b = k.b; cur.plages.push(p); cur.ligne = y.lastIndexOf('\n', k.a); etend(k); continue;
       }
       if (k.t === 'periode') { neuf({ jours: new Set(), dates: [], a: k.a, b: k.b, periode: k.v }); cur.doute = true; continue; }
       if (k.t === 'neg' || k.t === 'dem' || k.t === 'aa') {
@@ -302,12 +302,12 @@ const NotamHoraires = (() => {
     const dec = d => L.ete && heureEte(d) ? -60 : 0;
     const J = duJour(L, j, item), hier = new Date(+j - JOUR), V = duJour(L, hier, item);
     if (J.doute) return null;
-    const touche = [];
-    for (const r of J.g) for (const p of r.plages) { const b = bornes(p, j, item, dec(j)); if (!b) return null; if (n >= b.d && n < b.f) touche.push(r); }
-    if (!V.doute) for (const r of V.g) for (const p of r.plages) { const b = bornes(p, hier, item, dec(hier)); if (b && n + 1440 < b.f) touche.push(r); }
+    const touche = [], v = [];                       // v : plages en cours à cet instant
+    for (const r of J.g) for (const p of r.plages) { const b = bornes(p, j, item, dec(j)); if (!b) return null; if (n >= b.d && n < b.f) { touche.push(r); v.push(p); } }
+    if (!V.doute) for (const r of V.g) for (const p of r.plages) { const b = bornes(p, hier, item, dec(hier)); if (b && n + 1440 < b.f) { touche.push(r); v.push(p); } }
     /* « en dehors de ces horaires, et 25 décembre : … » : la clause vaut toute la journée */
     const exclu = L.hors.filter(h => h.sel && force({ sel: h.sel }, j, item) > 0)[0];
-    return exclu ? { touche: [], regles: [], exclu } : { touche, regles: J.g };
+    return exclu ? { touche: [], regles: [], exclu, v: [] } : { touche, regles: J.g, v };
   }
 
   const niveauDe = r => r.niv != null ? r.niv : r.nivBloc;
@@ -357,14 +357,14 @@ const NotamHoraires = (() => {
     const ferme = T.filter(r => r.neg);
     if (ferme.length) { ferme.forEach(span); return { t: nom.n + ' ' + nom.non, s }; }
     /* pas dans une plage : ligne du jour, puis clause « en dehors de ces horaires » */
-    R.forEach(span);
+    const ligne = () => R.forEach(span);             // la clause seule suffit quand elle répond
     const sansHeure = R.filter(r => !r.plages.length), dem = sansHeure.filter(r => r.dem || r.aa)[0];
-    if (dem) return { t: dem.aa ? nom.n + ' ' + nom.non + ', auto-information (A/A)' : nom.n + (condition(dem.note) || ' (sur demande)'), s };
+    if (dem) { ligne(); return { t: dem.aa ? nom.n + ' ' + nom.non + ', auto-information (A/A)' : nom.n + (condition(dem.note) || ' (sur demande)'), s }; }
     const H = L.hors.filter(h => blocs.size === 1 && !rffs ? blocs.has(h.bloc) || L.hors.length === 1 : true);
     const c = e.exclu || (!R.length && H.filter(h => h.autres)[0]) || H.filter(h => !h.autres && R.some(r => r.bloc === h.bloc))[0] || H.filter(h => !h.autres)[0];
-    if (sansHeure.some(r => r.neg) && !(c && condition(c.t))) return { t: nom.n + ' ' + nom.non, s };
+    if (sansHeure.some(r => r.neg) && !(c && condition(c.t))) { ligne(); return { t: nom.n + ' ' + nom.non, s }; }
     if (!R.length && /(?:PENDANT|DURANT|DANS) LES HORAIRES (?:ATC|ATS|AFIS|TWR)/.test(L.x)) return { t: nom.n + ' selon les horaires ATC du terrain', s };
-    if (!c) return { t: R.length ? nom.n + (/^(?:Zone|CTR)/.test(nom.n) ? ' ' + nom.non : ' hors horaires') : nom.n + ' : aucun horaire indiqué ce jour', s };
+    if (!c) { ligne(); return { t: R.length ? nom.n + (/^(?:Zone|CTR)/.test(nom.n) ? ' ' + nom.non : ' hors horaires') : nom.n + ' : aucun horaire indiqué ce jour', s }; }
     s.push([c.a, c.b]);
     if (c.autres && /INCHANGE/.test(c.t)) return { t: nom.n + ' : jour non modifié par ce NOTAM', s };
     const cd = condition(c.t);
@@ -393,8 +393,8 @@ const NotamHoraires = (() => {
       if (/^\s+$/.test(m[0])) continue;
       if (m[10]) { if (cur && cur.plages.length) cur = null; continue; }
       if (!cur || (cur.plages.length && S === cur.sel && (m[6] || m[7] || m[8]))) neuf(m.index);
-      if (m[1]) { S = cur.sel; cur.plages.push({ d: heure(m[1]), f: m[2] === '2359' ? 1440 : heure(m[2]) }); }
-      else if (m[3]) { S = cur.sel; cur.plages.push({ d: 0, f: 1440 }); }
+      if (m[1]) { S = cur.sel; cur.plages.push({ d: heure(m[1]), f: m[2] === '2359' ? 1440 : heure(m[2]), a: m.index, b: i }); }
+      else if (m[3]) { S = cur.sel; cur.plages.push({ d: 0, f: 1440, a: m.index, b: i }); }
       else if (m[4]) { S = cur.exc; mois = null; }
       else if (m[6]) {
         const d = JE[m[6]];
@@ -427,7 +427,7 @@ const NotamHoraires = (() => {
     return false;
   }
   function actifD(R, t, item) {
-    const s = [], jours = [minuit(t), new Date(+minuit(t) - JOUR)];
+    const s = [], pl = [], jours = [minuit(t), new Date(+minuit(t) - JOUR)];
     let oui = false;
     for (let k = 0; k < 2; k++) for (const r of R) {
       const j = jours[k], tous = !r.sel.jours.size && !r.sel.dates.length, v = tous || vise(r.sel, j, item), x = vise(r.exc, j, item);
@@ -436,10 +436,10 @@ const NotamHoraires = (() => {
       if (!k) s.push([r.a, r.b]);
       for (const p of r.plages) {
         const b = bornes(p, j, item, 0); if (!b) return null;
-        const n = (t - j) / 6e4; if (n >= b.d && n < b.f) { oui = true; if (k) s.push([r.a, r.b]); }
+        const n = (t - j) / 6e4; if (n >= b.d && n < b.f) { oui = true; pl.push(p); if (k) s.push([r.a, r.b]); }
       }
     }
-    return { oui, s };
+    return { oui, s, v: pl };
   }
 
   /* ---------- Chronologie entre décollage et atterrissage ---------- */
@@ -459,20 +459,29 @@ const NotamHoraires = (() => {
   function chrono(etat, plages, vol, item, ete) {
     const a = vol.deco, seul = !vol.atterr || vol.atterr <= a, b = seul ? new Date(+a + JOUR) : vol.atterr;
     const c = coupures(plages, a, b, item, ete), T = [+a].concat(Object.keys(c).map(Number).sort((x, y) => x - y));
-    const out = [], s = [];
+    const out = [], s = [], garde = e => { s.push.apply(s, e.s); (e.v || []).forEach(p => { p.vu = true; }); };
     for (let i = 0; i < T.length; i++) {
       const e = etat(new Date(T[i]));
       if (!e) { if (seul && i) break; return null; }
       const d = out[out.length - 1];
-      if (d && d.t === e.t) { if (!seul) s.push.apply(s, e.s); continue; }
+      if (d && d.t === e.t) { if (!seul) garde(e); continue; }
       if (d && seul) { d.fin = T[i]; break; }
       if (d) d.fin = T[i];
-      out.push({ t: e.t, de: T[i], fin: null }); s.push.apply(s, e.s);
+      out.push({ t: e.t, de: T[i], fin: null }); garde(e);
     }
     /* « 0700-1500 » puis « 1501-0659 » : la minute entre les deux n'est pas un trou */
     for (let i = 1; i < out.length - 1; i++) if (out[i].fin - out[i].de <= 6e4) { out[i - 1].fin = out[i].fin; out.splice(i--, 1); }
     const h = t => hz(new Date(t)) + (c[t] ? ' env.' : '');
     return { s, lignes: out.map(o => ({ t: o.t, q: seul ? 'à ' + hz(a) + (o.fin ? ', jusqu’à ' + h(o.fin) : '') : 'de ' + h(o.de) + ' à ' + (o.fin ? h(o.fin) : hz(b)) })) };
+  }
+  /* une ligne « 0800-1100 1500-1700 » dont seule la première plage sert : la seconde sort du gras */
+  function sansAutres(s, R) {
+    let l = s.slice();
+    R.forEach(r => { if (r.plages.some(p => p.vu)) r.plages.forEach(p => {
+      if (p.vu || p.a == null) return;
+      l = [].concat.apply([], l.map(z => z[0] == null || p.b <= z[0] || p.a >= z[1] ? [z] : [[z[0], p.a], [p.b, z[1]]]));
+    }); });
+    return l;
   }
   /* zones en gras : triées et fusionnées, sans déborder sur les blancs */
   function zones(l, x) {
@@ -482,7 +491,7 @@ const NotamHoraires = (() => {
       const t = x.slice(s[0], s[1]), f = x.indexOf(')', s[1]);
       if ((t.match(/\(/g) || []).length > (t.match(/\)/g) || []).length && f > 0 && f - s[1] < 80 && !(U[i + 1] && U[i + 1][0] <= f)) s[1] = f + 1;
     });
-    return U;
+    return U.map(s => { const t = x.slice(s[0], s[1]); return [s[0] + /^[\s:.,-]*/.exec(t)[0].length, s[1] - /[\s:,-]*$/.exec(t)[0].length]; }).filter(s => s[1] > s[0]);
   }
 
   const vigueur = (item, t) => !(item.start && t < item.start) && (item.perm || item.est || !item.end || t < item.end);
@@ -495,9 +504,9 @@ const NotamHoraires = (() => {
     const oui = zone ? 'Zone active' : 'NOTAM actif', non = zone ? 'Zone non active' : 'NOTAM inactif';
     if (item.schedule) {
       const x = plat(item.schedule), R = lireD(x); if (!R) return illisible;
-      const e = t => { const o = actifD(R, t, item); return o && { t: o.oui && vigueur(item, t) ? oui : non, s: o.s }; };
+      const e = t => { const o = actifD(R, t, item); return o && { t: o.oui && vigueur(item, t) ? oui : non, s: o.s, v: o.v }; };
       const c = chrono(e, [].concat.apply([], R.map(r => r.plages)), vol, item, false);
-      return c ? rend(c.lignes, [], zones(c.s, x)) : illisible;
+      return c ? rend(c.lignes, [], zones(sansAutres(c.s, R), x)) : illisible;
     }
     const x = plat(item.text || '');
     if (SERVICES[q] && /\d{4} ?- ?(?:\d{4}|SS)|SR ?- ?(?:\d{4}|SS)/.test(x) && !/AU LIEU DE/.test(x)) {
@@ -509,11 +518,11 @@ const NotamHoraires = (() => {
         for (const g of G) {
           const lab = rffs ? '' : (L.regles.filter(r => g.has(r.bloc))[0].label || ''), nom = nommer(G.length > 1 && lab ? lab : titre + ' ' + lab, q);
           const pl = [].concat.apply([], L.regles.filter(r => g.has(r.bloc)).map(r => r.plages));
-          const c = chrono(t => { if (!vigueur(item, t)) return { t: non, s: [] }; const o = etatA(L, t, item); return o && decrire(L, o, nom, rffs, g); }, pl, vol, item, L.ete);
+          const c = chrono(t => { if (!vigueur(item, t)) return { t: non, s: [] }; const o = etatA(L, t, item); return o && Object.assign(decrire(L, o, nom, rffs, g), { v: o.v }); }, pl, vol, item, L.ete);
           if (!c) return illisible;
           c.lignes.forEach(l => { if (!lignes.some(o => o.t === l.t && o.q === l.q)) lignes.push(l); }); s.push.apply(s, c.s);
         }
-        return rend(lignes, zones(s, x));
+        return rend(lignes, zones(sansAutres(s, L.regles), x));
       }
     }
     /* zone activée par les seules dates de début et de fin */

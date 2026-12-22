@@ -217,9 +217,8 @@ input[type="search"]::placeholder { color: var(--muted); opacity: .8; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 
 mark.hl { color: inherit; background: transparent; padding: 0 2px; border-radius: 4px; }
-.hl-danger { background: var(--hl-danger); font-weight: 600; }
-.hl-user { background: var(--hl-user); font-weight: 600; }
-.hl-num { font-weight: 600; }
+.hl-danger { background: var(--hl-danger); }
+.hl-user { background: var(--hl-user); }
 
 /* NOTAM pris en compte : la carte se replie en une ligne grisée */
 .fold, .sumrow { display: grid; transition: grid-template-rows .34s cubic-bezier(.3, .7, .2, 1); }
@@ -866,15 +865,15 @@ html.fullmap .toMap { display: none; }
     var m = /^[A-Z]{2}[A-Z0-9]{2}\s+(.+)$/.exec(it.place || '');
     return m && !/ FIR\b/.test(it.place) ? m[1] : '';
   }
-  /* Heure de décollage saisie dans les Réglages (ou lue dans le PDF importé) : c'est elle qui choisit la ligne d'horaires */
+  /* Heures du vol : celles des Réglages (ou du PDF importé). Sans heure saisie, maintenant et les 2 prochaines heures. */
   function volPrevu() {
-    if (state.source === 'pdf') { var h = state.last && state.last.header; return h && h.departure ? { deco: h.departure, atterr: null } : null; }
-    var cr = (lireJSON('eb_reglages', {}) || {}).creneau || {};
-    if (!hm(cr.debut)) return null;
-    var c = creneau(cr);
+    var m = new Date(Math.floor(Date.now() / 6e4) * 6e4), defaut = { deco: m, atterr: new Date(+m + 72e5), defaut: true };
+    if (state.source === 'pdf') { var h = state.last && state.last.header; return h && h.departure ? { deco: h.departure, atterr: null } : defaut; }
+    var cr = (lireJSON('eb_reglages', {}) || {}).creneau || {}, c = creneau(cr);
+    if (!hm(cr.debut)) return c.jour ? null : defaut;                     // briefing du lendemain sans heure : l'heure actuelle n'a pas de sens
     return { deco: c.debut, atterr: hm(cr.fin) ? c.fin : null };
   }
-  function horaires(it) { try { return NotamHoraires.analyser(it, volPrevu()); } catch (e) { return null; } }
+  function horaires(it) { try { var v = volPrevu(), h = NotamHoraires.analyser(it, v); if (h && v.defaut) h.defaut = true; return h; } catch (e) { return null; } }
   /* texte du NOTAM, lignes qui concernent le vol en gras */
   function texteHoraires(it, h, kw) {
     if (!h || !h.spans.length) return textHtml(it.text, kw);
@@ -885,14 +884,14 @@ html.fullmap .toMap { display: none; }
   /* constat entre décollage et atterrissage, sans avis : « RFFS 5 de 10:30 à 11:00 » */
   function horoHtml(h) {
     if (!h) return '';
-    return '<div class="horo"><span>' + esc(h.jour.charAt(0).toUpperCase() + h.jour.slice(1) + ' · heures UTC') + '</span>' +
+    return '<div class="horo"><span>' + esc(h.jour.charAt(0).toUpperCase() + h.jour.slice(1) + (h.defaut ? ' · 2 prochaines heures (UTC)' : ' · heures UTC')) + '</span>' +
       (h.ok ? h.lignes.map(function (l) { return '<p><b>' + esc(l.t) + '</b> ' + esc(l.q) + '</p>'; }).join('') : '<p>Horaires non lus automatiquement, à lire dans le texte.</p>') + '</div>';
   }
   /* champ D), partie du jour en gras */
   function schedHtml(it, h) {
     var x = it.schedule, out = '', last = 0;
     (h ? h.spansD : []).forEach(function (s) { out += esc(x.slice(last, s[0])) + '<b class="moi">' + esc(x.slice(s[0], s[1])) + '</b>'; last = s[1]; });
-    return '<b>D)</b> ' + out + esc(x.slice(last));
+    return 'D) ' + out + esc(x.slice(last));
   }
   function strip(r, kw) {
     var it = r.item, lv = r.level ? C.LEVELS.filter(function (l) { return l.id === r.level; })[0] : null;
@@ -1816,7 +1815,7 @@ html.fullmap .toMap { display: none; }
   }
 
   function render() {
-    var a = state.last;
+    var a = state.last; state.vuA = Date.now();
     rtBar();
     renderLoaded(a);
     updateHideBtn();
@@ -2349,6 +2348,12 @@ html.fullmap .toMap { display: none; }
       await echecBriefing((g.cr.jour ? 'Briefing du lendemain' : 'Briefing du jour') + ' indisponible', why);
     } finally { brief.cours = false; btn.disabled = false; }
   }
+  /* retour sur l'appli après plus de 5 min, sans heure de vol saisie : « maintenant » a changé */
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden || !state.last || brief.cours || Date.now() - (state.vuA || 0) < 3e5) return;
+    var v = volPrevu(), f = document.activeElement;
+    if (v && v.defaut && !(f && /^(?:TEXTAREA|INPUT)$/.test(f.tagName))) render();
+  });
   window.EB_briefing = chargerBriefing;
   window.EB_notam = { importer: importFile, importerListe: importList, exporterListe: exportList, majMode: majMode };
   $('#jourBtn').addEventListener('click', function () { chargerBriefing(false); });
