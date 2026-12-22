@@ -378,6 +378,14 @@ const NotamHoraires = (() => {
     return { t: nom.n + (/NON ASSURE|PAS DE|DESACTIVE|DECLASSE/.test(c.t) || (/^(?:Zone|CTR)/.test(nom.n) && !/SUSCEPTIBLE/.test(c.t)) ? ' ' + nom.non : ' hors horaires'), s };
   }
 
+  /* services qui se relaient : celui qui est ouvert, sinon l'état commun sous le nom « ATS » */
+  function relais(E) {
+    if (E.length === 1) return E[0].e;
+    const ouv = E.filter(o => o.e.t.indexOf(o.nom.n + ' ' + o.nom.oui) === 0), l = ouv.length ? ouv : E;
+    const t = l.map(o => ouv.length ? o.e.t : o.e.t.replace(o.nom.n, 'ATS')).filter((x, i, a) => a.indexOf(x) === i);
+    return { t: t.join(' et '), s: [].concat.apply([], l.map(o => o.e.s)) };
+  }
+
   /* ---------- Champ D (anglais) : jours, dates, EXC, H24, SR / SS ---------- */
   const JE = { SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6 }, ME = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
   function lireD(x) {
@@ -540,10 +548,22 @@ const NotamHoraires = (() => {
       if (B.length) {
         const titre = x.split(/:|\n\n/)[0], G = rffs ? [new Set(L.regles.map(r => r.bloc))] : B.map(b => new Set([b]));
         const lignes = [], s = [];
-        for (const g of G) {
-          const lab = rffs ? '' : (L.regles.filter(r => g.has(r.bloc))[0].label || ''), nom = nommer(G.length > 1 && lab ? lab : titre + ' ' + lab, q);
-          const pl = [].concat.apply([], L.regles.filter(r => g.has(r.bloc)).map(r => r.plages));
-          const c = chrono(t => { if (!vigueur(item, t)) return { t: non, s: [] }; const o = etatA(L, t, item); return o && Object.assign(decrire(L, o, nom, rffs, g), { v: o.v }); }, pl, vol, item, L.ete);
+        const suites = G.map(g => {
+          const lab = rffs ? '' : (L.regles.filter(r => g.has(r.bloc))[0].label || '');
+          return [{ g, nom: nommer(G.length > 1 && lab ? lab : titre + ' ' + lab, q) }];
+        });
+        /* TWR et AFIS se relaient : un seul service ATS, une seule chronologie */
+        const ats = suites.filter(u => /^(?:TWR|AFIS)$/.test(u[0].nom.n));
+        if (ats.some(u => u[0].nom.n === 'TWR') && ats.some(u => u[0].nom.n === 'AFIS')) {
+          const i = suites.indexOf(ats[0]), uni = [].concat.apply([], ats);
+          ats.forEach(u => suites.splice(suites.indexOf(u), 1)); suites.splice(i, 0, uni);
+        }
+        for (const u of suites) {
+          const pl = [].concat.apply([], L.regles.filter(r => u.some(o => o.g.has(r.bloc))).map(r => r.plages));
+          const c = chrono(t => {
+            if (!vigueur(item, t)) return { t: non, s: [] };
+            const o = etatA(L, t, item); return o && Object.assign(relais(u.map(k => ({ nom: k.nom, e: decrire(L, o, k.nom, rffs, k.g) }))), { v: o.v });
+          }, pl, vol, item, L.ete);
           if (!c) return illisible;
           c.lignes.forEach(l => { if (!lignes.some(o => o.t === l.t && o.q === l.q)) lignes.push(l); }); s.push.apply(s, c.s);
         }
