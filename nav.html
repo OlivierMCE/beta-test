@@ -34,7 +34,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 /* règle posée à deux doigts : au-dessus de la carte et des points, sans gêner les gestes */
 #regle{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;overflow:hidden}
 #regle .fd{fill:rgba(45,48,54,.38)}#regle .bd{fill:rgba(28,30,34,.62)}
-#regle .h{stroke:rgba(255,255,255,.65);stroke-width:4}#regle .n{stroke:#12202f;stroke-width:1.8}#regle .t{stroke-dasharray:6 4}
+#regle .h{stroke:rgba(255,255,255,.65);stroke-width:4}#regle .n{stroke:#12202f;stroke-width:1.8}#regle .t{stroke-dasharray:6 4}#regle .o{stroke:#fff;stroke-width:2.5;fill:none;filter:drop-shadow(0 0 1.5px #000)}
 #regle text{font:600 14px ui-monospace,"SF Mono",Menlo,monospace;fill:#fff;text-anchor:middle;dominant-baseline:central;white-space:pre}
 #carte.pose .mk.leg{opacity:0}   /* le point suit le doigt : les étiquettes de branche reviennent quand on le lâche */
 
@@ -396,7 +396,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
     <label class="rg"><span>Opacité des cartes</span><input type="range" id="reg-op" min="20" max="100" step="5"><b id="reg-op-v" style="width:3.4em;white-space:nowrap"></b></label>
-    <p class="exp" id="version" style="float:right;margin:0">Version 171</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 172</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -750,7 +750,8 @@ let geste = null, deuxDoigts = false;                       // geste : 'point', 
 {
   const el = $('carte'); let t = null, dep = [], pose = null;   // dep : doigts au départ ; pose : point en train d'être placé
   const stop = () => { clearTimeout(t); t = null; };
-  const lieu = c => { const r = el.getBoundingClientRect(), q = map.unproject([c.clientX - r.left, c.clientY - r.top]); return [q.lat, q.lng]; };
+  const HAUT = 64;                                          // px : les bouts de la règle sont au-dessus des pouces, pour voir ce qu'on vise
+  const lieu = (c, haut = 0) => { const r = el.getBoundingClientRect(), q = map.unproject([c.clientX - r.left, c.clientY - r.top - haut]); return [q.lat, q.lng]; };
   const doigts = e => [...e.touches].map(c => ({ id: c.identifier, clientX: c.clientX, clientY: c.clientY }));
   const bouge = (e, m) => dep.some(d => { const c = [...e.touches].find(q => q.identifier === d.id); return !c || Math.hypot(c.clientX - d.clientX, c.clientY - d.clientY) > m; });
   const demarrer = (g, action, ms) => { t = setTimeout(() => { t = null; geste = g; bloqueClic = Date.now() + 60000; action(); if (navigator.vibrate) navigator.vibrate(15); }, ms); };
@@ -761,13 +762,13 @@ let geste = null, deuxDoigts = false;                       // geste : 'point', 
     if (geste) { const g = geste; geste = 'fini'; if (g === 'point') lacher(); return; }
     dep = doigts(e);
     if (dep.length === 1 && !e.target.closest('.mk')) demarrer('point', () => { const x = poserIci(lieu(dep[0])); pose = { x, glisse: false }; el.classList.add('pose'); }, 550);
-    else if (dep.length === 2) demarrer('regle', () => { fermerInfo(); fermerPanneaux(); regle = dep.map(lieu); dessinerRegle(); }, 450);
+    else if (dep.length === 2) demarrer('regle', () => { fermerInfo(); fermerPanneaux(); regle = dep.map(d => lieu(d, HAUT)); dessinerRegle(); }, 450);
   }, { passive: true });
   el.addEventListener('touchmove', e => {
     if (t && bouge(e, 10)) stop();
     if (!geste) return;
     e.stopPropagation(); if (e.cancelable) e.preventDefault();   // ni la carte ni les points ne voient ce mouvement
-    if (geste === 'regle') { regle = dep.map(d => lieu([...e.touches].find(c => c.identifier === d.id) || d)); dessinerRegle(); }
+    if (geste === 'regle') { regle = dep.map(d => lieu([...e.touches].find(c => c.identifier === d.id) || d, HAUT)); dessinerRegle(); }
     else if (pose && (pose.glisse || bouge(e, 8))) {
       pose.glisse = true;
       const x = pose.x, i = pts.indexOf(x), p = lieu(e.touches[0]), a = plusProche(p); if (i < 0) return;
@@ -796,11 +797,11 @@ function dessinerRegle() {
   const ab = trois(route(a, b) - declinaison(a)) + '°M', ba = trois(route(b, a) - declinaison(b)) + '°M';
   const nm = d.toFixed(1).replace('.', ',') + ' NM' + (d < 3 ? ' · ' + (Math.round(d * 185.2) * 10).toLocaleString('fr-FR') + ' m' : '');
   const texte = (u, v) => `${u}→  ${nm}  ←${v}`, W = Math.max(L, texte(ab, ba).length * 8.6 + 12), m = L / 2;   // règle courte : le bandeau du texte dépasse
-  /* le doigt cache le bout de la règle : on mesure aussi bien le long des pointillés, de part et d'autre */
+  /* on mesure le long du trait central, entre les deux ronds, ou aussi bien le long des pointillés, de part et d'autre */
   const T = 40, H = 64, D = 12, traits = c => `<path class="${c}" d="M0 ${-H - D}V${H + D}M${L} ${-H - D}V${H + D}M${-D} 0H${L + D}"/><path class="${c} t" d="M${-D} ${-T}H${L + D}M${-D} ${T}H${L + D}"/>`;
   g.setAttribute('aria-label', `Règle : ${nm}, route ${ab}, retour ${ba}`);
   g.innerHTML = `<g fill="none" transform="translate(${A.x.toFixed(1)} ${A.y.toFixed(1)}) rotate(${ang.toFixed(2)})"><rect class="fd" y="${-T}" width="${L}" height="${2 * T}"/>`
-    + `<rect class="bd" x="${m - W / 2}" y="${-H}" width="${W}" height="${H - T}"/><rect class="bd" x="${m - W / 2}" y="${T}" width="${W}" height="${H - T}"/>${traits('h')}${traits('n')}`
+    + `<rect class="bd" x="${m - W / 2}" y="${-H}" width="${W}" height="${H - T}"/><rect class="bd" x="${m - W / 2}" y="${T}" width="${W}" height="${H - T}"/>${traits('h')}${traits('n')}<circle class="o" r="6"/><circle class="o" cx="${L}" r="6"/>`
     + `<text x="${m}" y="${-(H + T) / 2}">${texte(ab, ba)}</text><text transform="translate(${m} ${(H + T) / 2}) rotate(180)">${texte(ba, ab)}</text></g>`;
 }
 function enleverRegle() { if (!regle) return false; regle = null; dessinerRegle(); return true; }

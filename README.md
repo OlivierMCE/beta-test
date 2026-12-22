@@ -144,7 +144,7 @@ Troisième onglet de l'appli (`nav.html`, chargé dans un cadre comme la page NO
 - **Gestes** : appui simple (ou clic) → zones à cet endroit, la zone choisie en surbrillance, avec classe, plafond, plancher, contact,
   fréquences et horaires (`zinfo.json`) ; appui long (ou clic droit) → nouveau point, posé sur l'aérodrome le plus proche s'il y en a un ;
   sans lever le doigt, le point se déplace aussitôt. Deux doigts posés longtemps → règle entre les deux (distance, routes magnétiques aller
-  et retour), qui suit les doigts puis reste sur la carte ; un appui l'enlève.
+  et retour), qui suit les doigts, ses bouts un peu au-dessus d'eux, puis reste sur la carte ; un appui l'enlève.
 - **Annuler / rétablir** (flèches en haut, ou Ctrl+Z et Ctrl+Y) : toutes les modifications de la route, y compris « Effacer la route »,
   jusqu'à la fermeture de la page.
 - **Route** : chaque branche affiche le cap magnétique, la distance et le temps à la seconde. Un appui sur un point ouvre sa fiche :
