@@ -7,6 +7,12 @@
 <meta name="theme-color" content="#F4F5F7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0A0F1A" media="(prefers-color-scheme: dark)">
 <title>EasyBrief</title>
+<script>
+/* iPhone et iPad : Safari zoome toute la page quand on touche un champ écrit en moins de 16 px, et ne revient pas en arrière.
+   maximum-scale l'en empêche ; iOS laisse quand même zoomer à deux doigts. Pas sur Android, où cela bloquerait ce zoom. */
+if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))
+  document.querySelector('meta[name=viewport]').content += ', maximum-scale=1';
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="EasyBrief">
@@ -30,6 +36,9 @@
   body{margin:0;background:var(--bg);color:var(--ink);
     font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
     -webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom)}
+  /* Appli ouverte depuis l'écran d'accueil de l'iPhone : iOS la dessine d'abord trop courte de la hauteur de la barre d'état (bande vide en bas).
+     Une racine haute de 100vh (et non dvh) lui fait prendre tout l'écran. min-height : la barre du haut reste collée quand la page est longue */
+  @media (display-mode:standalone),(display-mode:fullscreen){html,body{min-height:100vh}}
   .wrap{max-width:720px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left))}
 
   /* Barre du haut façon iOS : floutée, petit titre qui apparaît au défilement */
@@ -77,7 +86,6 @@
   .etat.jaune{background:#ffd60a;color:#000}
   .etat.ambre{background:#7a0000;color:#fff}
   .etat.rouge{background:#ff2d20;color:#fff}
-  .motif{font-size:13px;color:var(--sub)}
   .ad header a{font-size:15px;color:var(--blue);text-decoration:none}
   .row{padding:8px 16px 14px}
   .row+.row{border-top:.5px solid var(--sep);margin-left:16px;padding-left:0}
@@ -108,6 +116,7 @@
   .hors{font:13px -apple-system,sans-serif;color:var(--sub)}
   /* Météo de la route envoyée par la carte Navigation */
   .rtm{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:10px 12px;margin:-10px 0 22px}
+  .rtm[hidden]{display:none}
   .rtm-ico{width:30px;height:30px;border-radius:8px;background:var(--rt,#d0109a);display:grid;place-items:center;flex:none;color:#fff}
   .rtm-ico svg{width:18px;height:18px}
   .rtm-t{flex:1;min-width:0;display:grid}.rtm-t b{font-size:15px}.rtm-t small{font-size:12.5px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -137,7 +146,7 @@
   .nav-m a.on{color:var(--ink);font-weight:600;border-bottom-color:var(--blue)}
   .bar .wrap.nav-w{height:auto;display:block}
   body.notam .bar .wrap.nav-w{display:none}
-  main [id^=s-]{scroll-margin-top:calc(var(--haut) + 96px)}
+  main [id^=s-]{scroll-margin-top:calc(var(--haut) + var(--heures) + 96px)}
   .lbl .age{font-weight:500;text-transform:none;letter-spacing:0;margin-left:6px}
   .lbl .age.vieux{color:var(--red,#ff3b30)}
   /* Webcams : repliées par défaut, ouvertes d'un geste */
@@ -148,16 +157,17 @@
   .webs summary svg{width:16px;height:16px;color:var(--sub);transition:transform .35s var(--spring)}
   .webs[open] summary svg{transform:rotate(90deg)}
   .webs .cams{margin-bottom:12px}
-  /* Croquis des pistes et du vent, en haut à droite de la case METAR */
-  .row.met{position:relative}
-  .row.met.cq{padding-right:116px;min-height:124px;box-sizing:border-box}
-  .croquis{position:absolute;right:10px;top:4px;width:102px;text-align:center;pointer-events:none}
-  .croquis svg{width:100px;height:100px;display:block;margin:0 auto}
-  .croquis span{display:block;margin-top:1px;font:600 10.5px -apple-system,sans-serif;color:var(--sub);white-space:nowrap}
+  /* Croquis des pistes et du vent, en haut à droite de la carte ; le METAR passe dessous, sur toute la largeur */
+  .ad header{position:relative}
+  .ad.cq .row.met .lbl{padding-right:82px;min-height:30px;box-sizing:border-box;white-space:nowrap}
+  .croquis{position:absolute;right:12px;top:8px;display:flex;gap:6px;pointer-events:none}
+  .croquis[hidden]{display:none}
+  .croquis svg{width:84px;height:84px;display:block;flex:none}
+  .croquis span{margin-top:15px;font:600 12px/1.4 -apple-system,sans-serif;color:var(--sub);white-space:nowrap}
   .cq-r{fill:var(--fill);stroke:var(--sep);stroke-width:1}
   .cq-nord{font:700 8px -apple-system,sans-serif;fill:var(--sub);text-anchor:middle;dominant-baseline:central}
   .cq-p line{stroke:var(--ink);stroke-linecap:butt;opacity:.8}
-  .cq-n text{font:700 9px -apple-system,sans-serif;fill:var(--ink);opacity:.75;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--fill);stroke-width:2.4px;stroke-linejoin:round}
+  .cq-n text{font:700 11px -apple-system,sans-serif;fill:var(--ink);opacity:.75;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--fill);stroke-width:2.4px;stroke-linejoin:round}
   .cq-v line{stroke:var(--blue);stroke-width:2.6;stroke-linecap:round}
   .cq-v path{fill:var(--blue)}
   /* Pistes et minimas IFR : bouton ⓘ et fenêtre */
@@ -192,7 +202,7 @@
   .terr-iac tr.sous th,.terr-iac tr.proche th{color:var(--ink);font-weight:600}
   .terr-iac{border-top:.5px solid var(--sep);padding:6px 0}
   .terr-t{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;font-size:13px}
-  .terr-t a{color:var(--blue);text-decoration:none;font-weight:500}
+  .terr-t a{color:var(--blue);text-decoration:none;font-weight:500;padding:8px 10px;margin:-8px -10px}
   .terr-iac table{width:100%;border-collapse:collapse;font-size:13px;margin-top:3px;font-variant-numeric:tabular-nums}
   .terr-iac th{text-align:left;font-weight:500;color:var(--sub);padding:3px 8px 3px 4px;width:38%;border-radius:6px 0 0 6px}
   .terr-iac td{padding:3px 6px 3px 0;white-space:nowrap}
@@ -200,6 +210,9 @@
   .terr-iac td small{color:var(--sub);margin-left:6px;font-size:11px}
   .terr-iac td.na{color:var(--sub);font-style:italic;white-space:normal}
   .terr-c .vide{margin:4px 0;color:var(--sub);font-style:italic;font-size:13px}
+  .terr-liens{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:2px 0 8px;font-size:12px;color:var(--sub)}
+  .terr-liens a{text-decoration:none;border-radius:980px;padding:7px 13px;background:rgba(10,132,255,.14);color:#0a84ff;font-weight:600;font-size:13px}
+  .terr-liens a::after{content:"↗";font-size:11px;opacity:.7;margin-left:5px}
   .terr-src{margin:10px 0 0;color:var(--sub);font-size:11px;line-height:1.4}
   /* Aérodromes sur deux colonnes quand la place le permet */
   @media (min-width:760px){#liste{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch;margin-bottom:16px}#liste .ad{margin-bottom:0;display:flex;flex-direction:column}#liste .ad .webs{margin-top:auto}}
@@ -381,9 +394,35 @@
   .bascule:active .pouce{transition:transform .5s var(--spring),scale .15s}
   .bar .wrap{position:relative}
   body.notam .bar{background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-color:var(--sep)}
+  /* ---------- Heure UTC et compte à rebours du briefing (en haut de toutes les vues) ---------- */
+  :root{--heures:34px; --cr-bientot:#A65300; --cr-passe:#C4231A}
+  @media (prefers-color-scheme: dark){:root{--cr-bientot:#FF9F0A; --cr-passe:#FF6961}}
+  .bar .wrap.heures{height:var(--heures);justify-content:flex-start;gap:7px;padding-top:4px;font-size:14px;letter-spacing:0;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .heures b{font-weight:650}
+  .heures small{font-size:11px;font-weight:500;color:var(--sub);margin-left:3px}
+  .hb-sep{width:1px;height:16px;background:var(--sep);margin:0 3px}
+  .heures label{color:var(--sub);font-size:13px}
+  /* 16 px : en dessous, Safari sur iPhone zoome la page à la saisie */
+  .heures input{-webkit-appearance:none;appearance:none;box-sizing:border-box;width:56px;height:26px;margin:0;border:0;border-radius:8px;padding:0;background:var(--pill);color:var(--ink);
+    font:600 16px/26px Inter,-apple-system,BlinkMacSystemFont,sans-serif;font-variant-numeric:tabular-nums;text-align:center}
+  .heures input::placeholder{color:var(--sub);opacity:1}
+  .heures input:focus{outline:2px solid var(--blue);outline-offset:1px}
+  .heures input.faux{outline-color:var(--cr-passe);color:var(--cr-passe)}
+  .heures input+small{margin-left:-3px}
+  .hb-reste{font-weight:700;color:var(--blue)}
+  .hb-reste.bientot{color:var(--cr-bientot)}
+  .hb-reste.passe{color:var(--cr-passe)}
+  .hb-x{width:28px;height:30px;margin-left:-5px;padding:0;border:0;background:transparent;color:var(--sub);font-size:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .hb-x[hidden]{display:none}
+  /* iPhone : iOS floute le haut des applis de l'écran d'accueil jusque vers 105 px, sans réglage pour l'éviter.
+     La ligne des heures passe donc sous la bascule, où elle reste nette, et elle est centrée. */
+  @media (max-width:600px){.bar{display:flex;flex-direction:column}.bar>.wrap{width:100%}.bar>.wrap.heures{order:1;justify-content:center;padding-top:0;padding-bottom:4px}.bar>.wrap.nav-w{order:2}}
+  /* très petits écrans (320 px) : bascule et croquis des pistes un peu plus petits, pour que rien ne se chevauche */
+  @media (max-width:340px){.bascule{width:calc(100vw - 100px)}.bascule button{font-size:12.5px}.ad .croquis{gap:4px}.ad .croquis svg{width:66px;height:66px}.ad .croquis span{margin-top:8px;font-size:11px}.ad.cq .row.met .lbl{padding-right:62px}}
+  @media (max-width:374px){.bar .wrap.heures{gap:4px}.hb-sep{margin:0 1px}.heures input+small{display:none}}
   body.notam main.wrap{display:none}
   body.notam #maj{visibility:hidden}
-  #vue-notam,#vue-nav{position:fixed;left:0;right:0;bottom:0;top:calc(48.5px + var(--haut));z-index:5;animation:vue .45s var(--ease) both}
+  #vue-notam,#vue-nav{position:fixed;left:0;right:0;bottom:0;top:calc(48.5px + var(--heures) + var(--haut));z-index:5;animation:vue .45s var(--ease) both}
   #vue-notam iframe,#vue-nav iframe{width:100%;height:100%;border:0;display:block;background:var(--bg)}
   body.carte-pleine #vue-notam{top:0;z-index:60}
   body:not(.notam) main.wrap{animation:vue .45s var(--ease) both}
@@ -405,7 +444,7 @@
   .sw[aria-checked=true] .sw-t i{transform:translateX(20px)}
   .sw:active .sw-t i{width:30px}.sw[aria-checked=true]:active .sw-t i{transform:translateX(14px)}
   .sw:disabled{opacity:.45;cursor:default}
-  .sw-aide{font-size:12px;color:var(--sub);flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sw-aide{font-size:12px;line-height:1.3;color:var(--sub);flex:1 1 0;min-width:0}
     /* curseur générique : piste + remplissage + bouton, mouvement à ressort */
   .gl{--m:15px;position:relative;height:38px;touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;outline:0}
   .gl-piste{position:absolute;left:var(--m);right:var(--m);top:50%;height:10px;margin-top:-5px;border-radius:5px;background:var(--pill);box-shadow:inset 0 1px 2px rgba(0,0,0,.08);overflow:hidden}
@@ -694,7 +733,14 @@ html.verrou #porte{display:grid}
   </div>
 </div>
 
-<div class="bar" id="bar"><div class="wrap">
+<div class="bar" id="bar"><div class="wrap heures">
+  <span title="Heure UTC"><b id="hb-utc">--:--:--</b><small>UTC</small></span>
+  <i class="hb-sep" aria-hidden="true"></i>
+  <label for="hb-heure">Briefing</label>
+  <input id="hb-heure" type="text" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" aria-label="Heure du briefing en UTC, sur 24 heures" title="Heure du briefing en UTC (ex. 1430)"><small>UTC</small>
+  <span class="hb-reste" id="hb-reste" role="timer" aria-label="Temps restant avant le briefing"></span>
+  <button type="button" class="hb-x" id="hb-x" aria-label="Effacer l'heure du briefing" hidden>✕</button>
+</div><div class="wrap">
   <button class="icon" id="reglages-btn" type="button" aria-label="Réglages" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
   </button>
@@ -818,7 +864,7 @@ html.verrou #porte{display:grid}
     </div>
   </section>
 
-  <p class="foot">Données CheckWX · actualisation automatique toutes les 10 min</p>
+  <p class="foot" id="source-meteo">Données aviationweather.gov (NOAA) · actualisation automatique toutes les 30 min</p>
 </main>
 
 <script>
@@ -827,7 +873,15 @@ html.verrou #porte{display:grid}
   // Vide : l'appli interroge CheckWX directement, comme avant. Le relais tombe en panne : CheckWX prend le relais.
   const RELAIS_METEO = 'https://easybrief-meteo.easybrief.workers.dev';
   // route envoyée par la carte Navigation : ses terrains remplacent la liste, tant qu'on ne revient pas à « Ma liste »
-  const routeWx = (() => { try { const r = JSON.parse(localStorage.getItem('eb_route_brief') || 'null'); return r && r.wx && r.wx.length && localStorage.getItem('eb_route_meteo') !== '0' ? r : null; } catch (e) { return null; } })();
+  // la route ne vaut que si la carte Navigation la tient encore pour « Route du briefing » (au moins 2 points) ;
+  // sinon c'est un reste d'une ancienne route (effacée, ou retirée sans repasser par Navigation) : on l'oublie
+  window.routeBrief = () => { try {
+    const r = JSON.parse(localStorage.getItem('eb_route_brief') || 'null'); if (!r) return null;
+    const cfg = JSON.parse(localStorage.getItem('eb_nav_routecfg') || '{}') || {}, p = JSON.parse(localStorage.getItem('eb_nav_route') || '[]');
+    if (!cfg.brief || !Array.isArray(p) || p.length < 2) { localStorage.removeItem('eb_route_brief'); return null; }
+    return r.wx && r.wx.length && localStorage.getItem('eb_route_meteo') !== '0' ? r : null;
+  } catch (e) { return null; } };
+  const routeWx = routeBrief();
   const ids = routeWx ? routeWx.wx.slice() : (localStorage.getItem('cwx_ids') || 'LFBG,LFBL,LFBU,LFBH').split(',').filter(Boolean);
   window.EB_LISTE_METEO = routeWx ? routeWx.wx.join(',') : '';
   const champ = document.getElementById('ids');
@@ -839,14 +893,62 @@ html.verrou #porte{display:grid}
     document.getElementById('rtm-x').onclick = () => { localStorage.setItem('eb_route_meteo', '0'); location.reload(); };
   }
 
-  // Date et heure UTC
-  const horloge = () => {
-    const d = new Date();
-    document.getElementById('date').textContent =
-      d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) +
-      ' · ' + d.toISOString().slice(11, 16) + ' UTC';
-  };
-  horloge(); setInterval(horloge, 10000);
+  // Date, heure UTC et compte à rebours jusqu'au briefing (heure saisie en UTC)
+  {
+    const $ = id => document.getElementById(id), champB = $('hb-heure'), reste = $('hb-reste');
+    const GARDE = 2 * 3600e3;                                     // le compteur continue 2 h après l'heure, puis s'efface
+    let brief = null;                                             // { h: 'HH:MM', t: instant visé }
+    try { brief = JSON.parse(localStorage.getItem('eb_briefing') || 'null'); } catch (e) {}
+    const garder = b => {
+      brief = b;
+      try { if (b) localStorage.setItem('eb_briefing', JSON.stringify(b)); else localStorage.removeItem('eb_briefing'); } catch (e) {}
+    };
+    // prochaine fois qu'il sera cette heure ; une heure passée depuis moins de 2 h reste celle d'aujourd'hui
+    const viser = h => {
+      const now = Date.now(), [hh, mm] = h.split(':').map(Number);
+      let t = new Date(now).setUTCHours(hh, mm, 0, 0);
+      if (t > now + 864e5 - GARDE) t -= 864e5;                    // juste après minuit UTC, 23:50 vient de passer
+      if (t <= now - GARDE) t += 864e5;
+      return { h, t };
+    };
+    const duree = ms => {
+      const n = Math.floor(ms / 1000), p = v => String(v).padStart(2, '0');
+      return p(Math.floor(n / 3600)) + ':' + p(Math.floor(n / 60) % 60) + ':' + p(n % 60);
+    };
+    const afficher = () => {
+      const d = new Date(), now = Math.floor(d.getTime() / 1000) * 1000;   // seconde entière : l'heure et le compteur avancent ensemble
+      $('hb-utc').textContent = d.toISOString().slice(11, 19);
+      $('date').textContent = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+      if (brief && now - brief.t >= GARDE) { garder(null); champB.value = ''; }
+      const r = brief ? brief.t - now : 0;
+      reste.textContent = !brief ? '' : r >= 0 ? '−' + duree(r) : '+' + duree(-r);
+      reste.classList.toggle('bientot', !!brief && r > 0 && r <= 600e3);
+      reste.classList.toggle('passe', !!brief && r <= 0);
+      $('hb-x').hidden = !brief;
+    };
+    champB.value = brief ? brief.h : '';
+    // champ texte, pas type="time" : toujours sur 24 h, quel que soit le réglage de l'appareil. « 1430 » devient « 14:30 »
+    const lire = (h, m) => +h < 24 && +m < 60 ? h.padStart(2, '0') + ':' + m.padEnd(2, '0') : '';
+    const retenir = h => { champB.value = h; if (!brief || brief.h !== h) garder(viser(h)); afficher(); };
+    champB.oninput = () => {
+      const c = champB.value.replace(/\D/g, '').slice(0, 4), h = c.length === 4 ? lire(c.slice(0, 2), c.slice(2)) : '';
+      champB.classList.toggle('faux', c.length === 4 && !h);
+      if (h) { retenir(h); champB.blur(); }
+      else if (c.length === 4) champB.value = c.slice(0, 2) + ':' + c.slice(2);
+    };
+    champB.onfocus = () => champB.select();
+    champB.onkeydown = e => { if (e.key === 'Enter') champB.blur(); };
+    // en quittant le champ : « 9 » vaut 09:00, « 930 » 09:30, vide efface, une heure impossible rend la précédente
+    champB.onblur = () => {
+      const c = champB.value.replace(/\D/g, ''), h = !c ? '' : c.length < 3 ? lire(c, '00') : lire(c.slice(0, -2), c.slice(-2));
+      champB.classList.remove('faux');
+      if (h) retenir(h); else { if (!c) garder(null); champB.value = brief ? brief.h : ''; afficher(); }
+    };
+    $('hb-x').onclick = () => { champB.value = ''; garder(null); afficher(); };
+    const battre = () => { afficher(); setTimeout(battre, 1000 - Date.now() % 1000); };
+    battre();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) afficher(); });
+  }
 
   // Barre floutée quand on défile
   const bar = document.getElementById('bar');
@@ -867,8 +969,8 @@ html.verrou #porte{display:grid}
   // Une carte par aérodrome, apparition en cascade
   document.getElementById('liste').innerHTML = ids.map((id, i) => `
     <section class="ad" style="animation-delay:${i * 70}ms">
-      <header><div class="titre"><h2 class="etat">${id}</h2><button type="button" class="info-ad" data-ad="${id}" aria-label="Pistes et minimas IFR de ${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></button><span class="motif"></span></div><a href="https://www.checkwx.com/weather/${id.toLowerCase()}" target="_blank" rel="noopener">Détails</a></header>
-      <div class="row met"><div class="croquis" data-ad="${id}" hidden></div><div class="lbl">METAR<span class="age" id="age-${id}"></span></div><div class="checkwx-container" data-type="METAR" data-station="${id}"></div></div>
+      <header><div class="titre"><h2 class="etat">${id}</h2><button type="button" class="info-ad" data-ad="${id}" aria-label="Pistes et minimas IFR de ${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></button></div><div class="croquis" data-ad="${id}" hidden></div></header>
+      <div class="row met"><div class="lbl">METAR<span class="age" id="age-${id}"></span></div><div class="checkwx-container" data-type="METAR" data-station="${id}"></div></div>
       <div class="row"><div class="lbl">TAF</div><div class="checkwx-container taf" data-type="TAF" data-station="${id}"></div></div>
       <details class="row webs"${camsOuvertes ? ' open' : ''}><summary><span class="lbl">Webcams à proximité</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></summary><div class="cams" id="cams-${id}"><div class="cam sk"></div><div class="cam sk"></div></div></details>
     </section>`).join('');
@@ -936,9 +1038,9 @@ html.verrou #porte{display:grid}
         const j = ps.findIndex((o, k) => k > i && !vus.has(k) && o.L === p.L && o.l === p.l && o.rev === p.rev);
         const paire = j > 0 ? [p, ps[j]] : [p];
         vus.add(i); if (j > 0) vus.add(j);
-        const dist = paire.filter(o => o.tora != null).map(o =>
-          `<div class="terr-d"><b>${esc(o.q)}</b>${o.mag ? `<span>QFU ${esc(o.mag)}°</span>` : ''}<span>TORA ${nb(o.tora)}</span>${o.toda !== o.tora ? `<span>TODA ${nb(o.toda)}</span>` : ''}${o.asda !== o.tora ? `<span>ASDA ${nb(o.asda)}</span>` : ''}<span>LDA ${nb(o.lda)}</span></div>`).join('');
-        lignes.push(`<div class="terr-p"><div class="terr-q">${paire.map(o => esc(o.q)).join('/')}</div><div class="terr-dim">${p.L ? nb(p.L) + ' × ' + nb(p.l) + ' m' : '—'}<small>${esc(p.rev || '')}${p.pcn ? ' · ' + esc(p.pcn) : ''}</small></div></div>${dist}`);
+        const dist = paire.filter(o => o.tora != null || o.lda != null).map(o =>
+          `<div class="terr-d"><b>${esc(o.q)}</b>${o.mag ? `<span>QFU ${esc(o.mag)}°</span>` : ''}${o.tora != null ? `<span>TORA ${nb(o.tora)}</span>` : ''}${o.toda != null && o.toda !== o.tora ? `<span>TODA ${nb(o.toda)}</span>` : ''}${o.asda != null && o.asda !== o.tora ? `<span>ASDA ${nb(o.asda)}</span>` : ''}${o.lda != null ? `<span>LDA ${nb(o.lda)}</span>` : ''}</div>`).join('');
+        lignes.push(`<div class="terr-p"><div class="terr-q">${paire.map(o => esc(o.q)).join('/')}</div><div class="terr-dim">${p.L ? nb(p.L) + (p.l ? ' × ' + nb(p.l) : '') + ' m' : '—'}<small>${esc(p.rev || '')}${p.pcn ? ' · ' + esc(p.pcn) : ''}</small></div></div>${dist}`);
       });
       return lignes.join('') || '<p class="vide">Pistes non publiées.</p>';
     }
@@ -963,9 +1065,11 @@ html.verrou #porte{display:grid}
       const t = donnees.ad[id];
       if (!t) return '<p class="vide">Terrain absent de la base.</p>';
       const cat = catAvion();
-      let html = `<div class="terr-s">Pistes<small>en m</small>${t.alt != null ? `<small style="margin-left:auto">Altitude AD ${nb(t.alt)} ft</small>` : ''}</div>${pistes(t.pistes || [])}`;
+      const racine = (donnees.base || '').replace(/FRANCE\/AIRAC[^/]*\/html\/eAIP\/?$/, '');
+      const liens = [t.vac && racine && ['Carte VAC', racine + 'Atlas-VAC/PDF_AIPparSSection/VAC/AD/AD-2.' + id + '.pdf'], t.src === 'AIP' && ['Fiche AD 2', donnees.base + 'FR-AD-2.' + id + '-fr-FR.html']].filter(Boolean);
+      let html = `<div class="terr-liens">${liens.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${n}</a>`).join('')}${t.vac ? '' : '<span>Pas de carte VAC publiée par le SIA</span>'}</div><div class="terr-s">Pistes<small>en m</small>${t.alt != null ? `<small style="margin-left:auto">Altitude AD ${nb(t.alt)} ft</small>` : ''}</div>${pistes(t.pistes || [])}`;
       if (t.src !== 'AIP')
-        return html + '<p class="terr-src">Pas de fiche AD 2 dans l\'eAIP (terrain VFR) : pistes d\'après OurAirports, base libre non officielle. Voir la carte VAC.</p>';
+        return html + `<p class="terr-src">SIA, AIRAC ${esc(donnees.airac)} : pistes d'après la liste AD 1.3, distances d'après la carte VAC. Terrain VFR, sans fiche AD 2 ni minimas. Seule la carte officielle fait foi.</p>`;
       const w = t.iac && t.iac.length ? meteo(id) : null;
       const cats = ['A', 'B', 'C', 'D'].map(c => `<button type="button" data-cat="${c}"${c === cat ? ' class="on"' : ''}>${c}</button>`).join('');
       const wx = !w ? '' : w.manque ? `<p class="terr-wx">${esc(w.manque)}</p>`
@@ -1002,15 +1106,33 @@ html.verrou #porte{display:grid}
     return { ouvrir };
   })();
 
-  /* ---------- Croquis des pistes et du vent, en haut à droite de la case METAR ----------
+  /* ---------- Croquis des pistes et du vent, en haut à droite de la carte ----------
      pistes.json (build_terrains.py) : [QFU 1, QFU 2, lat 1, lon 1, lat 2, lon 2, largeur, cap vrai du QFU 1], nord en haut.
      Flèche = provenance du vent (vrai) ; VRB : pas de flèche ; « 220V280 » : deux flèches aux deux bornes. */
   const Croquis = (() => {
     let geo = null;
     fetch('pistes.json').then(r => r.ok ? r.json() : null).then(d => { geo = d; document.querySelectorAll('.croquis[data-ad]').forEach(e => dessiner(e.dataset.ad)); }).catch(() => {});
     const C = 50, R_PISTES = 24;
+    // une seule piste par axe : la plus longue ; ses numéros sont ceux de l'axe, sans L / R / C (LFPG : 08 et 09 d'un côté, 26 et 27 de l'autre)
+    const longueur = p => p[2] != null && p[4] != null ? Math.hypot(p[4] - p[2], (p[5] - p[3]) * Math.cos(p[2] * Math.PI / 180)) : 0;
+    function parAxe(ps) {
+      const axes = [];
+      ps.forEach(p => {
+        const a = p[7] == null ? null : axes.find(g => { const d = Math.abs(g[0][7] - p[7]) % 180; return Math.min(d, 180 - d) < 5; });
+        if (a) a.push(p); else axes.push([p]);
+      });
+      return axes.map(g => {
+        const p = g.reduce((m, o) => longueur(o) > longueur(m) ? o : m).slice();
+        if (g.length > 1) [0, 1].forEach(k => { p[k] = [...new Set(g.map(o => (o[k] || '').replace(/[LRC]$/, '')).filter(Boolean))].sort().join(' '); });
+        return p;
+      });
+    }
     function segments(ps) {
-      const avec = ps.filter(p => p[2] != null && p[4] != null);
+      // position ignorée si elle contredit le cap de la piste de plus de 12° (coordonnées imprécises : LFCZ, LFKT)
+      const place = p => { if (p[2] == null || p[4] == null) return false; if (p[7] == null) return true;
+        const c = Math.atan2((p[5] - p[3]) * Math.cos(p[2] * Math.PI / 180), p[4] - p[2]) * 180 / Math.PI, d = Math.abs(c - p[7] + 720) % 360;
+        return Math.min(d, 360 - d) <= 12; };
+      const avec = ps.filter(place);
       const lat0 = avec.length ? avec.reduce((s, p) => s + p[2] + p[4], 0) / (2 * avec.length) : 0;
       const k = Math.cos(lat0 * Math.PI / 180);
       const xy = (la, lo) => [lo * k, -la];
@@ -1021,24 +1143,9 @@ html.verrou #porte{display:grid}
       const ray = Math.max(1e-9, ...pts.map(q => Math.hypot(q[0] - cx, q[1] - cy)));
       segs = segs.map(s => ({ p: s.p, a: [C + (s.a[0] - cx) / ray * R_PISTES, C + (s.a[1] - cy) / ray * R_PISTES], b: [C + (s.b[0] - cx) / ray * R_PISTES, C + (s.b[1] - cy) / ray * R_PISTES] }));
       // pistes sans position : centrées, d'après leur cap
-      ps.filter(p => !(p[2] != null && p[4] != null) && p[7] != null).forEach(p => {
+      ps.filter(p => !place(p) && p[7] != null).forEach(p => {
         const t = p[7] * Math.PI / 180, dx = Math.sin(t) * R_PISTES, dy = -Math.cos(t) * R_PISTES;
         segs.push({ p, a: [C - dx, C - dy], b: [C + dx, C + dy] });
-      });
-      // pistes parallèles trop proches à cette échelle (18L / 18R…) : écartées pour qu'on voie chacune
-      const cap = s => ((Math.atan2(s.b[0] - s.a[0], -(s.b[1] - s.a[1])) * 180 / Math.PI) + 360) % 180;
-      const ECART = 6.5, faits = new Set();
-      segs.forEach(s => {
-        if (faits.has(s)) return;
-        const grp = segs.filter(o => !faits.has(o) && Math.min(Math.abs(cap(o) - cap(s)), 180 - Math.abs(cap(o) - cap(s))) < 8);
-        grp.forEach(o => faits.add(o));
-        if (grp.length < 2) return;
-        const t = cap(s) * Math.PI / 180, nx = Math.cos(t), ny = Math.sin(t);          // normale à l'axe
-        const off = o => ((o.a[0] + o.b[0]) / 2 - C) * nx + ((o.a[1] + o.b[1]) / 2 - C) * ny;
-        const tri = grp.map(o => ({ o, v: off(o) })).sort((a, b) => a.v - b.v), moy = tri.reduce((a, x) => a + x.v, 0) / tri.length;
-        for (let i = 1; i < tri.length; i++) if (tri[i].v - tri[i - 1].v < ECART) tri[i].n = tri[i - 1].v + ECART, tri[i].v = tri[i].n;
-        const moy2 = tri.reduce((a, x) => a + x.v, 0) / tri.length;
-        tri.forEach(x => { const d = x.v - moy2 + moy - off(x.o); if (Math.abs(d) > .01) { x.o.a = [x.o.a[0] + nx * d, x.o.a[1] + ny * d]; x.o.b = [x.o.b[0] + nx * d, x.o.b[1] + ny * d]; } });
       });
       return segs;
     }
@@ -1054,18 +1161,10 @@ html.verrou #porte{display:grid}
       const xt = C + ux * 42, yt = C + uy * 42, xb = C + ux * 49, yb = C + uy * 49;
       return `<path d="M${xt.toFixed(1)} ${yt.toFixed(1)}L${(xb + px * 3.6).toFixed(1)} ${(yb + py * 3.6).toFixed(1)}L${(xb - px * 3.6).toFixed(1)} ${(yb - py * 3.6).toFixed(1)}Z"/>`;
     }
-    function dessiner(id) {
-      const box = document.querySelector(`.croquis[data-ad="${id}"]`);
-      if (!box || !geo) return;
-      const ps = geo[id];
-      box.parentNode.classList.toggle('cq', !!(ps && ps.length));
-      if (!ps || !ps.length) { box.hidden = true; return; }
-      box.hidden = false;
-      const brut = document.querySelector(`.checkwx-container[data-type="METAR"][data-station="${id}"] .checkwx-item[data-brut]`)?.dataset.brut;
-      const segs = segments(ps), w = vent(brut);
-      const pistes = segs.map(s => `<line x1="${s.a[0].toFixed(1)}" y1="${s.a[1].toFixed(1)}" x2="${s.b[0].toFixed(1)}" y2="${s.b[1].toFixed(1)}" stroke-width="${s.p[6] < 25 ? 2.4 : 3.6}"/>`).join('');
-      // numéros de piste complets (18L, 18R…), chacun placé là où il ne touche ni un autre numéro ni une piste
-      const largeur = t => t.length * 5.3 + 1.5, HAUT = 8.5;
+    // Numéros de piste : chacun près de son propre seuil, sans toucher un autre numéro ni une piste.
+    // Quand deux seuils se touchent (23 et 26 à LFBG), l'ordre de pose compte : on les essaie tous et on garde le meilleur.
+    function placer(segs) {
+      const largeur = t => Math.max(...t.split(' ').map(x => x.length)) * 6.4 + 1.5, haut = t => 10 * t.split(' ').length;   // deux numéros sur un même axe : l'un sous l'autre
       const dansPiste = (x, y, w, h) => segs.some(s => {
         const n = Math.max(1, Math.ceil(Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1])));
         for (let i = 0; i <= n; i++) { const px = s.a[0] + (s.b[0] - s.a[0]) * i / n, py = s.a[1] + (s.b[1] - s.a[1]) * i / n;
@@ -1075,36 +1174,53 @@ html.verrou #porte{display:grid}
       const etiq = [];
       segs.forEach(s => {
         const dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1], n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n;
-        // [QFU, seuil, sens vers l'extérieur, sens d'atterrissage]
-        [[s.p[0], s.a, [-ux, -uy], [ux, uy]], [s.p[1], s.b, [ux, uy], [-ux, -uy]]].filter(x => x[0]).forEach(([q, pt, out, att]) => {
-          const g = [att[1], -att[0]], cote = /L$/.test(q) ? 1 : /R$/.test(q) ? -1 : 0;   // gauche en atterrissant
-          etiq.push({ q, pt, out, g, cote, w: largeur(q) });
-        });
+        [[s.p[0], s.a, [-ux, -uy]], [s.p[1], s.b, [ux, uy]]].filter(x => x[0]).forEach(([q, pt, out]) => etiq.push({ q, pt, out, w: largeur(q), h: haut(q) }));
       });
-      const poses = [{ x: C, y: 13, w: 9, q: null }];                  // le « N » du haut
+      const touche = (o, c, e) => Math.abs(o.x - c.x) < (o.w + e.w) / 2 + 1 && Math.abs(o.y - c.y) < (o.h + e.h) / 2 + 1;
       etiq.forEach(e => {
-        const demi = Math.abs(e.out[0]) * e.w / 2 + Math.abs(e.out[1]) * HAUT / 2;   // demi-taille de l'étiquette dans l'axe
-        const cands = [];
-        for (const o of [3, 6, 9, 12, 16]) for (const p of [0, 4, 8, 12, 16, -4, -8, -12, -16]) {
-          const pp = e.cote ? p * e.cote : p;
-          const x = e.pt[0] + e.out[0] * (o + demi) + e.g[0] * pp, y = e.pt[1] + e.out[1] * (o + demi) + e.g[1] * pp;
-          cands.push({ x, y, cout: o + Math.abs(p) * 0.7 + (e.cote && Math.sign(pp) !== e.cote && p ? 6 : 0) + (e.cote && !p ? 3 : 0) });
+        const demi = Math.abs(e.out[0]) * e.w / 2 + Math.abs(e.out[1]) * e.h / 2;   // demi-taille de l'étiquette dans l'axe
+        e.cands = [];
+        for (const o of [3, 6, 9, 12, 16, 0, -4, -8]) for (const p of [0, 4, 8, 12, 16, -4, -8, -12, -16]) {
+          const x = e.pt[0] + e.out[0] * (o + demi) - e.out[1] * p, y = e.pt[1] + e.out[1] * (o + demi) + e.out[0] * p;
+          const d = Math.hypot(x - e.pt[0], y - e.pt[1]);
+          let cout = Math.abs(o) + Math.abs(p) * 0.7;
+          if (etiq.some(a => a !== e && Math.hypot(x - a.pt[0], y - a.pt[1]) < d + 1)) cout += 40;   // plus près d'un autre seuil : on lirait le mauvais numéro
+          if (Math.hypot(x - C, y - C) + Math.hypot(e.w, e.h) / 2 > 42.5) cout += 60;
+          if (dansPiste(x, y, e.w, e.h)) cout += 80;
+          e.cands.push({ x, y, cout });
         }
-        cands.sort((a, b) => a.cout - b.cout);
-        const libre = c => Math.hypot(c.x - C, c.y - C) + Math.hypot(e.w, HAUT) / 2 <= 41.5
-          && !poses.some(o => Math.abs(o.x - c.x) < (o.w + e.w) / 2 + 1 && Math.abs(o.y - c.y) < HAUT + 1)
-          && !dansPiste(c.x, c.y, e.w, HAUT);
-        const c = cands.find(libre) || cands.find(c => !poses.some(o => Math.abs(o.x - c.x) < (o.w + e.w) / 2 + 1 && Math.abs(o.y - c.y) < HAUT + 1)) || cands[0];
-        poses.push({ x: c.x, y: c.y, w: e.w, q: e.q });
+        e.cands.sort((a, b) => a.cout - b.cout);
       });
-      const nums = poses.filter(o => o.q).map(o => `<text x="${o.x.toFixed(1)}" y="${o.y.toFixed(1)}">${esc(o.q)}</text>`).join('');
+      const N = { x: C, y: 13, w: 9, h: 10 };                                 // le « N » du haut
+      let mieux = null;
+      (function essayer(reste, poses, total) {
+        if (mieux && total >= mieux.total) return;
+        if (!reste.length) { mieux = { total, poses }; return; }
+        reste.forEach((e, i) => {
+          const c = e.cands.find(c => ![N, ...poses].some(o => touche(o, c, e))) || { ...e.cands[0], cout: 200 };
+          essayer(reste.filter((_, k) => k !== i), [...poses, { x: c.x, y: c.y, w: e.w, h: e.h, q: e.q }], total + c.cout);
+        });
+      })(etiq, [], 0);
+      return mieux ? mieux.poses : [];
+    }
+    function dessiner(id) {
+      const box = document.querySelector(`.croquis[data-ad="${id}"]`);
+      if (!box || !geo) return;
+      const ps = geo[id];
+      box.closest('.ad').classList.toggle('cq', !!(ps && ps.length));
+      if (!ps || !ps.length) { box.hidden = true; return; }
+      box.hidden = false;
+      const brut = document.querySelector(`.checkwx-container[data-type="METAR"][data-station="${id}"] .checkwx-item[data-brut]`)?.dataset.brut;
+      const segs = segments(parAxe(ps)), w = vent(brut);
+      const pistes = segs.map(s => `<line x1="${s.a[0].toFixed(1)}" y1="${s.a[1].toFixed(1)}" x2="${s.b[0].toFixed(1)}" y2="${s.b[1].toFixed(1)}" stroke-width="${s.p[6] < 25 ? 2.4 : 3.6}"/>`).join('');
+      const nums = placer(segs).flatMap(o => o.q.split(' ').map((q, i, l) => `<text x="${o.x.toFixed(1)}" y="${(o.y + (i - (l.length - 1) / 2) * 10).toFixed(1)}">${esc(q)}</text>`)).join('');
       let fl = '', txt = '';
       if (w) {
         if (w.entre) fl = fleche(w.entre[0]) + fleche(w.entre[1]);
         else if (w.dir != null && w.spd > 0) fl = fleche(w.dir);
         txt = w.spd === 0 ? 'calme' : (w.vrb ? 'VRB ' : w.dir != null ? String(w.dir).padStart(3, '0') + '° ' : '') + w.spd + (w.gst ? 'G' + w.gst : '') + ' kt';
       }
-      box.innerHTML = `<svg viewBox="0 0 100 100" role="img" aria-label="Pistes${w ? ', vent ' + esc(txt) : ''}"><circle class="cq-r" cx="50" cy="50" r="42"/><text class="cq-nord" x="50" y="13">N</text><g class="cq-p">${pistes}</g><g class="cq-n">${nums}</g><g class="cq-v">${fl}</g></svg>${txt ? `<span>${esc(txt)}</span>` : ''}`;
+      box.innerHTML = `${txt ? `<span>${esc(txt)}</span>` : ''}<svg viewBox="0 0 100 100" role="img" aria-label="Pistes${w ? ', vent ' + esc(txt) : ''}"><circle class="cq-r" cx="50" cy="50" r="42"/><text class="cq-nord" x="50" y="13">N</text><g class="cq-p">${pistes}</g><g class="cq-n">${nums}</g><g class="cq-v">${fl}</g></svg>`;
     }
     return { dessiner };
   })();
@@ -1334,13 +1450,12 @@ html.verrou #porte{display:grid}
   }
   function etatCouleur(item) {
     const carte = item.closest('.ad'); if (!carte) return;
-    const h2 = carte.querySelector('.etat'), motif = carte.querySelector('.motif');
+    const h2 = carte.querySelector('.etat');
     const { visi, base } = lireMetar(item.dataset.brut || item.textContent);
     ETATS.forEach(e => h2.classList.remove(e.cls));
-    if (visi === null) { motif.textContent = 'visibilité non lue'; return; }
+    if (visi === null) return;
     const e = ETATS.find(e => base >= e.base && visi >= e.visi);
     h2.classList.add(e.cls);
-    motif.textContent = `${e.nom} · ${base === Infinity ? 'aucun SCT/BKN/OVC' : 'base ' + base + ' ft'} · visi ${visi >= 10000 ? '≥ 10 km' : visi + ' m'}`;
   }
 
   new MutationObserver(() => document.querySelectorAll('.checkwx-item').forEach(mettreEnForme))
@@ -1664,6 +1779,10 @@ html.verrou #porte{display:grid}
      CheckWX gratuit : 200 demandes par jour seulement depuis juin 2026, d'où le relais. */
   const CWX_LOT = 10, RELAIS_LOT = 100;
   let relaisOk = !!RELAIS_METEO;
+  // bas de page : la source réellement utilisée
+  const sourceMeteo = () => { const el = document.getElementById('source-meteo');
+    if (el) el.textContent = (relaisOk ? 'Données aviationweather.gov (NOAA)' : 'Données CheckWX') + ' · actualisation automatique toutes les 30 min'; };
+  sourceMeteo();
   async function relaisLot(type, st) {
     const r = await fetch(`${RELAIS_METEO.replace(/\/$/, '')}/${type.toLowerCase()}/${st.join(',')}`);
     if (!r.ok) throw new Error('relais HTTP ' + r.status);
@@ -1673,7 +1792,7 @@ html.verrou #porte{display:grid}
   async function meteoLot(type, st) {
     if (relaisOk) {
       try { return await relaisLot(type, st); }
-      catch (e) { relaisOk = false; console.warn('Relais météo indisponible, CheckWX en secours', e); }   // jusqu'au prochain chargement
+      catch (e) { relaisOk = false; sourceMeteo(); console.warn('Relais météo indisponible, CheckWX en secours', e); }   // jusqu'au prochain chargement
     }
     const out = [];
     for (let i = 0; i < st.length; i += CWX_LOT) out.push(...await cwxLot(type, st.slice(i, i + CWX_LOT)));
@@ -1691,6 +1810,13 @@ html.verrou #porte{display:grid}
     return Array.isArray(j.data) ? j.data.filter(x => typeof x === 'string') : [];
   }
   const cwxStation = t => (t.replace(/^\s*(METAR|SPECI|TAF)\s+(AMD\s+|COR\s+)?/, '').match(/^[A-Z0-9]{4}\b/) || [''])[0];
+  // aviationweather.gov garde le dernier TAF reçu même quand il n'est plus valable : on ne l'affiche plus, on donne sa date
+  function tafPerime(type, t) {
+    const p = type === 'TAF' && plage(t.split(/\s+/).find(x => plage(x)) || '');
+    if (!p || p[1] > Date.now()) return '';
+    const m = t.match(/\b(\d\d)(\d\d)(\d\d)Z\b/), d = m ? dateMsg(m[1], m[2], m[3]) : p[0];
+    return `<p class="cwx-err">Pas de TAF en vigueur (dernier émis le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' })} à ${d.toISOString().slice(11, 16)} UTC)</p>`;
+  }
   function cwxCase(type, id, html) {
     const c = document.querySelector(`.checkwx-container[data-type="${type}"][data-station="${id}"]`);
     if (c && c.innerHTML !== html) c.innerHTML = html;
@@ -1702,8 +1828,8 @@ html.verrou #porte{display:grid}
     const lots = []; for (let i = 0; i < ids.length; i += n) lots.push(ids.slice(i, i + n));
     for (const type of ['METAR', 'TAF']) for (const st of lots) {
       try {
-        const brut = {}; (await meteoLot(type, st)).forEach(t => { const k = cwxStation(t); if (k && !brut[k]) brut[k] = t.trim(); });
-        st.forEach(id => cwxCase(type, id, brut[id] ? `<div class="checkwx-item">${esc(brut[id])}</div>` : ''));
+        const brut = {}; (await meteoLot(type, st)).forEach(t => { const k = cwxStation(t); if (k && !brut[k]) brut[k] = t.trim().replace(/^METAR\s+/, ''); });
+        st.forEach(id => cwxCase(type, id, brut[id] ? tafPerime(type, brut[id]) || `<div class="checkwx-item">${esc(brut[id])}</div>` : ''));
       } catch (e) {
         if (!e.statut || e.statut === 401 || e.statut === 403) { secoursWidget(); return; }   // API injoignable depuis ce navigateur : widget CheckWX
         st.forEach(id => cwxCase(type, id, `<p class="cwx-err">Météo indisponible pour le moment (CheckWX, erreur ${e.statut}). Réessaie avec ↻.</p>`));
@@ -1752,7 +1878,7 @@ html.verrou #porte{display:grid}
   window.ouvrirReglagesNav = () => { try { cadreNav.contentWindow.ouvrirReglagesNav(); return true; } catch (e) { return false; } };
   // nouvelle route envoyée par la carte Navigation : la page Météo se recharge avec ses terrains (tout de suite si elle est affichée)
   let meteoPerimee = false;
-  const listeChangee = () => { let l = ''; try { const r = JSON.parse(localStorage.getItem('eb_route_brief') || 'null'); l = r && r.wx && r.wx.length && localStorage.getItem('eb_route_meteo') !== '0' ? r.wx.join(',') : ''; } catch (er) {} return l !== (window.EB_LISTE_METEO || ''); };
+  const listeChangee = () => { const r = window.routeBrief ? routeBrief() : null; return (r ? r.wx.join(',') : '') !== (window.EB_LISTE_METEO || ''); };
   addEventListener('storage', e => {
     if (e.key !== 'eb_route_brief' && e.key !== 'eb_route_meteo') return;
     if (!listeChangee()) return;   // ne recharger que si la liste de terrains affichée change vraiment
@@ -1764,7 +1890,7 @@ html.verrou #porte{display:grid}
     if (v === 'meteo' && meteoPerimee) { try { localStorage.setItem('vue_app', 'meteo'); } catch (e) {} location.reload(); return; }
     const notam = v === 'notam', nav = v === 'nav';
     if (notam) chargerNotam();
-    if (nav && !cadreNav.src) cadreNav.src = 'nav.html?v=170';   // numéro de version : jamais une ancienne copie
+    if (nav && !cadreNav.src) cadreNav.src = 'nav.html?v=175';   // numéro de version : jamais une ancienne copie
     document.body.classList.toggle('notam', notam || nav);       // vue plein écran (la page Météo est masquée)
     document.body.classList.toggle('vnav', nav);
     bas.classList.toggle('notam', notam);

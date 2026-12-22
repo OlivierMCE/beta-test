@@ -108,7 +108,12 @@ mais refait seulement quand le cycle AIRAC change (`python build_terrains.py --f
 - **minimas** de chaque carte IAC d'approche finale : DA ou MDA (H), RVR ou VIS et OCH par catégorie A à D,
   pour chaque type d'approche de la carte (ILS, LOC, LPV, LNAV/VNAV, LNAV, VOR, NDB, MVL…). Le tableau « MNM AD » du PDF est
   lu avec `pdftotext -bbox` (`minimas_iac.py`) ; les cases fusionnées valent pour toutes les catégories qu'elles couvrent ;
-- pour les terrains VFR sans fiche AD 2, pistes d'après la base libre OurAirports (non officielle).
+- pour les terrains VFR sans fiche AD 2, pistes, revêtement et seuils d'après la liste AD 1.3 du SIA, distances (TODA, ASDA, LDA)
+  d'après le tableau de la carte VAC. Une distance qui n'a pas pu être lue avec certitude reste vide.
+
+`aerodromes.py` lit ces deux sources, pour `terrains.json` comme pour `adinfo.json` (data card), et décide seul si une piste est en dur
+(champ `dur`). `terrains_rapport.txt` liste les écarts entre les sources et les terrains sans carte VAC. `verifier_base.py` contrôle les
+fichiers avant leur envoi : s'il trouve une erreur, la version précédente est gardée et le passage est marqué en rouge.
 
 Dans l'appli, un bouton ⓘ à côté du code OACI de chaque fiche de la page Météo ouvre les pistes et les minimas du terrain,
 avec un choix de catégorie d'avion (A à D, mémorisé) et le lien vers le PDF officiel de chaque carte.
@@ -137,9 +142,16 @@ Troisième onglet de l'appli (`nav.html`, chargé dans un cadre comme la page NO
   Les boutons sur le côté retirent ou remettent chaque fond. Une carte non importée est remplacée par le plan IGN (en ligne).
 - **Couches** (menu en haut à gauche) : aérodromes (`terrains.json`), TMA, zones R/D/P, TRA/CBA (`zones.js`), zones des SUP AIP (`supzones.js`), frontière.
 - **Gestes** : appui simple (ou clic) → zones à cet endroit, la zone choisie en surbrillance, avec classe, plafond, plancher, contact,
-  fréquences et horaires (`zinfo.json`) ; appui long (ou clic droit) → nouveau point, posé sur l'aérodrome le plus proche s'il y en a un.
+  fréquences et horaires (`zinfo.json`) ; appui long (ou clic droit) → nouveau point, posé sur l'aérodrome le plus proche s'il y en a un ;
+  sans lever le doigt, le point se déplace aussitôt. Deux doigts posés longtemps → règle entre les deux (distance, routes magnétiques aller
+  et retour), qui suit les doigts puis reste sur la carte ; un appui l'enlève.
+- **Annuler / rétablir** (flèches en haut, ou Ctrl+Z et Ctrl+Y) : toutes les modifications de la route, y compris « Effacer la route »,
+  jusqu'à la fermeture de la page.
 - **Route** : chaque branche affiche le cap magnétique, la distance et le temps à la seconde. Un appui sur un point ouvre sa fiche :
   nom affiché sur la carte, altitude (à l'arrivée ou au départ), vitesse à partir du point, attente sur zone, consignes.
+- **Data card** : log de nav et terrains le long de la route. En chaque point de la route (tous les NM au plus), l'appli garde le terrain de
+  secours le plus proche et le terrain de déroutement le plus proche, sans limite de distance. Chaque catégorie a sa LDA minimale (sens le plus
+  favorable), sa largeur et l'option « En dur » ; un déroutement remplit aussi les conditions du secours. Un terrain des deux listes est noté déroutement.
 - **Avions** : vitesse palier, montée et descente (vitesse, vario, conso), conso en palier selon l'altitude. Les temps et le carburant
   de la route en tiennent compte (sans vent). Les avions sont enregistrés sur le compte, dans le document `modeles/{uid}` (champ `avions`),
   donc la règle Firestore existante suffit.
