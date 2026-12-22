@@ -142,7 +142,11 @@ Troisième onglet de l'appli (`nav.html`, chargé dans un cadre comme la page NO
   Les boutons sur le côté retirent ou remettent chaque fond. Une carte non importée est remplacée par le plan IGN (en ligne).
 - **Couches** (menu en haut à gauche) : aérodromes (`terrains.json`), TMA, zones R/D/P, TRA/CBA (`zones.js`), zones des SUP AIP (`supzones.js`), frontière.
 - **Gestes** : appui simple (ou clic) → zones à cet endroit, la zone choisie en surbrillance, avec classe, plafond, plancher, contact,
-  fréquences et horaires (`zinfo.json`) ; appui long (ou clic droit) → nouveau point, posé sur l'aérodrome le plus proche s'il y en a un.
+  fréquences et horaires (`zinfo.json`) ; appui long (ou clic droit) → nouveau point, posé sur l'aérodrome le plus proche s'il y en a un ;
+  sans lever le doigt, le point se déplace aussitôt. Deux doigts posés longtemps → règle entre les deux (distance, routes magnétiques aller
+  et retour), qui suit les doigts puis reste sur la carte ; un appui l'enlève.
+- **Annuler / rétablir** (flèches en haut, ou Ctrl+Z et Ctrl+Y) : toutes les modifications de la route, y compris « Effacer la route »,
+  jusqu'à la fermeture de la page.
 - **Route** : chaque branche affiche le cap magnétique, la distance et le temps à la seconde. Un appui sur un point ouvre sa fiche :
   nom affiché sur la carte, altitude (à l'arrivée ou au départ), vitesse à partir du point, attente sur zone, consignes.
 - **Data card** : log de nav et terrains le long de la route. En chaque point de la route (tous les NM au plus), l'appli garde le terrain de

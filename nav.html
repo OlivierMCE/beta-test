@@ -31,6 +31,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 .mk{cursor:pointer;-webkit-touch-callout:none}.mk.leg{pointer-events:none;cursor:default}
 .curseur{width:14px;height:14px;border-radius:50%;background:var(--mag);border:2.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 4px rgba(0,0,0,.4);pointer-events:none}.curseur[hidden]{display:none}
 
+/* règle posée à deux doigts : au-dessus de la carte et des points, sans gêner les gestes */
+#regle{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;overflow:hidden}
+#regle .fd{fill:rgba(45,48,54,.38)}#regle .bd{fill:rgba(28,30,34,.62)}
+#regle .h{stroke:rgba(255,255,255,.65);stroke-width:4}#regle .n{stroke:#12202f;stroke-width:1.8}#regle .t{stroke-dasharray:6 4}
+#regle text{font:600 14px ui-monospace,"SF Mono",Menlo,monospace;fill:#fff;text-anchor:middle;dominant-baseline:central;white-space:pre}
+#carte.pose .mk.leg{opacity:0}   /* le point suit le doigt : les étiquettes de branche reviennent quand on le lâche */
+
 .flot{position:absolute;z-index:900;background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:var(--sh);border-radius:14px}
 
 /* menu Couches, en haut à gauche */
@@ -41,6 +48,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 #outils{position:absolute;top:10px;left:calc(max(10px,env(safe-area-inset-left)) + 50px);display:flex;gap:6px;z-index:900}
 .outil{position:static;width:36px;height:36px;border:0;border-radius:10px;display:grid;place-items:center;color:var(--blue);padding:0}
 .outil svg{width:18px;height:18px}.outil[aria-expanded=true]{background:var(--blue);color:#fff}
+#outils .outil:disabled{cursor:default}#outils .outil:disabled svg{opacity:.35}
 #outils .outil,#btn-couches{transition:transform .15s}#outils .outil:active,#btn-couches:active{transform:scale(.94)}
 #menu{top:52px;left:max(10px,env(safe-area-inset-left));width:190px;max-height:calc(100% - 70px);overflow:auto;padding:4px;display:none;border-radius:10px}
 #menu.ouvert{display:block}
@@ -316,6 +324,10 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5c.9 0 1.5.8 1.5 2v5l7.5 4.2v2l-7.5-2.2v4.3l2.2 1.7V21L12 20l-3.7 1v-1.5l2.2-1.7v-4.3L3 15.7v-2l7.5-4.2v-5c0-1.2.6-2 1.5-2z"/></svg></button>
     <button type="button" class="flot outil" id="btn-log" aria-label="Fuel log" title="Fuel log">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></button>
+    <button type="button" class="flot outil" id="btn-annuler" aria-label="Annuler la dernière modification de la route" title="Annuler" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 4.5 4 9l4.5 4.5"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
+    <button type="button" class="flot outil" id="btn-retablir" aria-label="Rétablir la modification annulée" title="Rétablir" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 4.5 20 9l-4.5 4.5"/><path d="M20 9H10a5.5 5.5 0 0 0 0 11h3"/></svg></button>
   </div>
   <div class="flot" id="menu" role="menu" aria-label="Couches affichées"></div>
   <div class="flot pan" id="pan-route" hidden>
@@ -384,7 +396,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
     <label class="rg"><span>Opacité des cartes</span><input type="range" id="reg-op" min="20" max="100" step="5"><b id="reg-op-v" style="width:3.4em;white-space:nowrap"></b></label>
-    <p class="exp" id="version" style="float:right;margin:0">Version 170</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 171</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -729,27 +741,70 @@ function poserIci(p) {
   fermerInfo(); fermerPanneaux();
   const a = plusProche(p), i = brancheProche(p);
   if (i != null) inserer(i, a ? a.p : p, a && a.id); else ajouter(a ? a.p : p, a && a.id);
+  return pts[i != null ? i : pts.length - 1];
 }
 map.on('contextmenu', e => { if (Date.now() - dernierToucher < 1500) return; poserIci([e.lngLat.lat, e.lngLat.lng]); });
+/* Doigts sur la carte. Un doigt immobile : nouveau point, qui suit ensuite le doigt tant qu'il n'est pas levé.
+   Deux doigts immobiles : règle entre les deux, qui suit les doigts puis reste posée. Pendant ces deux gestes, la carte ne bouge pas. */
+let geste = null, deuxDoigts = false;                       // geste : 'point', 'regle', ou 'fini' (des doigts restent posés) ; deuxDoigts : jusqu'au prochain appui à un doigt
 {
-  const el = $('carte'); let t = null, x0 = 0, y0 = 0, tire = false;
+  const el = $('carte'); let t = null, dep = [], pose = null;   // dep : doigts au départ ; pose : point en train d'être placé
   const stop = () => { clearTimeout(t); t = null; };
+  const lieu = c => { const r = el.getBoundingClientRect(), q = map.unproject([c.clientX - r.left, c.clientY - r.top]); return [q.lat, q.lng]; };
+  const doigts = e => [...e.touches].map(c => ({ id: c.identifier, clientX: c.clientX, clientY: c.clientY }));
+  const bouge = (e, m) => dep.some(d => { const c = [...e.touches].find(q => q.identifier === d.id); return !c || Math.hypot(c.clientX - d.clientX, c.clientY - d.clientY) > m; });
+  const demarrer = (g, action, ms) => { t = setTimeout(() => { t = null; geste = g; bloqueClic = Date.now() + 60000; action(); if (navigator.vibrate) navigator.vibrate(15); }, ms); };
+  const lacher = () => { if (!pose) return; const x = pose.x, glisse = pose.glisse; pose = null; el.classList.remove('pose'); if (glisse && pts.includes(x)) tracer(); else noter(); };
   el.addEventListener('touchstart', e => {
-    dernierToucher = Date.now(); stop(); tire = false;
-    if (e.touches.length !== 1 || e.target.closest('.mk')) return;
-    const tc = e.touches[0]; x0 = tc.clientX; y0 = tc.clientY;
-    t = setTimeout(() => {
-      t = null; tire = true; bloqueClic = Date.now() + 60000;
-      const r = el.getBoundingClientRect(), q = map.unproject([x0 - r.left, y0 - r.top]);
-      poserIci([q.lat, q.lng]);
-      if (navigator.vibrate) navigator.vibrate(15);
-    }, 550);
+    dernierToucher = Date.now(); stop();
+    if (e.touches.length === 1) { geste = null; deuxDoigts = false; } else deuxDoigts = true;
+    if (geste) { const g = geste; geste = 'fini'; if (g === 'point') lacher(); return; }
+    dep = doigts(e);
+    if (dep.length === 1 && !e.target.closest('.mk')) demarrer('point', () => { const x = poserIci(lieu(dep[0])); pose = { x, glisse: false }; el.classList.add('pose'); }, 550);
+    else if (dep.length === 2) demarrer('regle', () => { fermerInfo(); fermerPanneaux(); regle = dep.map(lieu); dessinerRegle(); }, 450);
   }, { passive: true });
-  el.addEventListener('touchmove', e => { if (t && (e.touches.length !== 1 || Math.hypot(e.touches[0].clientX - x0, e.touches[0].clientY - y0) > 10)) stop(); }, { passive: true });
-  const fin = () => { dernierToucher = Date.now(); stop(); if (tire) { tire = false; bloqueClic = Date.now() + 350; } };   // le « clic » qui suit un appui long ne compte pas
+  el.addEventListener('touchmove', e => {
+    if (t && bouge(e, 10)) stop();
+    if (!geste) return;
+    e.stopPropagation(); if (e.cancelable) e.preventDefault();   // ni la carte ni les points ne voient ce mouvement
+    if (geste === 'regle') { regle = dep.map(d => lieu([...e.touches].find(c => c.identifier === d.id) || d)); dessinerRegle(); }
+    else if (pose && (pose.glisse || bouge(e, 8))) {
+      pose.glisse = true;
+      const x = pose.x, i = pts.indexOf(x), p = lieu(e.touches[0]), a = plusProche(p); if (i < 0) return;
+      x.p = a ? a.p : p; x.nom = x.label = a ? a.id : 'WPT' + (i + 1);   // près d'un aérodrome, le point s'y accroche
+      const m = marqueurs[i]; m.setLngLat(ll(x.p)); const n = m.getElement().querySelector('.wp-lab'); if (n) n.textContent = x.label;
+      majLigne();
+    }
+  }, { capture: true, passive: false });
+  const fin = e => {
+    dernierToucher = Date.now(); stop(); if (!geste) return;
+    geste = e.touches.length ? 'fini' : null; lacher();
+    bloqueClic = Date.now() + 350;                          // le « clic » qui suit un appui long ne compte pas
+  };
   el.addEventListener('touchend', fin); el.addEventListener('touchcancel', fin);
   el.addEventListener('contextmenu', e => e.preventDefault());
 }
+/* ---------- Règle : distance et routes magnétiques entre deux endroits, comme sur ForeFlight ---------- */
+let regle = null;                                           // [[lat, lon], [lat, lon]]
+function dessinerRegle() {
+  let g = $('regle');
+  if (!regle) { if (g) g.remove(); return; }
+  if (!g) { g = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); g.id = 'regle'; g.setAttribute('role', 'img'); map.getContainer().appendChild(g); }
+  let [a, b] = regle, A = ecran(a), B = ecran(b);
+  if (A.x > B.x) [a, b, A, B] = [b, a, B, A];               // de gauche à droite : le texte du haut est toujours à l'endroit
+  const L = Math.hypot(B.x - A.x, B.y - A.y), ang = deg(Math.atan2(B.y - A.y, B.x - A.x)), d = dist(a, b);
+  const ab = trois(route(a, b) - declinaison(a)) + '°M', ba = trois(route(b, a) - declinaison(b)) + '°M';
+  const nm = d.toFixed(1).replace('.', ',') + ' NM' + (d < 3 ? ' · ' + (Math.round(d * 185.2) * 10).toLocaleString('fr-FR') + ' m' : '');
+  const texte = (u, v) => `${u}→  ${nm}  ←${v}`, W = Math.max(L, texte(ab, ba).length * 8.6 + 12), m = L / 2;   // règle courte : le bandeau du texte dépasse
+  /* le doigt cache le bout de la règle : on mesure aussi bien le long des pointillés, de part et d'autre */
+  const T = 40, H = 64, D = 12, traits = c => `<path class="${c}" d="M0 ${-H - D}V${H + D}M${L} ${-H - D}V${H + D}M${-D} 0H${L + D}"/><path class="${c} t" d="M${-D} ${-T}H${L + D}M${-D} ${T}H${L + D}"/>`;
+  g.setAttribute('aria-label', `Règle : ${nm}, route ${ab}, retour ${ba}`);
+  g.innerHTML = `<g fill="none" transform="translate(${A.x.toFixed(1)} ${A.y.toFixed(1)}) rotate(${ang.toFixed(2)})"><rect class="fd" y="${-T}" width="${L}" height="${2 * T}"/>`
+    + `<rect class="bd" x="${m - W / 2}" y="${-H}" width="${W}" height="${H - T}"/><rect class="bd" x="${m - W / 2}" y="${T}" width="${W}" height="${H - T}"/>${traits('h')}${traits('n')}`
+    + `<text x="${m}" y="${-(H + T) / 2}">${texte(ab, ba)}</text><text transform="translate(${m} ${(H + T) / 2}) rotate(180)">${texte(ba, ab)}</text></g>`;
+}
+function enleverRegle() { if (!regle) return false; regle = null; dessinerRegle(); return true; }
+map.on('move', () => { if (regle) dessinerRegle(); }); map.on('resize', () => { if (regle) dessinerRegle(); });
 /* onde au point touché */
 function onde(x, y) { const d = document.createElement('div'); d.className = 'mtap'; d.style.left = x + 'px'; d.style.top = y + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 650); }
 /* zone choisie : le remplissage respire doucement (comme sur la carte des NOTAM) */
@@ -767,6 +822,7 @@ function respirer(on) {
 }
 map.on('click', e => {
   if (sansClic() || (e.originalEvent && e.originalEvent.target.closest && e.originalEvent.target.closest('.mk'))) return;
+  if (enleverRegle()) return;                                // la règle s'enlève d'un appui sur la carte
   if (e.point) { const r = map.getContainer().getBoundingClientRect(); onde(r.left + e.point.x, r.top + e.point.y); }
   if (panneauOuvert()) { fermerPanneaux(); return; }
   if (ouvert != null) { fermerWp(); return; }
@@ -1092,7 +1148,7 @@ const fermerReg = () => { $('reg').hidden = true; };
 window.ouvrirReglagesNav = ouvrirReg;
 $('reg-ok').addEventListener('click', fermerReg);
 $('reg').addEventListener('click', e => { if (e.target.id === 'reg') fermerReg(); });
-addEventListener('keydown', e => { if (e.key === 'Escape') { fermerReg(); $('dlg-av').hidden = true; $('dlg-log').hidden = true; fermerWp(); fermerInfo(); fermerPanneaux(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape') { enleverRegle(); fermerReg(); $('dlg-av').hidden = true; $('dlg-log').hidden = true; fermerWp(); fermerInfo(); fermerPanneaux(); } });
 
 /* ---------- Route ---------- */
 const pts = [];
@@ -1202,12 +1258,13 @@ function tracer() {
     { let t = null, x0 = 0, y0 = 0;                         // iPhone : appui long sur le point, sans le déplacer
       const stop = () => { clearTimeout(t); t = null; el.classList.remove('presse'); };
       el.addEventListener('touchstart', e => { dernierToucher = Date.now(); if (e.touches.length !== 1) return stop(); x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; el.classList.add('presse');
-        t = setTimeout(() => { t = null; if (!glisse) { glisse = true; retirer(); setTimeout(() => { glisse = false; }, 400); } }, 650); }, { passive: true });
+        t = setTimeout(() => { t = null; el.classList.remove('presse'); if (!glisse && !deuxDoigts) { glisse = true; retirer(); setTimeout(() => { glisse = false; }, 400); } }, 650); }, { passive: true });
       el.addEventListener('touchmove', e => { if (t && Math.hypot(e.touches[0].clientX - x0, e.touches[0].clientY - y0) > 8) stop(); }, { passive: true });
       el.addEventListener('touchend', () => { dernierToucher = Date.now(); stop(); }); el.addEventListener('touchcancel', stop); }
     m.on('dragstart', () => { glisse = true; });
-    m.on('drag', () => { const l = m.getLngLat(); x.p = [l.lat, l.lng]; majLigne(); });
-    m.on('dragend', () => { if (x.label === x.nom && /^LF[A-Z]{2}$/.test(x.nom)) x.label = ''; x.nom = 'WPT' + (i + 1); tracer(); setTimeout(() => { glisse = false; }, 60); });
+    m.on('drag', () => { if (deuxDoigts) { m.setLngLat(ll(x.p)); return; } const l = m.getLngLat(); x.p = [l.lat, l.lng]; majLigne(); });
+    const p0 = x.p;
+    m.on('dragend', () => { setTimeout(() => { glisse = false; }, 60); if (x.p === p0) return; if (x.label === x.nom && /^LF[A-Z]{2}$/.test(x.nom)) x.label = ''; x.nom = 'WPT' + (i + 1); tracer(); });
     marqueurs.push(m);
   });
   c.legs.forEach(L => (L.seg ? L.seg.map(g => ({ a: { p: g.a }, b: { p: g.b }, rm: g.rm, d: g.d, tvol: L.tvol * g.d / L.d, f: L.f * g.d / L.d, sous: true })) : [L]).forEach(l => {
@@ -1229,13 +1286,44 @@ function tracer() {
   if (ouvert != null) expliquer(c);
   if (!$('dlg-log').hidden) dessinerLog(c);
   majCoupe();
-  ecrire('eb_nav_route', pts);
+  ecrire('eb_nav_route', pts); noter();
   etatBrief(); suivreBrief();
   pts.forEach(x => {                                         // altitude du sol des nouveaux points
     if (x.elevK === cleAlti(x.p) || altiEnCours.has(x)) return;
     altiEnCours.add(x); majAlti(x).then(ok => { altiEnCours.delete(x); if (ok) tracer(); });
   });
 }
+
+/* ---------- Annuler / rétablir (Ctrl+Z) : chaque modification de la route garde l'état d'avant ---------- */
+const passe = [], futur = [];
+let present = null, groupe = null, dernierGroupe = null;    // groupe : modifications qui s'annulent ensemble (frappe dans un champ)
+const cleRoute = s => JSON.stringify(JSON.parse(s), (k, v) => k === 'elev' || k === 'elevK' ? undefined : v);   // l'altitude du sol arrive toute seule : ce n'est pas une modification
+function noter() {
+  if (geste === 'point') return;                            // point encore sous le doigt : noté une seule fois, quand il est lâché
+  const s = JSON.stringify(pts), g = groupe; groupe = null;
+  if (present != null && cleRoute(s) !== cleRoute(present)) {
+    if (!g || g !== dernierGroupe) { passe.push(present); if (passe.length > 60) passe.shift(); }
+    futur.length = 0; dernierGroupe = g;
+  }
+  present = s; majAnnuler();
+}
+function majAnnuler() { $('btn-annuler').disabled = !passe.length; $('btn-retablir').hidden = !futur.length; }
+function remonter(de, vers) {
+  if (geste || glisse || !de.length) return;
+  vers.push(present); present = de.pop(); dernierGroupe = null;
+  const l = JSON.parse(present), i = ouvert != null && l.length === pts.length ? ouvert : null;
+  l.forEach(x => posesVus.add(x)); pts.splice(0, pts.length, ...l);
+  ouvert = null; $('wp').hidden = true; fermerInfo();
+  if (i != null) ouvrirWp(i); else tracer();
+}
+$('btn-annuler').addEventListener('click', () => remonter(passe, futur));
+$('btn-retablir').addEventListener('click', () => remonter(futur, passe));
+addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.target.closest('input,textarea') || document.querySelector('.voile:not([hidden])')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' && !e.shiftKey) { e.preventDefault(); remonter(passe, futur); }
+  else if (k === 'y' || k === 'z') { e.preventDefault(); remonter(futur, passe); }
+});
 
 /* ---------- Fiche d'un point ---------- */
 function ouvrirWp(i) {
@@ -1259,7 +1347,7 @@ function majSeg(x) {
   $('wp-alt').placeholder = pa ? (pa.unite === 'FL' ? 'FL' + String(pa.alt).padStart(3, '0') : pa.alt + (pa.unite === 'AGL' ? ' ft AGL' : ' ft')) + ' (repris)' : x.unite === 'FL' ? 'ex. 65' : '—';
   $('wp-vit').placeholder = pv ? pv.vit + ' kt (repris)' : (avion().croisiere || '') + ' kt';
 }
-function fermerWp() { if (ouvert == null) return; ouvert = null; $('wp').hidden = true; tracer(); }
+function fermerWp() { if (ouvert == null) return; ouvert = null; dernierGroupe = null; $('wp').hidden = true; tracer(); }
 function expliquer(c) {
   const i = ouvert, k = c.cumul[i], x = pts[i], l = c.legs[i], fd = fuelDep(), mini = +avion().fuelMini || 0;
   if (document.activeElement !== $('wp-gps')) { $('wp-gps').value = gps(x.p); $('wp-gps').classList.remove('alerte'); }
@@ -1283,7 +1371,7 @@ $('wp').addEventListener('input', e => {
   if (e.target.id === 'wp-att') x.att = lireDuree($('wp-att').value);
   if (e.target.id === 'wp-popd') x.popD = n($('wp-popd').value);
   if (e.target.id === 'wp-popa') x.popA = n($('wp-popa').value);
-  $('wp-titre').textContent = x.label || x.nom; tracer();
+  $('wp-titre').textContent = x.label || x.nom; groupe = e.target.id; tracer();
 });
 /* coordonnées tapées à la main : N43° 48.991' E001° 44.340', 43.8165 1.739, 43°48'59"N 1°44'20"E… le point s'y déplace */
 function lireCoord(t) {
