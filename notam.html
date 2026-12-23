@@ -367,7 +367,8 @@ body.peeking { padding-bottom: calc(46vh + 16px); }
 .mcoast { fill: none; stroke: var(--line-strong); stroke-width: 1px; vector-effect: non-scaling-stroke; stroke-dasharray: 2px 3px; }
 .mgrid { stroke: var(--line); stroke-width: 1px; vector-effect: non-scaling-stroke; fill: none; }
 .mcity { fill: var(--muted); }
-.mctxt { fill: var(--muted); font-family: var(--font); font-weight: 500; paint-order: stroke; stroke: var(--surface); stroke-width: calc(var(--u) * 3); stroke-linejoin: round; pointer-events: none; }
+/* Les étiquettes sont déjà ramenées à l'échelle de l'écran (applyView) : leur liseré se donne en pixels d'écran */
+.mctxt { fill: var(--muted); font-family: var(--font); font-weight: 500; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
 .basebar { position: absolute; right: 56px; top: 10px; z-index: 5; width: min(300px, calc(100% - 70px)); box-sizing: border-box; display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--glass-card); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: inset 0 0 0 1px var(--glass-edge), var(--shadow); font-size: 13px; cursor: default; transform-origin: top right; opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-6px) scale(.94); transition: opacity .22s var(--ease), transform .38s var(--spring), visibility 0s linear .38s; }
 .basebar.open { opacity: 1; visibility: visible; pointer-events: auto; transform: none; transition: opacity .2s var(--ease), transform .42s var(--spring), visibility 0s; }
 #bBase { display: grid; place-items: center; }
@@ -395,7 +396,7 @@ body.peeking { padding-bottom: calc(46vh + 16px); }
 .mshape.lv-red { --c: var(--m-red); } .mshape.lv-orange { --c: var(--m-orange); } .mshape.lv-yellow { --c: var(--m-yellow); } .mshape.lv-grey { --c: var(--m-grey); }
 .mshape.ad .f { fill-opacity: 1; stroke: #fff; vector-effect: non-scaling-stroke; stroke-width: 2.5px; }
 .mshape.ad.sel .f { stroke: var(--ink); }
-.madt { fill: var(--ink); font-family: var(--font); font-weight: 650; paint-order: stroke; stroke: var(--surface); stroke-width: calc(var(--u) * 3.5); stroke-linejoin: round; pointer-events: none; }
+.madt { fill: var(--ink); font-family: var(--font); font-weight: 650; paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
 .madn { fill: #fff; font-family: var(--font); font-weight: 700; text-anchor: middle; pointer-events: none; }
 @keyframes flashrow { 0% { box-shadow: 0 0 0 0 var(--accent-soft), inset 0 0 0 2px var(--accent); } 100% { box-shadow: 0 0 0 14px transparent, inset 0 0 0 2px transparent; } }
 .strip.flash { animation: flashrow 1.4s var(--ease) 1; }
@@ -1005,7 +1006,6 @@ html.fullmap .toMap { display: none; }
       o.w = fitW(mp.homeBox, s); if (chez) v.w = o.w;
     }
     var h = v.w * s.h / s.w, k = s.w / v.w;
-    if (mp.lastK !== k) { mp.lastK = k; $('#msvg').style.setProperty('--u', (US / k) + 'px'); }
     $('#msvg').setAttribute('viewBox', [v.cx - v.w / 2, v.cy - h / 2, v.w, h].map(function (n) { return n * US; }).join(' '));
     if (mp.lastR !== k) { mp.lastR = k;
     mp.shapes.forEach(function (o) { if (o.px) o.el.setAttribute('r', o.px / k * US); });
