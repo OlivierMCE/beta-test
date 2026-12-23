@@ -129,8 +129,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 .dc-cat{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;width:100%}.dc-cat>b{flex:1 0 70%;color:var(--ink);font-size:13px}.dc-cat label{order:1}.dc-cat.s>b{color:#c25e00}.dc-cat+.dc-cat{margin-top:4px}
 @media(min-width:560px){.dc-cat>b{flex:0 0 96px}.dc-cat label{order:0}}
 .pill.petit{min-height:28px;font-size:12.5px;padding:0 10px}.pill[aria-pressed=true]{background:var(--blue);color:#fff}
-.card-ap{background:var(--fill);border-radius:12px;padding:12px;overflow:auto;display:flex}
-.card-ap .dc{flex:none;margin:0 auto;box-shadow:0 2px 14px rgba(0,0,0,.18);border-radius:3px}   /* flex:none : la feuille garde sa largeur A5, puis dessinerCarte la réduit pour tenir dans l'écran */
+.card-ap{background:var(--fill);border-radius:12px;padding:14px 12px;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:16px}
+.card-ap .att{margin:auto;padding:40px 0;font-size:13px;color:var(--sub)}
+.dc-pg{margin:0;flex:none;max-width:100%}.dc-pg figcaption{margin:0 0 6px;text-align:center;font-size:12px;font-weight:600;color:var(--sub)}
+.dc-pg canvas{display:block;width:100%;height:auto;background:#fff;border-radius:3px;box-shadow:0 2px 14px rgba(0,0,0,.18)}
+.card-ap .dc{flex:none;box-shadow:0 2px 14px rgba(0,0,0,.18);border-radius:3px}   /* aperçu de secours, si le lecteur PDF ne marche pas */
 #imp{display:none}
 .dc{width:148mm;box-sizing:border-box;padding:7mm 7mm 6mm;background:#fff;color:#1b2233;font:8pt/1.3 -apple-system,"Helvetica Neue",Arial,sans-serif;text-align:left}
 .dc *{box-sizing:border-box}
@@ -153,11 +156,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 .pp{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#fff;border:2px solid var(--mag);box-sizing:border-box}
 .dc-log .sy{font-style:normal;color:#d0109a;margin-right:1mm;font-size:7pt}.dc-log td.br{background:#f6f2fb;color:#3d2a55}.dc-log td.nt{white-space:normal;font:7pt -apple-system,sans-serif;min-width:20mm}
 .dc-log .vide{display:inline-block;width:9mm;border-bottom:.3mm solid #9aa3b5}
-.dc-der td{font-size:7.2pt}.dc-der .da b{font-size:7.8pt;color:#1f2b45}.dc-der .da em{font-style:normal;font-weight:700;color:#2459b5}
+.dc .dc-der{table-layout:fixed}.dc-der th:nth-child(1){width:27%}.dc-der th:nth-child(2){width:32%}.dc-der th:nth-child(4){width:14%}
+.dc-der td{font-size:7.2pt;overflow-wrap:anywhere}.dc-der .da small{white-space:normal}.dc-der .da b{font-size:7.8pt;color:#1f2b45}.dc-der .da em{font-style:normal;font-weight:700;color:#2459b5}
 .dc-der .da strong{color:#1f2b45}.dc-der .da strong.s{color:#c25e00}.dc-der .da strong.d{color:#2459b5}
-.dc-der .dr span{display:block;font:7pt ui-monospace,Menlo,monospace;white-space:nowrap}
+.dc-der .dr span{display:block;font:6.6pt ui-monospace,Menlo,monospace}
 .dc-der .df{font:6.9pt ui-monospace,Menlo,monospace}.dc-der .df i{font:700 6.2pt -apple-system,sans-serif;font-style:normal;color:#56607a}.dc-der .df u{text-decoration:none;font-weight:700;color:#2459b5}
-.dc-der .dk{font:700 7.6pt ui-monospace,Menlo,monospace;text-align:right;white-space:nowrap}.dc-der .dk small{text-align:right;font-weight:500}
+.dc-der .dk{font:700 7.6pt ui-monospace,Menlo,monospace;text-align:right}.dc-der .dk small{text-align:right;font-weight:500}
 .dc-der tr.sec td{background:#fff4e5}.dc-der tr.sec td:first-child{box-shadow:inset .8mm 0 #e8890c}
 .dc-n{margin:1mm 0 0;color:#6b7590;font-size:6.5pt}
 .dc-f{margin-top:3mm;padding-top:1.5mm;border-top:.25mm solid #dfe3ea;color:#8a93a8;font-size:6pt}
@@ -1745,14 +1749,46 @@ function carteHtml() {
 function dessinerCarte() {
   const k = dcCfg();
   for (const c of ['s', 'd']) { $(`dc-${c}-lda`).value = k[c].lda; $(`dc-${c}-larg`).value = +k[c].larg || ''; $(`dc-${c}-dur`).setAttribute('aria-pressed', String(!!k[c].dur)); }
-  $('card-ap').innerHTML = carteHtml();
-  const p = $('card-ap').firstElementChild, w = $('card-ap').clientWidth;
-  if (p) p.style.zoom = Math.min(1, (w - 26) / p.offsetWidth);
+  apercuCarte();
+}
+/* Aperçu : les pages du PDF lui-même, donc exactement ce qui sera imprimé (log d'abord, terrains sur leur propre page). */
+let lecteurPdf = null, nAp = 0;
+const chargerLecteur = () => lecteurPdf || (lecteurPdf = import(new URL('./lib/pdf.min.mjs', document.baseURI).href).then(m => {
+  m.GlobalWorkerOptions.workerSrc = new URL('./lib/pdf.worker.min.mjs', document.baseURI).href; return m;
+}).catch(e => { lecteurPdf = null; throw e; }));
+async function apercuCarte() {
+  const n = ++nAp, z = $('card-ap'), perime = () => n !== nAp || $('dlg-card').hidden;
+  if (!z.querySelector('.dc-pg')) z.innerHTML = '<p class="att">Préparation de l’aperçu…</p>';
+  let tache = null;
+  try {
+    const [lect] = await Promise.all([chargerLecteur(), chargerPdf(), chargerAdi()]); if (perime()) return;
+    const { blob, log } = cartePdf();
+    tache = lect.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) });
+    const doc = await tache.promise;
+    const dispo = z.clientWidth - 24, larg = Math.floor(dispo >= 760 ? Math.min(560, (dispo - 16) / 2) : Math.min(560, dispo));   // deux pages côte à côte sur ordinateur
+    const pages = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const pg = await doc.getPage(i), vp = pg.getViewport({ scale: larg * Math.max(2, window.devicePixelRatio || 1) / pg.getViewport({ scale: 1 }).width });
+      const f = document.createElement('figure'), t = document.createElement('figcaption'), c = document.createElement('canvas');
+      f.className = 'dc-pg'; f.style.width = larg + 'px'; t.textContent = `Page ${i}/${doc.numPages} · ${i <= log ? 'Log de navigation' : 'Déroutements et secours'}`;
+      c.width = Math.round(vp.width); c.height = Math.round(vp.height); c.setAttribute('role', 'img'); c.setAttribute('aria-label', t.textContent);
+      await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; if (perime()) return;
+      f.append(t, c); pages.push(f);
+    }
+    z.replaceChildren(...pages);
+  } catch (e) { console.warn('Data card : aperçu simplifié', e); await chargerAdi(); if (!perime()) apercuSimple(); }
+  finally { if (tache) tache.destroy(); }
+}
+function apercuSimple() {                                    // sans lecteur PDF (vieil iPad) : deux feuilles en HTML
+  const z = $('card-ap'); z.innerHTML = carteHtml();
+  const p1 = z.firstElementChild, p2 = document.createElement('article'); p2.className = 'dc';
+  let e = p1.querySelectorAll('h2')[1]; while (e) { const s = e.nextSibling; p2.append(e); e = s; }
+  z.append(p2);
+  for (const p of [p1, p2]) p.style.zoom = Math.min(1, (z.clientWidth - 26) / p.offsetWidth);
 }
 $('rc-card').addEventListener('click', () => {
   if (pts.length < 2) return avis('Pose au moins deux points pour faire la data card.');
-  fermerPanneaux(); $('dlg-card').hidden = false; dessinerCarte(); chargerAdi().then(() => { if (!$('dlg-card').hidden) dessinerCarte(); });
-  chargerPdf().catch(() => {});                              // prêt avant le toucher : le partage iPhone doit suivre le geste
+  fermerPanneaux(); $('dlg-card').hidden = false; $('card-ap').replaceChildren(); dessinerCarte();
 });
 $('card-ok').addEventListener('click', () => { $('dlg-card').hidden = true; });
 $('dlg-card').addEventListener('click', e => {
@@ -1804,6 +1840,12 @@ function cartePdf() {
     doc.setFont('courier', 'bold').setFontSize(9.5).setTextColor(...(t.classList.contains('al') ? ROUGE : NAVY)).text(ptxt(t.querySelector('b').textContent), x + 2, y + 7.8);
   });
   y += 9.5 + 4;
+  const forme = (c, x, yb) => {                              // ■ IP, ▲ target, ◆ touch and go : absents des polices du PDF, donc dessinés
+    doc.setFillColor(...MAG);
+    if (c === '■') doc.rect(x, yb - 1.8, 1.8, 1.8, 'F');
+    else if (c === '▲') doc.triangle(x, yb, x + 2, yb, x + 1, yb - 1.9, 'F');
+    else doc.triangle(x, yb - .95, x + 1.1, yb - 2.05, x + 2.2, yb - .95, 'F').triangle(x, yb - .95, x + 1.1, yb + .15, x + 2.2, yb - .95, 'F');
+  };
   const titre2 = h => { const sm = h.querySelector('small'); const base = ptxt((sm ? h.firstChild.textContent : h.textContent).trim()).toUpperCase();
     doc.setFont('helvetica', 'bold').setFontSize(8.5).setTextColor(...NAVY).text(base, M, y);
     if (sm) { const x0 = M + doc.getTextWidth(base) + 1.5; doc.setFont('helvetica', 'normal').setFontSize(6.6).setTextColor(...GRIS);
@@ -1826,14 +1868,14 @@ function cartePdf() {
         if (td.classList.contains('al')) d.cell.styles.textColor = ROUGE;
         if (/\b(dr|df)\b/.test(td.className)) d.cell.styles.font = 'courier';
         if (td.classList.contains('dp') || td.classList.contains('da') || td.classList.contains('dk')) {
-          const droite = td.classList.contains('dk'), ss = tr.classList.contains('ss'), src = celluleTxt(td);
+          const droite = td.classList.contains('dk'), ss = tr.classList.contains('ss'), src = celluleTxt(td), sy = (/^[■▲◆]/.exec(td.textContent) || [''])[0];
           const cw = (opts.columnStyles && opts.columnStyles[d.column.index] && opts.columnStyles[d.column.index].cellWidth) || 20;
           const lignes = [];                                   // [texte, gras ?] coupées à la largeur de la colonne
           src.forEach((t, i) => {
             doc.setFont(droite ? 'courier' : 'helvetica', i ? 'normal' : 'bold').setFontSize(i ? 6 : (ss ? 6.8 : 7.8));
-            doc.splitTextToSize(t, cw - 2.4).forEach(x => lignes.push([x, !i]));
+            doc.splitTextToSize(t, cw - 2.4 - (sy && !i ? 3 : 0)).forEach(x => lignes.push([x, !i]));
           });
-          fines.set(d.cell, { l: lignes, droite, ss, sec: tr.classList.contains('sec') && d.column.index === 0 });
+          fines.set(d.cell, { l: lignes, droite, ss, sy, sec: tr.classList.contains('sec') && d.column.index === 0 });
           d.cell.text = lignes.map(() => ' ');
         }
       },
@@ -1842,10 +1884,11 @@ function cartePdf() {
         const x = f.droite ? d.cell.x + d.cell.width - 1.2 : d.cell.x + 1.2, al = { align: f.droite ? 'right' : 'left' };
         if (f.sec) doc.setFillColor(232, 137, 12).rect(d.cell.x, d.cell.y, .8, d.cell.height, 'F');
         let yy = d.cell.y + 1 + 2.6;
+        if (f.sy) forme(f.sy, x, yy);
         f.l.forEach(([t, gras]) => {
           if (gras) doc.setFont(f.droite ? 'courier' : 'helvetica', 'bold').setFontSize(f.ss ? 6.8 : 7.8).setTextColor(...(f.ss ? [90, 74, 114] : NAVY));
           else doc.setFont(f.droite ? 'helvetica' : 'helvetica', 'normal').setFontSize(6).setTextColor(...GRIS);
-          doc.text(t, x, yy, al); yy += gras ? 2.9 : 2.5;
+          doc.text(t, x + (f.sy && gras ? 3 : 0), yy, al); yy += gras ? 2.9 : 2.5;
         });
       }
     }, opts));
@@ -1853,29 +1896,35 @@ function cartePdf() {
   };
   const hs = art.querySelectorAll('h2'), notes = art.querySelectorAll('.dc-n');
   titre2(hs[0]);
-  tableau(q('.dc-log'), { styles: { font: 'courier', fontSize: 7, cellPadding: { top: 1, bottom: 1, left: 1.1, right: 1.1 }, textColor: [27, 34, 51], lineColor: [223, 227, 234], lineWidth: { bottom: .25 } }, columnStyles: { 0: { cellWidth: 33 }, 8: { cellWidth: 'auto', font: 'helvetica' } } });
+  tableau(q('.dc-log'), { styles: { font: 'courier', fontSize: 7, cellPadding: { top: 1, bottom: 1, left: 1.1, right: 1.1 }, textColor: [27, 34, 51], lineColor: [223, 227, 234], lineWidth: { bottom: .25 } }, columnStyles: { 0: { cellWidth: 33 }, 4: { cellWidth: 14.4 }, 8: { cellWidth: 'auto', font: 'helvetica' } } });
   const note = (el) => { doc.setFont('helvetica', 'normal').setFontSize(6.4).setTextColor(...GRIS); const l = doc.splitTextToSize(ptxt(el.textContent).trim(), W); doc.text(l, M, y + 1); y += l.length * 2.5 + 3; };
+  if (pts.some(x => x.type)) {                               // légende des symboles, sur sa propre ligne
+    let x = M; doc.setFont('helvetica', 'normal').setFontSize(6.4);
+    for (const [c, t] of [['■', 'IP'], ['▲', 'target'], ['◆', 'touch and go']]) { forme(c, x, y + 1); doc.setTextColor(...GRIS).text(t, x + 3, y + 1); x += 3 + doc.getTextWidth(t) + 4; }
+    y += 2.8; notes[0].textContent = notes[0].textContent.replace(/^.*?touch and go\. /, '');
+  }
   if (notes[0]) note(notes[0]);
+  const log = doc.getNumberOfPages();                        // nombre de pages du log, pour les titres de l'aperçu
   doc.addPage(); y = M + 3;                                  // les terrains toujours sur leur propre page, avec le nom de la route
   doc.setFont('helvetica', 'bold').setFontSize(6.5).setTextColor(...MAG).text('DATA CARD', M, y, { charSpace: .6 });
   doc.setTextColor(...NAVY).text(ptxt(q('h1').textContent), M + W, y, { align: 'right' });
   y += 6; titre2(hs[1]);
   const der = q('.dc-der');
-  if (der) { tableau(der, { columnStyles: { 0: { cellWidth: 36 }, 3: { cellWidth: 18, halign: 'right' } } }); if (q('.dc-loin')) note(q('.dc-loin')); } else note(art.querySelector('h2 + .dc-n') || notes[notes.length - 1]);
+  if (der) { tableau(der, { columnStyles: { 0: { cellWidth: 34.3 }, 1: { cellWidth: 41.8, fontSize: 6.4 }, 2: { fontSize: 6.4 }, 3: { cellWidth: 18, halign: 'right' } } }); if (q('.dc-loin')) note(q('.dc-loin')); } else note(art.querySelector('h2 + .dc-n') || notes[notes.length - 1]);
   const pied = ptxt(q('.dc-f').textContent);
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) {
     doc.setPage(i); doc.setFont('helvetica', 'normal').setFontSize(5.8).setTextColor(138, 147, 168);
     doc.text(doc.splitTextToSize(pied + (n > 1 ? ' · page ' + i + '/' + n : ''), W), M, 210 - M + 1);
   }
-  return doc.output('blob');
+  return { blob: doc.output('blob'), log };
 }
 $('card-print').addEventListener('click', async () => {
   const b = $('card-print'), nom = 'Data card ' + nomRoute().replace(/\s*→\s*/g, '-').replace(/[\\/:*?"<>|]+/g, '') + '.pdf';
   let pret = !!window.jspdf && !!window.autoTable;
   if (!pret) { b.disabled = true; try { await chargerPdf(); pret = true; } catch (e) { avis('Impossible de préparer le PDF (hors connexion ?).'); } b.disabled = false; if (!pret) return; }
   await chargerAdi();
-  let blob; try { blob = cartePdf(); } catch (e) { console.error(e); return avis('Le PDF n’a pas pu être créé.'); }
+  let blob; try { blob = cartePdf().blob; } catch (e) { console.error(e); return avis('Le PDF n’a pas pu être créé.'); }
   const f = new File([blob], nom, { type: 'application/pdf' });
   if (navigator.canShare && navigator.canShare({ files: [f] })) {
     try { await navigator.share({ files: [f], title: nom.replace(/\.pdf$/, '') }); return; }
