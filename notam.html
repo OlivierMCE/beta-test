@@ -180,6 +180,8 @@ input[type="search"]::placeholder { color: var(--muted); opacity: .8; }
 .group + .group { margin-top: 18px; }
 
 .strip { contain: layout style; content-visibility: auto; contain-intrinsic-size: auto 150px; background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); margin-bottom: 12px; cursor: pointer; overflow: hidden; transition: background .3s, opacity .3s, box-shadow .2s; }
+#results.mesure .strip { content-visibility: visible; }
+.strip { scroll-margin-top: 80px; }
 .strip:hover { box-shadow: var(--shadow-hover); }
 .cols { display: grid; grid-template-columns: 190px minmax(0, 1fr) 150px; grid-template-areas: "idc body when"; gap: 0 4px; }
 .cols > div { padding: 18px 18px; min-width: 0; }
@@ -1389,8 +1391,33 @@ html.fullmap .toMap { display: none; }
   function mapGo(key) {
     var s = document.querySelector('.strip[data-key="' + (window.CSS && CSS.escape ? CSS.escape(key) : key) + '"]');
     if (!s) return;
-    s.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    s.classList.remove('flash'); void s.offsetWidth; s.classList.add('flash');
+    // les fiches hors écran n'ont qu'une hauteur estimée (content-visibility) : sans leur vraie hauteur, le défilement s'arrête sur un autre NOTAM.
+    // On garde ces vraies hauteurs jusqu'au prochain affichage de la liste (render) : les retirer ici ferait bouger la page.
+    if (mapGo.fin) mapGo.fin();
+    $('#results').classList.add('mesure'); s.classList.remove('flash');
+    var haut = s.offsetHeight > innerHeight - 160 ? 'start' : 'center';
+    s.scrollIntoView({ behavior: fsCalm() ? 'auto' : 'smooth', block: haut });
+    function ecart() {   // distance qui reste jusqu'à la bonne place, limitée par le haut et le bas de la page
+      var r = s.getBoundingClientRect(), d = r.top - (haut === 'start' ? 80 : (innerHeight - r.height) / 2), y = window.pageYOffset;
+      return Math.max(-y, Math.min(document.documentElement.scrollHeight - innerHeight - y, d));
+    }
+    var y0 = window.pageYOffset, immobile = 0, main = false, essais = 0;
+    function pris() { main = true; }   // défilement repris à la main : on ne ramène pas la page de force
+    ['wheel', 'touchstart', 'keydown'].forEach(function (n) { window.addEventListener(n, pris, { passive: true }); });
+    var t = setInterval(function () {
+      if (!s.isConnected) { mapGo.fin(); return; }                       // liste refaite entre-temps
+      if (window.pageYOffset !== y0) { y0 = window.pageYOffset; immobile = 0; return; }
+      immobile++;
+      var loin = !main && Math.abs(ecart()) >= 60;
+      // le défilement peut démarrer en retard ou marquer un arrêt sur un long briefing : on corrige, puis on vérifie encore
+      if (immobile < (loin ? 12 : 4)) return;
+      if (loin && essais++ < 4) { window.scrollBy({ top: ecart(), behavior: 'instant' }); immobile = 0; return; }
+      mapGo.fin(); s.classList.add('flash');
+    }, 80);
+    mapGo.fin = function () {
+      mapGo.fin = null; clearInterval(t);
+      ['wheel', 'touchstart', 'keydown'].forEach(function (n) { window.removeEventListener(n, pris); });
+    };
   }
   function markOnMap() {
     document.querySelectorAll('.strip').forEach(function (s) { s.classList.toggle('onmap', !!(mp.able && mp.able[s.getAttribute('data-key')])); });
@@ -1840,7 +1867,7 @@ html.fullmap .toMap { display: none; }
     renderLoaded(a);
     updateHideBtn();
     renderCats();
-    var res = $('#results');
+    var res = $('#results'); res.classList.remove('mesure');
     if (!a || !a.total) {
       res.innerHTML = '<div class="empty"><strong>Rien à trier pour l’instant.</strong>Le briefing s’affiche ici dès qu’il est chargé : automatiquement chaque jour, ou en important le PDF SOFIA-Briefing (Réglages).</div>';
       $('#status').textContent = '';
