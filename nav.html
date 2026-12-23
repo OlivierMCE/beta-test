@@ -127,6 +127,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 .dc-opt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0 0 10px;font-size:13px;color:var(--sub)}
 .dc-opt label{display:flex;align-items:center;gap:5px}.dc-opt input{width:4.4em;border:0;border-radius:7px;background:var(--fill);color:var(--ink);font:600 13px -apple-system,sans-serif;padding:5px 6px;text-align:right}
 .dc-cat{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;width:100%}.dc-cat>b{flex:1 0 70%;color:var(--ink);font-size:13px}.dc-cat label{order:1}.dc-cat.s>b{color:#c25e00}.dc-cat+.dc-cat{margin-top:4px}
+.dc-abcd{display:inline-flex;gap:4px}.dc-abcd .pill{min-width:36px}
+/* titre et boutons imprimer, télécharger : toujours visibles en haut, même en faisant défiler l'aperçu */
+#dlg-card{padding-top:max(16px,env(safe-area-inset-top))}
+#dlg-card .dlg{max-height:calc(100dvh - 32px - env(safe-area-inset-top))}
+#dlg-card .ft{position:sticky;top:-14px;z-index:3;margin:-14px -16px 10px;padding:12px 16px 10px;background:var(--card);border-bottom:.5px solid var(--sep)}
+.pill.ico{display:grid;place-items:center;width:44px;min-height:40px;padding:0}.pill.ico svg{width:20px;height:20px}
 @media(min-width:560px){.dc-cat>b{flex:0 0 96px}.dc-cat label{order:0}}
 .pill.petit{min-height:28px;font-size:12.5px;padding:0 10px}.pill[aria-pressed=true]{background:var(--blue);color:#fff}
 .card-ap{background:var(--fill);border-radius:12px;padding:14px 12px;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:16px}
@@ -156,21 +162,23 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 .pp{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#fff;border:2px solid var(--mag);box-sizing:border-box}
 .dc-log .sy{font-style:normal;color:#d0109a;margin-right:1mm;font-size:7pt}.dc-log td.br{background:#f6f2fb;color:#3d2a55}.dc-log td.nt{white-space:normal;font:7pt -apple-system,sans-serif;min-width:20mm}
 .dc-log .vide{display:inline-block;width:9mm;border-bottom:.3mm solid #9aa3b5}
-.dc .dc-der{table-layout:fixed}.dc-der th:nth-child(1){width:27%}.dc-der th:nth-child(2){width:32%}.dc-der th:nth-child(4){width:14%}
+.dc .dc-der{table-layout:fixed}.dc-der th:nth-child(1){width:23%}.dc-der th:nth-child(2){width:18%}.dc-der th:nth-child(4){width:36%}
 .dc-der td{font-size:7.2pt;overflow-wrap:anywhere}.dc-der .da small{white-space:normal}.dc-der .da b{font-size:7.8pt;color:#1f2b45}.dc-der .da em{font-style:normal;font-weight:700;color:#2459b5}
 .dc-der .da strong{color:#1f2b45}.dc-der .da strong.s{color:#c25e00}.dc-der .da strong.d{color:#2459b5}
 .dc-der .dr span{display:block;font:6.6pt ui-monospace,Menlo,monospace}
 .dc-der .df{font:6.9pt ui-monospace,Menlo,monospace}.dc-der .df i{font:700 6.2pt -apple-system,sans-serif;font-style:normal;color:#56607a}.dc-der .df u{text-decoration:none;font-weight:700;color:#2459b5}
-.dc-der .dk{font:700 7.6pt ui-monospace,Menlo,monospace;text-align:right}.dc-der .dk small{text-align:right;font-weight:500}
+.dc-der .ap{font-size:6.4pt;line-height:1.35}.dc-der .ap>div{display:grid;grid-template-columns:5mm 1fr auto 6.5mm;column-gap:1mm}
+.dc-der .ap b{color:#2459b5}.dc-der .ap i{font-style:normal;font-weight:700;color:#1f2b45}.dc-der .ap u{text-decoration:none;font:6pt ui-monospace,Menlo,monospace}
+.dc-der .ap s,.dc-der .ap em{text-decoration:none;font:6.2pt ui-monospace,Menlo,monospace;text-align:right}.dc-der .ap s{font-weight:700}.dc-der .ap .vc,.dc-der .ap p{margin:0;color:#6b7590;font-weight:400}
 .dc-der tr.sec td{background:#fff4e5}.dc-der tr.sec td:first-child{box-shadow:inset .8mm 0 #e8890c}
 .dc-n{margin:1mm 0 0;color:#6b7590;font-size:6.5pt}
 .dc-f{margin-top:3mm;padding-top:1.5mm;border-top:.25mm solid #dfe3ea;color:#8a93a8;font-size:6pt}
 @media print{
-  @page{size:A5 portrait;margin:6mm}
+  @page{size:A5 portrait;margin:0}
   html,body{background:#fff!important;height:auto!important;overflow:visible!important}
   body>*:not(#imp){display:none!important}
-  #imp{display:block}#imp .dc{width:auto;padding:0}
-  .dc th,.dc-t span,.dc-der tr.sec td,.dc-log td.br{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #imp{display:block}
+  #imp img{display:block;width:99.5%;margin:0 auto;break-after:page}#imp img:last-child{break-after:auto}
 }
 /* ---------- Animations (comme la partie NOTAM) : rebond des boutons, apparition des panneaux, onde au toucher ---------- */
 :root{--ressort:cubic-bezier(.34,1.56,.64,1);--doux:cubic-bezier(.2,.8,.2,1)}
@@ -433,7 +441,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
 
 <div class="voile" id="dlg-card" hidden>
   <div class="dlg large" role="dialog" aria-modal="true" aria-labelledby="card-t">
-    <div class="ft"><h3 id="card-t">Data card</h3><button type="button" class="pill" id="card-print">Imprimer ou PDF</button><button type="button" class="pill" id="card-ok">OK</button></div>
+    <div class="ft"><h3 id="card-t">Data card</h3><button type="button" class="pill ico" id="card-print" aria-label="Imprimer" title="Imprimer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7z"/></svg></button><button type="button" class="pill ico" id="card-dl" aria-label="Télécharger le PDF" title="Télécharger le PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg></button><button type="button" class="pill" id="card-ok">OK</button></div>
     <div class="dc-opt">
       <div class="dc-cat s"><b>Secours</b>
         <label>LDA ≥<input id="dc-s-lda" type="number" inputmode="numeric" min="0" step="100" aria-label="Secours : LDA minimale en mètres">m</label>
@@ -443,6 +451,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
         <label>LDA ≥<input id="dc-d-lda" type="number" inputmode="numeric" min="0" step="100" aria-label="Déroutement : LDA minimale en mètres">m</label>
         <label>Largeur ≥<input id="dc-d-larg" type="number" inputmode="numeric" min="0" step="5" placeholder="—" aria-label="Déroutement : largeur minimale en mètres">m</label>
         <button type="button" class="pill petit" id="dc-d-dur" aria-pressed="false" aria-label="Déroutement : en dur seulement">En dur</button></div>
+      <div class="dc-cat m"><b>Minima</b><span>Catégorie d’avion</span><span class="dc-abcd" id="dc-abcd" role="group" aria-label="Catégorie d’avion pour les minima"><button type="button" class="pill petit" data-cat="A" aria-pressed="false">A</button><button type="button" class="pill petit" data-cat="B" aria-pressed="false">B</button><button type="button" class="pill petit" data-cat="C" aria-pressed="false">C</button><button type="button" class="pill petit" data-cat="D" aria-pressed="false">D</button></span></div>
     </div>
     <div class="card-ap" id="card-ap"></div>
   </div>
@@ -1641,6 +1650,9 @@ $('rc-brief').addEventListener('click', () => { if (RC.brief) retirerBrief(); el
 /* ---------- Data card : log de nav et terrains de déroutement le long de la route (format A5, à imprimer ou en PDF) ---------- */
 let ADI = null;
 const chargerAdi = () => ADI ? Promise.resolve(ADI) : fetch('adinfo.json').then(r => r.json()).then(j => (ADI = j)).catch(() => null);
+const chargerTer = () => TER.airac ? Promise.resolve(TER) : fetch('terrains.json').then(r => r.json()).then(j => (TER = j)).catch(() => TER);
+/* catégorie d'avion (A à D) : la même que dans les minimas de la page Météo */
+const catAvion = () => { try { return localStorage.getItem('cat_avion') || 'A'; } catch (e) { return 'A'; } };
 /* conditions par catégorie : s = secours, d = déroutement (plus strictes). Par avion, enregistrées sur l'appareil. */
 const DC_DEF = a => /^pc/i.test(a.id || '') || (a.unite === 'lb')
   ? { s: { lda: 1000, larg: 20, dur: true }, d: { lda: 1600, larg: 20, dur: true } }
@@ -1710,6 +1722,57 @@ function fqTxt(a) {
   }
   return out.join(' · ') || '—';
 }
+/* Approches d'un terrain, sens de piste par sens de piste : une seule ligne par famille, la meilleure.
+   ILS avant LOC ; LPV avant LNAV/VNAV avant LNAV. Une approche ILS et une approche RNP sont donc toutes les deux affichées.
+   Laissées de côté : NDB (non utilisable par l'avion, comme pour les NOTAM), RNP AR (autorisation spéciale), VPT et manœuvres à vue.
+   Entre plusieurs cartes d'une même famille (Z, Y…) : d'abord la pente d'API standard, puis le minimum le plus bas ; la lettre dit quelle carte.
+   Deux tableaux du même nom sur une même carte (pente d'API non lue) : le minimum le plus haut est retenu, par prudence. */
+const pied = m => parseInt(String(m).replace('(', ''), 10);
+const RANG = { ILS: 0, LOC: 1, LPV: 0, 'LNAV/VNAV': 1, LNAV: 2, RNP: 3, VOR: 0 }, FAM = t => t === 'ILS' || t === 'LOC' ? 'ILS' : t === 'VOR' ? 'VOR' : 'RNP';
+function approches(id, rw) {
+  const t = TER.ad[id], nav = (ADI && ADI.ad[id] && ADI.ad[id].nav) || {}, cat = catAvion();
+  if (!t || !(t.iac || []).length) return [];
+  const qfu = new Set(rw.flatMap(r => r.q.split('/'))), toutes = new Set((t.pistes || []).map(p => p.q)), best = new Map();
+  const proposer = o => {
+    const k = o.q + ' ' + FAM(o.type), b = best.get(k), cle = x => [RANG[x.type], x.min ? 0 : 1, x.api > 2.5 ? x.api : 0, x.cond.length, x.min ? pied(x.min) : 0];
+    if (b) { const x = cle(o), y = cle(b), i = x.findIndex((v, n) => v !== y[n]); if (i < 0 || x[i] > y[i]) return; }
+    best.set(k, o);
+  };
+  for (const c of t.iac) {
+    const n = c.carte.replace(/^IAC\s*/, '');
+    if (/VPT|\bAR\b|\bENV\b|\bINA\b/.test(n)) continue;
+    const q = c.rwy || (n.match(/^RWY\s*(\d\d[LRC]?)/) || n.match(/^(\d{3})\b/) || [])[1] || '';
+    if (toutes.has(q) && !qfu.has(q)) continue;                // piste hors des critères choisis
+    const lettre = f => (n.match(new RegExp('\\b' + f + ' ?([A-DW-Z])\\b')) || [])[1] || '';
+    // ce que la carte annonce dans son titre : affiché « voir carte » si le tableau n'a pas pu être lu
+    for (const [re, type] of [[/\bILS/, 'ILS'], [/\bLOC/, 'LOC'], [/\bRNP/, 'RNP'], [/\bVOR/, 'VOR']]) if (re.test(n)) proposer({ q, type, l: lettre(type), min: '', vis: '', api: 0, cond: [] });
+    const lus = new Map();
+    for (const a of c.app) {
+      if (/MVL|Circling|VPT|NDB|RNP 0/i.test(a.type)) continue;
+      const m = a.type.match(/^(?:OCH |et\/and )?(ILS|LOC|LPV|LNAV\/VNAV|LNAV|VOR)\b/); if (!m) continue;
+      const type = m[1], v = a.cat[cat] || {}, da = /^(ILS|LPV|LNAV\/VNAV)$/.test(type) ? v.DA : v.MDA || v.DA || v.OCA;
+      const p = a.type.match(/([\d.,]+)\s*%/), par = (a.type.match(/\(([^)]*)\)/) || [])[1] || '';
+      const o = { q, type, l: (a.type.match(/^(?:OCH )?\S+ ([A-DW-Z])\b/) || [])[1] || lettre(FAM(type) === 'RNP' ? 'RNP' : type), min: /^\(?\d/.test(da || '') ? da : '', vis: +(v.RVR || v.VIS) % 50 === 0 ? v.RVR || v.VIS : '',   // 145 m : une OCH lue à la place de la RVR
+        api: p ? +p[1].replace(',', '.') : 0, cond: par.split(', ').filter(x => x && !/API/.test(x)), id: (a.type.match(/(?:DME|VOR) ([A-Z]{2,3})\b/) || [])[1] };
+      if (/API(?!\s*[\d.,]+\s*%)/.test(a.type)) o.cond.push('API : voir carte');
+      const k = [type, o.api, o.cond].join('|'), p0 = lus.get(k);
+      if (!p0 || (o.min && (!p0.min || pied(o.min) > pied(p0.min)))) lus.set(k, o);
+    }
+    lus.forEach(proposer);
+  }
+  const O = { ILS: 0, RNP: 1, VOR: 2 };
+  return [...best.values()].sort((x, y) => x.q.localeCompare(y.q) || O[FAM(x.type)] - O[FAM(y.type)]).map(o => {
+    const f = FAM(o.type), vor = nav.vor || [];
+    const fr = f === 'ILS' ? (nav.loc || {})[o.q] : f === 'VOR' ? vor.find(x => x[0] === o.id) || (vor.length === 1 ? vor[0] : null) : null;
+    return Object.assign(o, { fq: fr ? fr[1] + ' ' + fr[0] : f === 'RNP' ? '' : 'fréq. ?', note: [o.api > 2.5 ? 'API ' + String(o.api).replace('.', ',') + ' %' : '', ...o.cond].filter(Boolean).join(', ') });
+  });
+}
+function apHtml(id, rw) {
+  const l = approches(id, rw), iac = ((TER.ad[id] && TER.ad[id].iac) || []).length;
+  if (!TER.airac) return '<p>indisponible</p>';
+  if (!l.length) return `<p>${iac ? 'autres : voir cartes IAC' : 'aucune au SIA'}</p>`;
+  return l.map((o, i) => `<div><b>${i && l[i - 1].q === o.q ? '' : ESC(o.q)}</b><span><i>${o.type}${o.l ? ' ' + o.l : ''}</i> <u>${ESC(o.fq)}</u></span>${o.min ? `<s>${ESC(o.min)}</s><em>${ESC(o.vis || '—')}</em>` : '<s class="vc">voir carte</s><em></em>'}</div>${o.note ? `<p>${ESC(o.note)}</p>` : ''}`).join('');
+}
 function carteHtml() {
   const c = calcul(), a = avion(), k = dcCfg(), fd = fuelDep(), mini = +a.fuelMini || 0, hd = heureDeco();
   const fin = fd == null ? null : fd - c.F, jour = new Date().toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
@@ -1726,9 +1789,9 @@ function carteHtml() {
   const { l: der, loin } = deroutements(k);
   const dl = der.map(o => {
     const st = /Milit/.test(o.a.st) ? 'MIL' : /Mixte/.test(o.a.st) ? 'MIXTE' : '', res = /R[ée]serv/.test(o.a.st) ? 'réservé État' : /Restreint/.test(o.a.st) ? 'restreint' : '';
-    return `<tr class="${o.secours ? 'sec' : ''}"><td class="da"><b>${ESC(o.a.nom)}</b><small><em>${o.id}</em> · ${o.a.alt != null ? o.a.alt + ' ft' : ''}${st ? ' · <strong>' + st + '</strong>' : ''}${res ? ' · ' + res : ''}${o.secours ? ' · <strong class="s">SECOURS</strong>' : ' · <strong class="d">DÉROUTEMENT</strong>'}</small></td>
-      <td class="dr">${o.rw.map(r => `<span><b>${r.q}</b> ${r.L}${r.l ? '×' + r.l : ''}${r.lda ? ` · LDA ${r.lda[0] === r.lda[1] ? r.lda[0] : r.lda.map(v => v || '—').join('/')}` : ' · LDA voir VAC'}${estDur(r) === true ? '' : estDur(r) === false ? ' · herbe' : ' · revêtement ?'}</span>`).join('')}</td>
-      <td class="df">${fqTxt(o.a)}</td><td class="dk">${o.tr.map(t => Math.round(t[0]) + '–' + Math.round(t[1])).join(', ')}<small>${o.pres.d < 1 ? 'sur la route' : 'à ' + Math.round(o.pres.d) + ' NM ' + o.cote}</small></td></tr>`;
+    return `<tr class="${o.secours ? 'sec' : ''}"><td class="da"><b>${ESC(o.a.nom)}</b><small><em>${o.id}</em> · ${o.a.alt != null ? o.a.alt + ' ft · ' : ''}${o.pres.d < 1 ? 'sur la route' : Math.round(o.pres.d) + ' NM ' + o.cote}</small><small>${o.secours ? '<strong class="s">SECOURS</strong>' : '<strong class="d">DÉROUTEMENT</strong>'}${st ? ' · <strong>' + st + '</strong>' : ''}${res ? ' · ' + res : ''}</small></td>
+      <td class="dr">${o.rw.map(r => `<span><b>${r.q}</b> ${r.L}${r.l ? '×' + r.l : ''}</span><span>${r.lda ? `LDA ${r.lda[0] === r.lda[1] ? r.lda[0] : r.lda.map(v => v || '—').join('/')}` : 'LDA voir VAC'}${estDur(r) === true ? '' : estDur(r) === false ? ' · herbe' : ' · revêtement ?'}</span>`).join('')}</td>
+      <td class="df">${fqTxt(o.a)}</td><td class="ap">${apHtml(o.id, o.rw)}</td></tr>`;
   }).join('');
   return `<article class="dc">
   <header class="dc-h"><span class="dc-k">Data card</span><h1>${ESC(nomRoute())}</h1>
@@ -1741,14 +1804,16 @@ function carteHtml() {
   <table class="dc-log"><thead><tr><th>Point</th><th>Alt. ft</th><th>HE UTC</th><th>Cumul</th><th>Fuel</th><th>Rm</th><th>NM</th><th>Temps</th><th>Notes</th></tr></thead><tbody>${lignes}</tbody></table>
   <p class="dc-n">${pts.some(x => x.type) ? '■ IP · ▲ target · ◆ touch and go. ' : ''}Rm, NM et temps : branche vers le point suivant. Fuel : restant au point (plein ${fd == null ? '—' : L1(fd)}, roulage compris).</p>
   <h2>Terrains de déroutement et secours</h2>
-  ${der.length ? `<table class="dc-der"><thead><tr><th>Aérodrome · OACI · alt</th><th>Pistes (m)</th><th>Fréquences (MHz)</th><th>Tronçon NM</th></tr></thead><tbody>${dl}</tbody></table>
-  <p class="dc-n dc-loin">Au plus loin de la route : ${Math.round(loin.s)} NM d'un secours, ${loin.d ? Math.round(loin.d) + ' NM d\'un déroutement' : 'aucun terrain de déroutement ne convient'}. Terrains français seulement.</p>` : `<p class="dc-n">${ADI ? 'Aucun terrain ne remplit ces conditions.' : 'Liste des terrains indisponible (hors connexion).'}</p>`}
-  <footer class="dc-f">EasyBrief · AIP France AIRAC ${ADI ? ADI.airac.split('-').reverse().join('/') : '—'} · Tronçon : partie de la route (NM depuis le départ) où ce terrain est le plus proche, G/D : côté · à vérifier avec les documents officiels</footer>
+  ${der.length ? `<table class="dc-der"><thead><tr><th>Aérodrome</th><th>Pistes (m)</th><th>Fréquences (MHz)</th><th>Approches CAT ${catAvion()} · min. (H) ft · RVR m</th></tr></thead><tbody>${dl}</tbody></table>
+  <p class="dc-n dc-loin">Au plus loin de la route : ${Math.round(loin.s)} NM d'un secours, ${loin.d ? Math.round(loin.d) + ' NM d\'un déroutement' : 'aucun terrain de déroutement ne convient'}. NM G ou D : distance à la route, à gauche ou à droite. Terrains français seulement.</p>
+  <p class="dc-n dc-ap">Approches : la meilleure de chaque famille par piste (ILS sinon LOC ; LPV sinon LNAV/VNAV sinon LNAV ; VOR). DA pour ILS, LPV et LNAV/VNAV, MDA pour LOC, LNAV et VOR. NDB, RNP AR, VPT et manœuvres à vue non repris.</p>` : `<p class="dc-n">${ADI ? 'Aucun terrain ne remplit ces conditions.' : 'Liste des terrains indisponible (hors connexion).'}</p>`}
+  <footer class="dc-f">EasyBrief · AIP France AIRAC ${ADI ? ADI.airac.split('-').reverse().join('/') : '—'} · minima lus automatiquement sur les cartes IAC · à vérifier avec les documents officiels</footer>
 </article>`;
 }
 function dessinerCarte() {
   const k = dcCfg();
   for (const c of ['s', 'd']) { $(`dc-${c}-lda`).value = k[c].lda; $(`dc-${c}-larg`).value = +k[c].larg || ''; $(`dc-${c}-dur`).setAttribute('aria-pressed', String(!!k[c].dur)); }
+  for (const b of $('dc-abcd').children) b.setAttribute('aria-pressed', String(b.dataset.cat === catAvion()));
   apercuCarte();
 }
 /* Aperçu : les pages du PDF lui-même, donc exactement ce qui sera imprimé (log d'abord, terrains sur leur propre page). */
@@ -1761,7 +1826,7 @@ async function apercuCarte() {
   if (!z.querySelector('.dc-pg')) z.innerHTML = '<p class="att">Préparation de l’aperçu…</p>';
   let tache = null;
   try {
-    const [lect] = await Promise.all([chargerLecteur(), chargerPdf(), chargerAdi()]); if (perime()) return;
+    const [lect] = await Promise.all([chargerLecteur(), chargerPdf(), chargerAdi(), chargerTer()]); if (perime()) return;
     const { blob, log } = cartePdf();
     tache = lect.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) });
     const doc = await tache.promise;
@@ -1776,7 +1841,7 @@ async function apercuCarte() {
       f.append(t, c); pages.push(f);
     }
     z.replaceChildren(...pages);
-  } catch (e) { console.warn('Data card : aperçu simplifié', e); await chargerAdi(); if (!perime()) apercuSimple(); }
+  } catch (e) { console.warn('Data card : aperçu simplifié', e); await Promise.all([chargerAdi(), chargerTer()]); if (!perime()) apercuSimple(); }
   finally { if (tache) tache.destroy(); }
 }
 function apercuSimple() {                                    // sans lecteur PDF (vieil iPad) : deux feuilles en HTML
@@ -1793,6 +1858,7 @@ $('rc-card').addEventListener('click', () => {
 $('card-ok').addEventListener('click', () => { $('dlg-card').hidden = true; });
 $('dlg-card').addEventListener('click', e => {
   if (e.target.id === 'dlg-card') $('dlg-card').hidden = true;
+  if (e.target.dataset.cat) { try { localStorage.setItem('cat_avion', e.target.dataset.cat); } catch (x) {} dessinerCarte(); return; }
   const m = /^dc-([sd])-dur$/.exec(e.target.id);
   if (m) { const k = dcCfg(); k[m[1]].dur = !k[m[1]].dur; dcSave(k); dessinerCarte(); }
 });
@@ -1854,6 +1920,7 @@ function cartePdf() {
   const tableau = (tb, opts = {}) => {
     const head = [[...tb.querySelectorAll('thead th')].map(th => ptxt(th.textContent).toUpperCase())];
     const rows = [...tb.querySelectorAll('tbody tr')], body = rows.map(tr => [...tr.children].map(td => celluleTxt(td).join('\n')));
+    const apps = new Map();                                  // cellules « approches » : piste, type, fréquence, minimum et RVR alignés
     const fines = new Map();                                 // cellules « titre en gras + petite ligne grise » : dessinées à la main
     window.autoTable(doc, Object.assign({
       head, body, startY: y, margin: { left: M, right: M, top: M + 2, bottom: M + 4 }, theme: 'plain', rowPageBreak: 'avoid',
@@ -1867,6 +1934,7 @@ function cartePdf() {
         if (td.classList.contains('br')) d.cell.styles.fillColor = [246, 242, 251];
         if (td.classList.contains('al')) d.cell.styles.textColor = ROUGE;
         if (/\b(dr|df)\b/.test(td.className)) d.cell.styles.font = 'courier';
+        if (td.classList.contains('ap')) { d.cell.styles.fontSize = 6.2; d.cell.text = [...td.children].map(() => ' '); apps.set(d.cell, [...td.children]); }
         if (td.classList.contains('dp') || td.classList.contains('da') || td.classList.contains('dk')) {
           const droite = td.classList.contains('dk'), ss = tr.classList.contains('ss'), src = celluleTxt(td), sy = (/^[■▲◆]/.exec(td.textContent) || [''])[0];
           const cw = (opts.columnStyles && opts.columnStyles[d.column.index] && opts.columnStyles[d.column.index].cellWidth) || 20;
@@ -1880,6 +1948,23 @@ function cartePdf() {
         }
       },
       didDrawCell: d => {
+        if (apps.has(d.cell) && d.section === 'body') {
+          const x = d.cell.x + 1.2, x1 = d.cell.x + d.cell.width - 1.2; let yy = d.cell.y + 1 + 2.1;
+          for (const e of apps.get(d.cell)) {
+            const v = s => { const n = e.querySelector(s); return n ? ptxt(n.textContent).trim() : ''; };
+            if (e.tagName === 'P') doc.setFont('helvetica', 'normal').setFontSize(5.8).setTextColor(...GRIS).text(ptxt(e.textContent), x + 5.4, yy);
+            else {
+              doc.setFont('helvetica', 'bold').setFontSize(6.4).setTextColor(36, 89, 181).text(v('b'), x, yy);
+              doc.setTextColor(...NAVY).text(v('i'), x + 5.4, yy);
+              const xf = x + 5.4 + Math.max(8, doc.getTextWidth(v('i')) + .8);
+              doc.setFont('courier', 'normal').setFontSize(6).setTextColor(27, 34, 51).text(v('u'), xf, yy);
+              if (e.querySelector('.vc')) doc.setFont('helvetica', 'normal').setTextColor(...GRIS).text(v('s'), x1, yy, { align: 'right' });
+              else doc.setFont('courier', 'bold').setFontSize(6.2).text(v('s'), x1 - 6.4, yy, { align: 'right' }).setFont('courier', 'normal').text(v('em'), x1, yy, { align: 'right' });
+            }
+            yy += 6.2 * 1.15 * .3528;
+          }
+          return;
+        }
         const f = fines.get(d.cell); if (!f || d.section !== 'body') return;
         const x = f.droite ? d.cell.x + d.cell.width - 1.2 : d.cell.x + 1.2, al = { align: f.droite ? 'right' : 'left' };
         if (f.sec) doc.setFillColor(232, 137, 12).rect(d.cell.x, d.cell.y, .8, d.cell.height, 'F');
@@ -1910,7 +1995,7 @@ function cartePdf() {
   doc.setTextColor(...NAVY).text(ptxt(q('h1').textContent), M + W, y, { align: 'right' });
   y += 6; titre2(hs[1]);
   const der = q('.dc-der');
-  if (der) { tableau(der, { columnStyles: { 0: { cellWidth: 34.3 }, 1: { cellWidth: 41.8, fontSize: 6.4 }, 2: { fontSize: 6.4 }, 3: { cellWidth: 18, halign: 'right' } } }); if (q('.dc-loin')) note(q('.dc-loin')); } else note(art.querySelector('h2 + .dc-n') || notes[notes.length - 1]);
+  if (der) { tableau(der, { columnStyles: { 0: { cellWidth: 31.5 }, 1: { cellWidth: 24, fontSize: 6.4 }, 2: { fontSize: 6.4 }, 3: { cellWidth: 49 } } }); if (q('.dc-loin')) note(q('.dc-loin')); if (q('.dc-ap')) note(q('.dc-ap')); } else note(art.querySelector('h2 + .dc-n') || notes[notes.length - 1]);
   const pied = ptxt(q('.dc-f').textContent);
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) {
@@ -1919,21 +2004,42 @@ function cartePdf() {
   }
   return { blob: doc.output('blob'), log };
 }
-$('card-print').addEventListener('click', async () => {
-  const b = $('card-print'), nom = 'Data card ' + nomRoute().replace(/\s*→\s*/g, '-').replace(/[\\/:*?"<>|]+/g, '') + '.pdf';
-  let pret = !!window.jspdf && !!window.autoTable;
-  if (!pret) { b.disabled = true; try { await chargerPdf(); pret = true; } catch (e) { avis('Impossible de préparer le PDF (hors connexion ?).'); } b.disabled = false; if (!pret) return; }
-  await chargerAdi();
-  let blob; try { blob = cartePdf().blob; } catch (e) { console.error(e); return avis('Le PDF n’a pas pu être créé.'); }
-  const f = new File([blob], nom, { type: 'application/pdf' });
-  if (navigator.canShare && navigator.canShare({ files: [f] })) {
-    try { await navigator.share({ files: [f], title: nom.replace(/\.pdf$/, '') }); return; }
-    catch (e) { if (e && e.name === 'AbortError') return; if (e && e.name === 'NotAllowedError') return avis('PDF prêt : touche encore « Imprimer ou PDF ».'); }
-  }
-  const url = URL.createObjectURL(blob), w = window.open(url, '_blank');
-  if (!w) { const a = document.createElement('a'); a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove(); }
+/* iPhone et iPad : la feuille de partage (Imprimer, Enregistrer dans Fichiers…), seule à marcher dans l'appli installée.
+   Ailleurs : « Imprimer » ouvre la fenêtre d'impression, « Télécharger » enregistre le PDF. */
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const nomPdf = () => 'Data card ' + nomRoute().replace(/\s*→\s*/g, '-').replace(/[\\/:*?"<>|]+/g, '') + '.pdf';
+async function blobCarte(b) {
+  b.disabled = true;
+  try { await Promise.all([chargerPdf(), chargerAdi(), chargerTer()]); } catch (e) { avis('Impossible de préparer le PDF (hors connexion ?).'); return null; } finally { b.disabled = false; }
+  try { return cartePdf().blob; } catch (e) { console.error(e); avis('Le PDF n’a pas pu être créé.'); return null; }
+}
+async function partager(blob) {                              // true si la feuille de partage s'est occupée de tout
+  const nom = nomPdf(), f = new File([blob], nom, { type: 'application/pdf' });
+  if (!IOS || !navigator.canShare || !navigator.canShare({ files: [f] })) return false;
+  try { await navigator.share({ files: [f], title: nom.replace(/\.pdf$/, '') }); return true; }
+  catch (e) { if (e && e.name === 'AbortError') return true; if (e && e.name === 'NotAllowedError') { avis('PDF prêt : touche encore le bouton.'); return true; } return false; }
+}
+function telecharger(blob) {
+  const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = nomPdf(); document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+$('card-dl').addEventListener('click', async () => { const blob = await blobCarte($('card-dl')); if (blob && !await partager(blob)) telecharger(blob); });
+$('card-print').addEventListener('click', async () => {
+  const b = $('card-print'), blob = await blobCarte(b); if (!blob || await partager(blob)) return;
+  let tache = null; b.disabled = true;
+  try {                                                      // les pages du PDF en images à 300 points par pouce, puis la fenêtre d'impression
+    const lect = await chargerLecteur(); tache = lect.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) });
+    const doc = await tache.promise, imgs = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const pg = await doc.getPage(i), vp = pg.getViewport({ scale: 300 / 72 }), c = document.createElement('canvas'), im = new Image();
+      c.width = Math.round(vp.width); c.height = Math.round(vp.height); await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      im.alt = 'Page ' + i; im.src = c.toDataURL('image/png'); await im.decode(); imgs.push(im);
+    }
+    $('imp').replaceChildren(...imgs); window.print();
+  } catch (e) { console.warn('Data card : impression directe impossible', e); telecharger(blob); avis('Impression directe impossible : le PDF est téléchargé.'); }
+  finally { b.disabled = false; if (tache) tache.destroy(); }
 });
+addEventListener('afterprint', () => $('imp').replaceChildren());
 
 /* ---------- Coupe verticale : relief (altimétrie IGN), zones dans un couloir de part et d'autre de la route, profil de vol ---------- */
 const CP = Object.assign({ ouvert: false, lat: 15, plaf: 0 }, lire('eb_nav_coupe', {}));   // plaf : plafond de la coupe (0 = selon le vol)
