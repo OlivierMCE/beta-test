@@ -1805,8 +1805,7 @@ function carteHtml() {
   <p class="dc-n">${pts.some(x => x.type) ? '■ IP · ▲ target · ◆ touch and go. ' : ''}Rm, NM et temps : branche vers le point suivant. Fuel : restant au point (plein ${fd == null ? '—' : L1(fd)}, roulage compris).</p>
   <h2>Terrains de déroutement et secours</h2>
   ${der.length ? `<table class="dc-der"><thead><tr><th>Aérodrome</th><th>Pistes (m)</th><th>Fréquences (MHz)</th><th>Approches CAT ${catAvion()} · min. (H) ft · RVR m</th></tr></thead><tbody>${dl}</tbody></table>
-  <p class="dc-n dc-loin">Au plus loin de la route : ${Math.round(loin.s)} NM d'un secours, ${loin.d ? Math.round(loin.d) + ' NM d\'un déroutement' : 'aucun terrain de déroutement ne convient'}. NM G ou D : distance à la route, à gauche ou à droite. Terrains français seulement.</p>
-  <p class="dc-n dc-ap">Approches : la meilleure de chaque famille par piste (ILS sinon LOC ; LPV sinon LNAV/VNAV sinon LNAV ; VOR). DA pour ILS, LPV et LNAV/VNAV, MDA pour LOC, LNAV et VOR. NDB, RNP AR, VPT et manœuvres à vue non repris.</p>` : `<p class="dc-n">${ADI ? 'Aucun terrain ne remplit ces conditions.' : 'Liste des terrains indisponible (hors connexion).'}</p>`}
+  <p class="dc-n dc-loin">Au plus loin de la route : ${Math.round(loin.s)} NM d'un secours, ${loin.d ? Math.round(loin.d) + ' NM d\'un déroutement' : 'aucun terrain de déroutement ne convient'}. NM G ou D : distance à la route, à gauche ou à droite. Terrains français seulement.</p>` : `<p class="dc-n">${ADI ? 'Aucun terrain ne remplit ces conditions.' : 'Liste des terrains indisponible (hors connexion).'}</p>`}
   <footer class="dc-f">EasyBrief · AIP France AIRAC ${ADI ? ADI.airac.split('-').reverse().join('/') : '—'} · minima lus automatiquement sur les cartes IAC · à vérifier avec les documents officiels</footer>
 </article>`;
 }
@@ -1995,7 +1994,7 @@ function cartePdf() {
   doc.setTextColor(...NAVY).text(ptxt(q('h1').textContent), M + W, y, { align: 'right' });
   y += 6; titre2(hs[1]);
   const der = q('.dc-der');
-  if (der) { tableau(der, { columnStyles: { 0: { cellWidth: 31.5 }, 1: { cellWidth: 24, fontSize: 6.4 }, 2: { fontSize: 6.4 }, 3: { cellWidth: 49 } } }); if (q('.dc-loin')) note(q('.dc-loin')); if (q('.dc-ap')) note(q('.dc-ap')); } else note(art.querySelector('h2 + .dc-n') || notes[notes.length - 1]);
+  if (der) { tableau(der, { columnStyles: { 0: { cellWidth: 31.5 }, 1: { cellWidth: 24, fontSize: 6.4 }, 2: { fontSize: 6.4 }, 3: { cellWidth: 49 } } }); if (q('.dc-loin')) note(q('.dc-loin')); } else note(art.querySelector('h2 + .dc-n') || notes[notes.length - 1]);
   const pied = ptxt(q('.dc-f').textContent);
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) {
