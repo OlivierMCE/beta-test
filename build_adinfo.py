@@ -4,9 +4,10 @@
 - AD 1.3 (liste des aérodromes) : nom, position de l'ARP, altitude, statut (civil, militaire, mixte ; ouvert à la CAP,
   restreint, réservé…), pistes (QFU, dimensions, revêtement) ;
 - terrains.json : LDA (AD 2.13 des fiches AD 2, sinon tableau de la carte VAC) ;
-- fréquences : AD 2.18 de la fiche AD 2, sinon le cadre des fréquences de la VAC (1re page, lue avec pdftotext).
+- fréquences : AD 2.18 de la fiche AD 2, sinon le cadre des fréquences de la VAC (1re page, lue avec pdftotext) ;
+- moyens radio des approches : AD 2.19 de la fiche AD 2 (localizers par piste, VOR) avec leur fréquence et leur indicatif.
 
-Le fichier n'est refait que lorsque le cycle AIRAC change (ou avec --force)."""
+Le fichier n'est refait que lorsque le cycle AIRAC change, s'il ne contient pas encore les moyens radio, ou avec --force."""
 import json, os, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 
@@ -62,6 +63,30 @@ def frequences_ad2(page, code):
     return [[s, out[s][0], out[s][1]] for s in SERVICES if s in out]
 
 
+def moyens_ad2(page, code):
+    """AD 2.19 : {'loc': {'23': ['BD', '110.30']}, 'vor': [['BMC', '113.75']]}. Les valeurs barrées (amendées) sont ignorées."""
+    i, j = page.find('id="%s-AD-2.19"' % code), page.find('id="%s-AD-2.20"' % code)
+    if i < 0:
+        return {}
+    zone = re.sub(r'<(del|strike|s)\b[^>]*>.*?</\1>', '', page[i:j] if j > 0 else page[i:], flags=re.S)
+    loc, vor = {}, []
+    for tr in re.findall(r'<tr\b.*?</tr>', zone, re.S):
+        c = [txt(x) for x in re.findall(r'<td\b.*?</td>', tr, re.S)]
+        if len(c) < 3:
+            continue
+        m = re.match(r'(?:ILS\s*/?\s*)?LOC\s*(\d{2}\s?[LRC]?)\b|(?:D?VOR)\b', c[0])
+        ident = re.match(r'[A-Z]{2,3}\b', c[1])
+        f = re.search(r'\b(1(?:0[89]|1[0-7])\.\d{1,3})\s*MHz', c[2])
+        if not (m and ident and f):
+            continue
+        e = [ident.group(0), '%.2f' % float(f.group(1))]
+        if m.group(1):
+            loc.setdefault(m.group(1).replace(' ', ''), e)
+        elif e not in vor:
+            vor.append(e)
+    return {k: v for k, v in (('loc', loc), ('vor', vor)) if v}
+
+
 LAB = re.compile(r'(TWR/AFIS|ATIS(?:/S)?|APP|TWR|AFIS|Absence (?:ATS|AFIS)[^:]{0,25}?:\s*A/A\s*:?|Absence (?:ATS|AFIS)\s+A/A\s*:?|A/A|FIS|GND\s*\(\s*SOL\s*\)|GND|DELIVERY|STAP|ILS|LOC|VDF|RAI)')
 FREQ = re.compile(r'(?<![\d.])(1[1-3]\d\.\d{1,3}|[23]\d\d\.\d{1,3})(?![\d])(\s*\(s\))?')
 NOM = re.compile(r"([A-Z][A-Z' \-]+?)\s*(?:Approche|Tour|Information|Info\b|INFO\b|Contr[ôo]le|Départs)")
@@ -99,7 +124,8 @@ def main():
         ancien = json.load(open(SORTIE, encoding='utf-8'))
     except Exception:
         ancien = {}
-    if ancien.get('airac') == airac and not force:
+    moyens = any(e.get('nav') for e in ancien.get('ad', {}).values())
+    if ancien.get('airac') == airac and moyens and not force:
         print('adinfo.json déjà à jour (AIRAC %s).' % airac)
         return
     base = '%s/media/dvd/%s/FRANCE/AIRAC-%s/html/eAIP/' % (SITE, nom, airac)
@@ -118,7 +144,11 @@ def main():
         e = ads[code]
         try:
             if code in ad2:
-                e['fq'] = frequences_ad2(get(base + 'FR-AD-2.%s-fr-FR.html' % code).decode('utf-8', 'replace'), code)
+                page = get(base + 'FR-AD-2.%s-fr-FR.html' % code).decode('utf-8', 'replace')
+                e['fq'] = frequences_ad2(page, code)
+                nav = moyens_ad2(page, code)
+                if nav:
+                    e['nav'] = nav
             if not e.get('fq'):
                 with tempfile.NamedTemporaryFile(suffix='.pdf') as f:
                     f.write(get(vac % code)); f.flush()

@@ -111,6 +111,10 @@ mais refait seulement quand le cycle AIRAC change (`python build_terrains.py --f
 - pour les terrains VFR sans fiche AD 2, pistes, revêtement et seuils d'après la liste AD 1.3 du SIA, distances (TODA, ASDA, LDA)
   d'après le tableau de la carte VAC. Une distance qui n'a pas pu être lue avec certitude reste vide.
 
+La data card (page Navigation) reprend ces minimas pour la catégorie choisie (la même que dans la page Météo) : par sens de piste, la meilleure
+approche de chaque famille (ILS sinon LOC ; LPV sinon LNAV/VNAV sinon LNAV ; VOR). Les fréquences des ILS et des VOR viennent de l'AD 2.19,
+lues par `build_adinfo.py` (champ `nav` de `adinfo.json`). NDB, RNP AR, VPT et manœuvres à vue ne sont pas repris.
+
 `aerodromes.py` lit ces deux sources, pour `terrains.json` comme pour `adinfo.json` (data card), et décide seul si une piste est en dur
 (champ `dur`). `terrains_rapport.txt` liste les écarts entre les sources et les terrains sans carte VAC. `verifier_base.py` contrôle les
 fichiers avant leur envoi : s'il trouve une erreur, la version précédente est gardée et le passage est marqué en rouge.
