@@ -149,6 +149,9 @@ Troisième onglet de l'appli (`nav.html`, chargé dans un cadre comme la page NO
   jusqu'à la fermeture de la page.
 - **Route** : chaque branche affiche le cap magnétique, la distance et le temps à la seconde. Un appui sur un point ouvre sa fiche :
   nom affiché sur la carte, altitude (à l'arrivée ou au départ), vitesse à partir du point, attente sur zone, consignes.
+- **Route GPX** (panneau Route) : « Exporter » enregistre ou partage la route (ForeFlight), « Importer » ouvre un fichier GPX et remplace la
+  route en cours (Annuler la rend). Route `rte` d'abord, sinon trace `trk` allégée à 40 points au plus, sinon points `wpt`. Le GPX garde les
+  positions, les noms, les notes et l'attaque pop-up ; pas les altitudes, vitesses et attentes.
 - **Data card** : log de nav et terrains le long de la route. En chaque point de la route (tous les NM au plus), l'appli garde le terrain de
   secours le plus proche et le terrain de déroutement le plus proche, sans limite de distance. Chaque catégorie a sa LDA minimale (sens le plus
   favorable), sa largeur et l'option « En dur » ; un déroutement remplit aussi les conditions du secours. Un terrain des deux listes est noté déroutement.
