@@ -196,6 +196,7 @@ button:active:not(:disabled),.act:active,label.pill:active{transform:scale(.93);
 .acts{display:grid;background:var(--fill);border-radius:10px;overflow:hidden}
 .act{display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:8px 10px;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
 .act+.act{border-top:.5px solid var(--sep)}
+.duo{display:grid;grid-template-columns:1fr 1fr}.duo .act{min-width:0}.duo .act+.act{border-top:0;border-left:.5px solid var(--sep)}
 .act:active{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .act .ai{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--card);color:var(--blue)}
 .act .ai svg{width:17px;height:17px}
@@ -336,9 +337,16 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <div class="ph">Tracé</div>
     <div class="couls" id="rc-coul"></div>
     <label class="rg"><span>Épaisseur</span><input type="range" id="rc-ep" min="2" max="9" step="0.5"><b id="rc-ep-v"></b></label>
-    <div class="ph">Exporter</div>
+    <div class="ph">Route GPX</div>
     <div class="acts">
-      <button type="button" class="act" id="rc-gpx"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></span><span class="at"><b>Fichier GPX</b><small>La route, à ouvrir dans ForeFlight</small></span></button>
+      <div class="duo">
+        <button type="button" class="act" id="rc-gpx-imp" aria-label="Importer une route GPX"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></span><span class="at"><b>Importer</b><small>Un fichier</small></span></button>
+        <button type="button" class="act" id="rc-gpx" aria-label="Exporter la route en GPX"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg></span><span class="at"><b>Exporter</b><small>ForeFlight</small></span></button>
+      </div>
+      <input type="file" id="rc-gpx-f" accept=".gpx,application/gpx+xml,application/xml,text/xml,application/octet-stream" aria-label="Fichier GPX à importer" hidden>
+    </div>
+    <div class="ph">Imprimer</div>
+    <div class="acts">
       <button type="button" class="act" id="rc-card"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span><span class="at"><b>Data card</b><small>Log de nav et terrains de déroutement</small></span></button>
     </div>
     <div class="ph">Briefing</div>
@@ -396,7 +404,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
     <label class="rg"><span>Opacité des cartes</span><input type="range" id="reg-op" min="20" max="100" step="5"><b id="reg-op-v" style="width:3.4em;white-space:nowrap"></b></label>
-    <p class="exp" id="version" style="float:right;margin:0">Version 172</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 173</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -1480,7 +1488,7 @@ $('dlg-log').addEventListener('click', e => { if (e.target.id === 'dlg-log') $('
 /* petit message en bas de l'écran */
 let avisT = null;
 function avis(t) { const e = $('avis'); e.textContent = t; e.hidden = false; e.classList.remove('sort'); clearTimeout(avisT); avisT = setTimeout(() => { e.classList.add('sort'); setTimeout(() => { e.hidden = true; }, 300); }, 2600); }
-/* ---------- Route : terrains, export GPX, briefing (Météo et NOTAM), data card ---------- */
+/* ---------- Route : terrains, import et export GPX, briefing (Météo et NOTAM), data card ---------- */
 /* position le long de la route : distance (NM) à la route, point kilométrique (NM depuis le départ) et côté */
 function surRoute(q) {
   let best = { d: Infinity, pk: 0, cote: '' }, D = 0;
@@ -1521,6 +1529,64 @@ async function exporterGpx() {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
 }
 $('rc-gpx').addEventListener('click', exporterGpx);
+
+/* Import GPX : la première route (rte) du fichier, sinon la trace (trk), sinon les points isolés (wpt).
+   Une trace enregistrée en vol a des milliers de points : on ne garde que ceux qui font la forme du trajet. */
+function alleger(l, max) {
+  for (let tol = 0.1; l.length > max; tol *= 1.6) {
+    const garde = new Set([0, l.length - 1]), pile = [[0, l.length - 1]], kx = Math.cos(rad(l[0].p[0])) * 60;
+    while (pile.length) {
+      const [a, b] = pile.pop(), A = l[a].p, dx = (l[b].p[1] - A[1]) * kx, dy = (l[b].p[0] - A[0]) * 60, n = dx * dx + dy * dy; let m = -1, dm = tol;
+      for (let i = a + 1; i < b; i++) {
+        const x = (l[i].p[1] - A[1]) * kx, y = (l[i].p[0] - A[0]) * 60, t = n ? Math.max(0, Math.min(1, (x * dx + y * dy) / n)) : 0, d = Math.hypot(x - t * dx, y - t * dy);
+        if (d > dm) { dm = d; m = i; }
+      }
+      if (m > 0) { garde.add(m); pile.push([a, m], [m, b]); }
+    }
+    l = l.filter((_, i) => garde.has(i));
+  }
+  return l;
+}
+function lireGpx(txt) {
+  const doc = new DOMParser().parseFromString(txt, 'application/xml'), tous = (e, n) => [...e.getElementsByTagNameNS('*', n)];
+  if (doc.getElementsByTagName('parsererror').length || !doc.documentElement || doc.documentElement.localName !== 'gpx') return null;
+  const lirePts = (e, n) => tous(e, n).map(q => {
+    const v = k => { const c = [...q.children].find(c => c.localName === k); return c ? c.textContent.trim() : ''; }, nb = k => q.hasAttribute(k) ? +q.getAttribute(k) : NaN;
+    return { p: [nb('lat'), nb('lon')], nom: v('name').slice(0, 24), note: v('desc') || v('cmt') };
+  }).filter(q => Math.abs(q.p[0]) <= 90 && Math.abs(q.p[1]) <= 180).filter((q, i, l) => !i || dist(q.p, l[i - 1].p) > 0.01);
+  const assez = l => l.length > 1;
+  let l = tous(doc, 'rte').map(e => lirePts(e, 'rtept')).find(assez), trace = false;
+  if (!l) { l = tous(doc, 'trk').map(e => lirePts(e, 'trkpt')).find(assez); trace = !!l; }
+  if (!l) l = lirePts(doc.documentElement, 'wpt');
+  if (!assez(l)) return [];
+  const eb = doc.documentElement.getAttribute('creator') === 'EasyBrief', out = []; let pu = null, som = null;
+  alleger(l, trace ? 40 : 150).forEach(q => {
+    if (eb && q.note === 'Début du pop-up') { pu = q.p; return; }     // nos fichiers : l'attaque pop-up redevient un réglage de la target
+    if (eb && q.note === 'Sommet du pop-up') { som = q.p; return; }
+    const num = 'WPT' + (out.length + 1), oaci = q.nom.toUpperCase(), ad = ADS.find(a => a.id === oaci && dist(a.p, q.p) < 3);
+    const x = nouveau(q.p, ad ? ad.id : num); if (q.nom && !ad) x.label = /^WPT\d*$/.test(q.nom) ? num : q.nom;
+    x.cons = q.note.slice(0, 500);
+    if (pu && som) {
+      const d = dist(pu, q.p), ec = ((route(pu, som) - route(pu, q.p) + 540) % 360) - 180;
+      Object.assign(x, { type: 'tgt', attaque: 'popup', sens: ec > 0 ? 'D' : 'G', popD: +d.toFixed(1), popA: Math.round(Math.abs(ec)) });
+    }
+    pu = som = null; out.push(x);
+  });
+  return out;
+}
+async function importerGpx(f) {
+  let l = null; try { l = f.size < 3e7 ? lireGpx(await f.text()) : null; } catch (e) {}
+  if (!l) return avis('Ce fichier n\'est pas un GPX lisible.');
+  if (l.length < 2) return avis('Ce GPX ne contient pas de route.');
+  const avant = pts.length;
+  ouvert = null; $('wp').hidden = true; fermerInfo(); fermerPanneaux();
+  pts.splice(0, pts.length, ...l); tracer();
+  const la = l.map(x => x.p[0]), lo = l.map(x => x.p[1]);
+  map.fitBounds([[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]], { padding: { top: 90, bottom: 90, left: 60, right: 60 }, maxZoom: 11 });
+  avis(`Route importée : ${l.length} points.` + (avant ? ' La flèche Annuler rend la route d\'avant.' : ''));
+}
+$('rc-gpx-imp').addEventListener('click', () => $('rc-gpx-f').click());
+$('rc-gpx-f').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importerGpx(f); });
 
 /* Briefing : la route est écrite dans eb_route_brief ; la Météo prend ses terrains, les NOTAM la tracent et la filtrent.
    Tant que le lien est actif, chaque changement de la route met le briefing à jour. */
