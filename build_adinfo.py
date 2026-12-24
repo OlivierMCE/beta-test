@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_zones import SITE, dossier_airac, get
-from aerodromes import telecharger_ad13, txt
+from aerodromes import en_vigueur, telecharger_ad13, txt
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 SORTIE = os.path.join(ICI, 'adinfo.json')
@@ -64,11 +64,11 @@ def frequences_ad2(page, code):
 
 
 def moyens_ad2(page, code):
-    """AD 2.19 : {'loc': {'23': ['BD', '110.30']}, 'vor': [['BMC', '113.75']]}. Les valeurs barrées (amendées) sont ignorées."""
+    """AD 2.19 : {'loc': {'23': ['BD', '110.30']}, 'vor': [['BMC', '113.75']]}."""
     i, j = page.find('id="%s-AD-2.19"' % code), page.find('id="%s-AD-2.20"' % code)
     if i < 0:
         return {}
-    zone = re.sub(r'<(del|strike|s)\b[^>]*>.*?</\1>', '', page[i:j] if j > 0 else page[i:], flags=re.S)
+    zone = page[i:j] if j > 0 else page[i:]
     loc, vor = {}, []
     for tr in re.findall(r'<tr\b.*?</tr>', zone, re.S):
         c = [txt(x) for x in re.findall(r'<td\b.*?</td>', tr, re.S)]
@@ -76,7 +76,7 @@ def moyens_ad2(page, code):
             continue
         m = re.match(r'(?:ILS\s*/?\s*)?LOC\s*(\d{2}\s?[LRC]?)\b|(?:D?VOR)\b', c[0])
         ident = re.match(r'[A-Z]{2,3}\b', c[1])
-        f = re.search(r'\b(1(?:0[89]|1[0-7])\.\d{1,3})\s*MHz', c[2])
+        f = re.search(r'\b(1(?:0[89]|1[0-7])(?:\.\d{1,3})?)\s*MHz', c[2])
         if not (m and ident and f):
             continue
         e = [ident.group(0), '%.2f' % float(f.group(1))]
@@ -133,7 +133,7 @@ def main():
     ads = telecharger_ad13(get, base + 'FR-AD-1.3-fr-FR.html')
     if len(ads) < 400:
         sys.exit('Résultat suspect (%d aérodromes en AD 1.3) : adinfo.json n\'est pas modifié.' % len(ads))
-    menu = get(base + 'FR-menu-fr-FR.html').decode('utf-8', 'replace')
+    menu = en_vigueur(get(base + 'FR-menu-fr-FR.html').decode('utf-8', 'replace'))
     ad2 = set(re.findall(r'FR-AD-2\.([A-Z]{4})-fr-FR\.html', menu))
     try:
         terr = json.load(open(os.path.join(ICI, 'terrains.json'), encoding='utf-8')).get('ad', {})
@@ -144,7 +144,7 @@ def main():
         e = ads[code]
         try:
             if code in ad2:
-                page = get(base + 'FR-AD-2.%s-fr-FR.html' % code).decode('utf-8', 'replace')
+                page = en_vigueur(get(base + 'FR-AD-2.%s-fr-FR.html' % code).decode('utf-8', 'replace'))
                 e['fq'] = frequences_ad2(page, code)
                 nav = moyens_ad2(page, code)
                 if nav:

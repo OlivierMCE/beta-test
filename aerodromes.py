@@ -15,6 +15,31 @@ def txt(h):
     return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', h))).strip()
 
 
+BALISE = re.compile(r'<(/?)([a-zA-Z][\w:-]*)\b([^>]*)>')
+
+
+def en_vigueur(page):
+    """Page de l'eAIP sans les valeurs supprimées par l'amendement. À chaque nouveau cycle, le SIA laisse l'ancienne valeur
+    barrée à côté de la nouvelle (« <del>02</del> <ins>01</ins> ») : sans ce tri, on lirait « 02 01 »."""
+    out, fin, tag, prof = [], 0, None, 0      # tag : élément supprimé en cours, prof : éléments du même nom ouverts dedans
+    for m in BALISE.finditer(page):
+        ferme, nom, attr = m.group(1), m.group(2).lower(), m.group(3)
+        seul = attr.endswith('/') or nom in ('br', 'img', 'hr', 'col')
+        if tag is None:
+            if not ferme and (nom == 'del' or 'AmdtDeleted' in attr):
+                out.append(page[fin:m.start()])
+                fin = m.end()
+                if not seul:
+                    tag, prof = nom, 1
+        elif nom == tag and not seul:
+            prof += -1 if ferme else 1
+            if not prof:
+                tag, fin = None, m.end()
+    if tag:
+        raise ValueError('page de l\'eAIP incomplète : élément supprimé <%s> jamais refermé' % tag)
+    return ''.join(out) + page[fin:]
+
+
 def est_dur(rev):
     """True : piste en dur ; False : herbe, terre, plan d'eau… ; None : revêtement non publié.
     « non revêtue » contient « revêtue » : la négation est toujours cherchée en premier."""
@@ -71,7 +96,7 @@ def telecharger_ad13(get, url, essais=4):
     """AD 1.3, redemandé si la page reçue est incomplète (le site du SIA renvoie parfois une page d'attente)."""
     ads = {}
     for i in range(essais):
-        ads = liste_ad13(get(url).decode('utf-8', 'replace'))
+        ads = liste_ad13(en_vigueur(get(url).decode('utf-8', 'replace')))
         if len(ads) >= 400:
             break
         print('AD 1.3 incomplet (%d aérodromes), nouvel essai.' % len(ads))

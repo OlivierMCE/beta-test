@@ -2,6 +2,7 @@
 """Construit zones.js (contours des zones R, D, P, TRA, TSA, TMA, CTA, LTA, CTR...) à partir de l'eAIP France du SIA.
 Lit les sections ENR 5.1, ENR 5.2 et ENR 2.1. Aucune bibliothèque externe n'est nécessaire."""
 import html, json, math, os, re, sys, time, urllib.request
+from aerodromes import en_vigueur
 
 SITE = 'https://www.sia.aviation-civile.gouv.fr'
 SORTIE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'zones.js')
@@ -236,7 +237,7 @@ def frequences(base_url):
     pages = {}
     for ad in sorted({d['ad'] for d in INFOS.values() if d.get('ad')}):
         try:
-            s = get(base_url + 'FR-AD-2.%s-fr-FR.html' % ad).decode('utf-8', 'replace')
+            s = en_vigueur(get(base_url + 'FR-AD-2.%s-fr-FR.html' % ad).decode('utf-8', 'replace'))
         except Exception as e:
             print('  AD 2.18 %s illisible (%s)' % (ad, e))
             continue
@@ -274,7 +275,7 @@ def main():
         url = '%s/media/dvd/%s/FRANCE/AIRAC-%s/html/eAIP/%s' % (SITE, nom, airac, f)
         print('Lecture de', f)
         SECTION_EN_COURS[0] = f
-        lire_section(get(url).decode('utf-8', 'replace'), zones)
+        lire_section(en_vigueur(get(url).decode('utf-8', 'replace')), zones)
     if len(zones) < 300:
         sys.exit('Résultat suspect (%d zones seulement) : zones.js n\'est pas modifié.' % len(zones))
     data = {'airac': airac, 'z': sorted(zones.values(), key=lambda z: z['k'])}
