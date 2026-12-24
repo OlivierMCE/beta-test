@@ -1,4 +1,4 @@
-Contrôle des aérodromes, AIRAC 2026-11-26 : 431 terrains, 420 cartes VAC, 72 écarts ou absences.
+Contrôle des aérodromes, AIRAC 2026-12-24 : 431 terrains, 420 cartes VAC, 65 écarts ou absences.
 
 LFAQ 08R : LDA vide ou en cours de changement dans la fiche AD 2, reprise de la VAC
 LFAQ 26L : LDA vide ou en cours de changement dans la fiche AD 2, reprise de la VAC
@@ -30,16 +30,12 @@ LFLC 19 : dans AD 1.3, absente du tableau de la VAC
 LFLC 26R : dans AD 1.3, absente du tableau de la VAC
 LFLD 06R : dans AD 1.3, absente du tableau de la VAC
 LFLD 24L : dans AD 1.3, absente du tableau de la VAC
-LFLO 01 : LDA vide ou en cours de changement dans la fiche AD 2, reprise de la VAC
-LFLO 19 : LDA vide ou en cours de changement dans la fiche AD 2, reprise de la VAC
 LFLS 09R : LDA vide ou en cours de changement dans la fiche AD 2, reprise de la VAC
 LFLS 27L : LDA vide ou en cours de changement dans la fiche AD 2, reprise de la VAC
-LFLW 33 : LDA vide ou en cours de changement dans la fiche AD 2, reprise de la VAC
 LFMG 18 : dans AD 1.3, absente du tableau de la VAC
 LFMO : pas de carte VAC publiée
 LFMV 17L : dans AD 1.3, absente du tableau de la VAC
 LFMV 17R : dans AD 1.3, absente du tableau de la VAC
-LFMV 35 : LDA vide ou en cours de changement dans la fiche AD 2, reprise de la VAC
 LFMV 35L : dans AD 1.3, absente du tableau de la VAC
 LFMV 35R : dans AD 1.3, absente du tableau de la VAC
 LFMX : tableau des pistes de la VAC non lu
@@ -58,8 +54,6 @@ LFOA : pas de carte VAC publiée
 LFOE : pas de carte VAC publiée
 LFPB 27 : LDA vide ou en cours de changement dans la fiche AD 2, reprise de la VAC
 LFPV : pas de carte VAC publiée
-LFQP 05 : illisible dans la fiche AD 2, reprise de AD 1.3
-LFQP 23 : illisible dans la fiche AD 2, reprise de AD 1.3
 LFRJ : tableau des pistes de la VAC non lu
 LFRL : tableau des pistes de la VAC non lu
 LFRQ 27 : dans AD 1.3, absente du tableau de la VAC
@@ -70,5 +64,4 @@ LFSN 03R : dans AD 1.3, absente du tableau de la VAC
 LFSN 21L : dans AD 1.3, absente du tableau de la VAC
 LFSO : pas de carte VAC publiée
 LFSX : pas de carte VAC publiée
-LFTB 13/31 : revêtement non publié (vide)
 LFTB : tableau des pistes de la VAC non lu

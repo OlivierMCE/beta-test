@@ -17,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_zones import SITE, dossier_airac, get
 import minimas_iac
-from aerodromes import completer, controler, est_dur, telecharger_ad13, pistes_vac
+from aerodromes import completer, controler, en_vigueur, est_dur, telecharger_ad13, pistes_vac
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 SORTIE = os.path.join(ICI, 'terrains.json')
@@ -75,9 +75,9 @@ def pistes_aip(page, code):
         vrai = re.search(r'[\d.]+', span(tr, 'VAL_TRUE_BRG'))
         if vrai:
             p['vrai'] = round(float(vrai.group(0)), 1)
-        m = re.search(r'THR\s*:?\s*(?:<[^>]+>\s*)*(-?\d+)\s*ft', tr)
+        m = re.search(r'THR\s*:?\s*(?:<[^>]+>\s*)*(-?\d+(?:\.\d+)?)\s*(?:<[^>]+>\s*)*ft', tr)
         if m:
-            p['thr'] = int(m.group(1))
+            p['thr'] = round(float(m.group(1)))
         out.append(p)
     dist = {}
     for tr in re.findall(r'<tr\b.*?</tr>', section(page, code, 13), re.S):
@@ -212,7 +212,7 @@ def main():
         print('terrains.json déjà à jour (AIRAC %s).' % airac)
         return
     base = '%s/media/dvd/%s/FRANCE/AIRAC-%s/html/eAIP/' % (SITE, nom, airac)
-    menu = get(base + 'FR-menu-fr-FR.html').decode('utf-8', 'replace')
+    menu = en_vigueur(get(base + 'FR-menu-fr-FR.html').decode('utf-8', 'replace'))
     codes = sorted(set(re.findall(r'FR-AD-2\.([A-Z]{4})-fr-FR\.html', menu)))
     if len(codes) < 80:
         sys.exit('Résultat suspect (%d aérodromes AD 2) : terrains.json n\'est pas modifié.' % len(codes))
@@ -230,7 +230,7 @@ def main():
         sys.exit('Trop peu de cartes VAC trouvées (%d) : terrains.json n\'est pas modifié.' % n_vac)
 
     def un(code):
-        page = get(base + 'FR-AD-2.%s-fr-FR.html' % code).decode('utf-8', 'replace')
+        page = en_vigueur(get(base + 'FR-AD-2.%s-fr-FR.html' % code).decode('utf-8', 'replace'))
         cartes = [lire_carte(base, h, code) for h in cartes_iac(page, code)]
         e = {'src': 'AIP', 'pistes': pistes_aip(page, code), 'iac': cartes}
         alt = altitude(page, code)

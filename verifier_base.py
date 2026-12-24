@@ -2,7 +2,7 @@
 """Contrôle terrains.json, adinfo.json et pistes.json avant leur envoi. Sort en erreur au premier fichier douteux."""
 import json, os, sys
 
-from aerodromes import est_dur
+from aerodromes import en_vigueur, est_dur
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 
@@ -50,6 +50,12 @@ def main():
     for texte, attendu in (('non revêtue', False), ('revêtue', True), ('gazon', False), ('béton bitumineux', True), ('Non  Revêtue', False), ('', None)):
         if est_dur(texte) is not attendu:
             er.append('est_dur(%r) devrait donner %s' % (texte, attendu))
+    # témoins : les valeurs barrées par un amendement ne doivent pas être lues avec les nouvelles
+    for page, attendu in (('<td><del class="a">02</del> <ins>01</ins></td>', '<td> <ins>01</ins></td>'),
+                          ('<del>a<del>b</del>c</del>d', 'd'),
+                          ('<tr class="AmdtDeletedAIRAC"><td>x</td></tr><tr><td>y<br class="AmdtDeletedAIRAC"/></td></tr>', '<tr><td>y</td></tr>')):
+        if en_vigueur(page) != attendu:
+            er.append('en_vigueur(%r) devrait donner %r' % (page, attendu))
     print('\n'.join(er) or '%d aérodromes, %d cartes VAC : base cohérente.' % (len(ter), vac))
     sys.exit(1 if er else 0)
 

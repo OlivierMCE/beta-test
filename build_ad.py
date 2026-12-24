@@ -3,6 +3,7 @@
 et code OACI -> position (lat, lon) du point de référence (base libre OurAirports)."""
 import csv, io, json, os, re, sys, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from aerodromes import en_vigueur
 from build_zones import SITE, dossier_airac, get, texte
 
 SORTIE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'adnames.js')
@@ -50,7 +51,7 @@ def anciennes_positions():
 def main():
     nom, airac = dossier_airac()
     url = '%s/media/dvd/%s/FRANCE/AIRAC-%s/html/eAIP/FR-AD-1.3-fr-FR.html' % (SITE, nom, airac)
-    noms = lire(get(url).decode('utf-8', 'replace'))
+    noms = lire(en_vigueur(get(url).decode('utf-8', 'replace')))
     if len(noms) < 200:
         sys.exit('Résultat suspect (%d aérodromes) : adnames.js n\'est pas modifié.' % len(noms))
     pos = positions()
