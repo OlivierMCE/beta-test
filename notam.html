@@ -190,6 +190,7 @@ input[type="search"]::placeholder { color: var(--muted); opacity: .8; }
 .cols > .when { grid-area: when; display: grid; gap: 1px; align-content: start; font-size: 13px; font-variant-numeric: tabular-nums; }
 .nid { font-family: var(--font-mono); font-weight: 600; font-size: 12.5px; overflow-wrap: anywhere; }
 .strip:not(.ad) .cols > .idc .nid::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--tone); margin-right: 7px; vertical-align: 1px; }
+.neuf { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 980px; background: var(--accent-soft); color: var(--t-blue); font: 650 11px/1.5 var(--font); letter-spacing: 0; white-space: nowrap; vertical-align: 1px; }
 .icao { font-size: 19px; font-weight: 650; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .plc { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; line-height: 1.35; }
 .etext { margin: 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -604,6 +605,7 @@ html.fullmap .toMap { display: none; }
 .mp-tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 8px 18px; }
 .mp-tags span { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; background: var(--fill); color: var(--muted); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
 .mp-tags .mp-cat { background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c); }
+.mp-tags .mp-neuf { background: var(--accent-soft); color: var(--t-blue); }
 .mp-tags .mp-nf { background: var(--ok-bg); color: var(--ok); }
 .mp-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 2px 16px 10px 18px; display: grid; gap: 8px; align-content: start;
   -webkit-mask-image: linear-gradient(#000 calc(100% - 14px), transparent); mask-image: linear-gradient(#000 calc(100% - 14px), transparent); }
@@ -764,7 +766,7 @@ html.fullmap .toMap { display: none; }
 
 
   <p class="legal">Mentions légales : outil d’aide à la lecture, non officiel. Seul le briefing du site officiel (SOFIA-Briefing, SIA) fait foi. L’auteur décline toute responsabilité en cas d’erreur, d’omission ou de bug, notamment sur un vol réel ; le commandant de bord reste seul responsable de la préparation de son vol.</p>
-  <p class="ver" id="ver">EasyBrief · version 125 · 22 déc. 2026<span id="verMotion"></span></p>
+  <p class="ver" id="ver">EasyBrief · version 126 · 25 déc. 2026<span id="verMotion"></span></p>
 </div>
 
 <button type="button" class="toMap" id="toMap" aria-hidden="true" tabindex="-1">↑ Carte</button>
@@ -781,7 +783,7 @@ html.fullmap .toMap { display: none; }
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* stockage indisponible */ } }
   };
   var KEY = 'tri-notam-cats-v3';
-  var state = { off: new Set(), done: new Set(), pinned: new Set(), changed: new Set(), known: new Map(), notes: new Map(), hideDone: false, last: null, fileName: '', pages: 0 };
+  var state = { off: new Set(), done: new Set(), pinned: new Set(), changed: new Set(), neufs: new Set(), known: new Map(), notes: new Map(), hideDone: false, last: null, fileName: '', pages: 0 };
   var keyOf = C.keyOf, hashOf = function (it) { return it._h || (it._h = C.fingerprint(it)); };
   (function () {
     var raw = store.get(KEY);
@@ -909,6 +911,7 @@ html.fullmap .toMap { display: none; }
     var end = it.perm ? 'PERM' : C.fmtDate(it.end) + (it.est ? ' EST' : '');
     var note = state.notes.get(key) || '';
     var noteHtml = '<div class="noterow">' + (note ? '<textarea class="notebox" data-note="' + esc(key) + '" rows="2" placeholder="Note…" aria-label="Note sur ce NOTAM">' + esc(note) + '</textarea>' : '<button type="button" class="btn small addnote" data-note-add="' + esc(key) + '">＋ Note</button>') + '</div>';
+    var nid = '<span class="nid">' + esc(key) + (state.neufs.has(key) ? '<span class="neuf">Nouveau</span>' : '') + '</span>';
     var snip = (it.text || it.raw || '').replace(/\s+/g, ' ').slice(0, 160);
     var why = [];
     var h = it.text ? horaires(it) : null;
@@ -916,9 +919,9 @@ html.fullmap .toMap { display: none; }
     if (r.dim) why.push(r.dim);
     if (state.changed.has(key)) why.push('Modifié depuis ta liste de non facteurs');
     return '<article class="strip' + (r.dim ? ' dim' : '') + (lv ? ' ad' : '') + (done ? ' done' : '') + (note ? ' has-note' : '') + '" data-key="' + esc(key) + '" tabindex="0" role="button" aria-expanded="' + (done ? 'false' : 'true') + '">' +
-      '<div class="sumrow"><div class="sumin"><div class="sumc">' + '<span class="nid">' + esc(key) + '</span><span class="icao">' + esc(locTxt) + '</span><span class="notemk">' + (note ? '📝 ' + esc(note.replace(/\s+/g, ' ').slice(0, 50)) : '') + '</span><span class="snip">' + esc(snip) + '</span><span class="okmark">✓ non facteur</span></div></div></div>' +
+      '<div class="sumrow"><div class="sumin"><div class="sumc">' + nid + '<span class="icao">' + esc(locTxt) + '</span><span class="notemk">' + (note ? '📝 ' + esc(note.replace(/\s+/g, ' ').slice(0, 50)) : '') + '</span><span class="snip">' + esc(snip) + '</span><span class="okmark">✓ non facteur</span></div></div></div>' +
       '<div class="fold"><div class="foldin"><div class="cols">' +
-      '<div class="idc">' + '<span class="nid">' + esc(key) + '</span><span class="icao">' + esc(locTxt) + '</span>' + (pn ? '<span class="plc">' + esc(pn) + '</span>' : '') + (it.section ? '<span class="plc">' + esc(it.section) + '</span>' : '') + '<button type="button" class="maplink" data-map="' + esc(key) + '">Voir sur la carte</button></div>' +
+      '<div class="idc">' + nid + '<span class="icao">' + esc(locTxt) + '</span>' + (pn ? '<span class="plc">' + esc(pn) + '</span>' : '') + (it.section ? '<span class="plc">' + esc(it.section) + '</span>' : '') + '<button type="button" class="maplink" data-map="' + esc(key) + '">Voir sur la carte</button></div>' +
       '<div class="body"><pre class="etext">' + (it.text ? texteHoraires(it, h, kw) : esc(it.raw || '(texte vide)')) + '</pre>' +
       (it.schedule ? '<p class="sched">' + schedHtml(it, h) + '</p>' : '') +
       (it.lowerTxt || it.upperTxt ? '<p class="lim">Limites : ' + esc(it.lowerTxt || '—') + ' → ' + esc(it.upperTxt || '—') + '</p>' : '') +
@@ -1296,7 +1299,7 @@ html.fullmap .toMap { display: none; }
       '<div class="mp-head"><span class="mp-dot" aria-hidden="true"></span><div class="mp-t"><b>' + esc(e.key) + '</b><span>' + esc(sub) + '</span></div>' +
       (n > 1 ? '<div class="mp-nav"><button type="button" data-pp="-1" aria-label="NOTAM précédent">‹</button><span>' + (POP.i + 1) + '/' + n + '</span><button type="button" data-pp="1" aria-label="NOTAM suivant">›</button></div>' : '') +
       '<button type="button" class="mp-x" data-pp="x" aria-label="Fermer">✕</button></div>' +
-      '<div class="mp-tags">' + (cat.label ? '<span class="mp-cat">' + esc(cat.label) + '</span>' : '') + '<span>' + esc(C.fmtDate(it.start)) + ' → ' + esc(end) + '</span>' + (e.done ? '<span class="mp-nf">✓ non facteur</span>' : '') + '</div>' +
+      '<div class="mp-tags">' + (state.neufs.has(e.key) ? '<span class="mp-neuf">Nouveau</span>' : '') + (cat.label ? '<span class="mp-cat">' + esc(cat.label) + '</span>' : '') + '<span>' + esc(C.fmtDate(it.start)) + ' → ' + esc(end) + '</span>' + (e.done ? '<span class="mp-nf">✓ non facteur</span>' : '') + '</div>' +
       '<div class="mp-body"><pre class="etext">' + (it.text ? texteHoraires(it, h, kw) : esc(it.raw || '(texte vide)')) + '</pre>' + notes.join('') + '</div>' +
       '<div class="mp-foot">' + (n > 1 ? '<span class="mp-dots" aria-hidden="true">' + POP.list.map(function (x, i) { return '<i' + (i === POP.i ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '') +
       '<button type="button" class="mp-go" data-pp="go">Voir dans la liste ›</button></div></div>';
@@ -2178,7 +2181,7 @@ html.fullmap .toMap { display: none; }
       pages = (text.match(/SOFIA-Briefing/gi) || []).length;
       var a = C.analyze(text);
       if (!a.total) throw new Error('vide');
-      var r = adopt(a); state.fileName = file.name; state.pages = pages; state.source = 'pdf'; majMode();
+      var r = adopt(a); state.fileName = file.name; state.pages = pages; state.source = 'pdf'; state.neufs = new Set(); majMode();
       await progFin('ok');
       render();
       var h = a.header || {};
@@ -2285,6 +2288,37 @@ html.fullmap .toMap { display: none; }
     });
     return r;
   }
+  /* ---------- « Nouveau » : NOTAM absent du briefing précédent ----------
+     On compare les listes de contrôle SOFIA complètes (toutes FIR, tous aérodromes) : changer de FIR, de modèle ou de créneau
+     ne crée donc pas de faux nouveaux. Le serveur ne garde que le jour même et le lendemain : l'appareil retient
+     les dernières listes lues { jour: { f: fichiers, n: numéros } }. */
+  var CLE_JOURS = 'eb_notam_jours';
+  function listeJour(c) {
+    var n = {};
+    Object.keys(c).forEach(function (f) { c[f].forEach(function (e) { n[e[0]] = 1; }); });
+    return { f: Object.keys(c), n: Object.keys(n).join(' ') };
+  }
+  function retenirJours(ctrl) {
+    var m = lireJSON(CLE_JOURS, {}) || {};
+    Object.keys(ctrl).forEach(function (d) { m[d] = listeJour(ctrl[d]); });
+    Object.keys(m).sort().slice(0, -4).forEach(function (d) { delete m[d]; });
+    store.set(CLE_JOURS, JSON.stringify(m));
+    return m;
+  }
+  /* briefing le plus récent avant « jour » ; un fichier qui manquait ce jour-là ne permet pas de conclure : ses NOTAM ne sont pas signalés */
+  function chercherNeufs(ctrl, jour, m) {
+    var ref = Object.keys(m).filter(function (d) { return d < jour; }).sort().pop(), r = { ref: ref || '', neufs: new Set(), sans: [] };
+    if (!ref || !ctrl[jour]) return r;
+    var avant = new Set(m[ref].n.split(' '));
+    Object.keys(ctrl).forEach(function (d) {
+      if (d < jour) return;
+      Object.keys(ctrl[d]).forEach(function (f) {
+        if (m[ref].f.indexOf(f) < 0) { if (r.sans.indexOf(f) < 0) r.sans.push(f); return; }
+        ctrl[d][f].forEach(function (e) { if (!avant.has(e[0])) r.neufs.add(e[0]); });
+      });
+    });
+    return r;
+  }
   var brief = { cours: false };
   function nomFichier(f, plusieursJours) {
     var m = /^FIR_([A-Z]{4})/.exec(f.f), n = /^AD_0*(\d+)/.exec(f.f);
@@ -2325,7 +2359,8 @@ html.fullmap .toMap { display: none; }
       if (!fic.length) throw new Error('rien');
       var ctrl = {};
       prog(12, 'Liste de contrôle SOFIA');
-      await Promise.all(jours.map(function (J) {
+      var veille = new Date(Date.parse(jour) - 864e5).toISOString().slice(0, 10);   // pour signaler les nouveaux NOTAM
+      await Promise.all(jours.concat({ d: veille, idx: {} }).map(function (J) {
         return fetch(BASE_NOTAM + J.d + '/controle.json?t=' + encodeURIComponent(J.idx.produit || ''), { cache: J.idx.produit ? 'force-cache' : 'no-store' })
           .then(function (x) { return x.ok ? x.json() : null; }).then(function (c) { if (c) ctrl[J.d] = c; }).catch(function () {});
       }));
@@ -2357,6 +2392,7 @@ html.fullmap .toMap { display: none; }
         production: idx.produit ? new Date(idx.produit) : (a.header && a.header.production), firs: g.firs,
         departure: g.cr.debut, durationMin: Math.round((g.cr.fin - g.cr.debut) / 6e4), to: g.cr.fin });
       var r = adopt(a); state.fileName = 'Briefing du ' + jour.split('-').reverse().join('/'); state.pages = 0; state.source = 'auto'; majMode();
+      var nv = chercherNeufs(ctrl, jour, retenirJours(ctrl)); state.neufs = nv.neufs;
       var v = controler(brut, a, fic, ctrl, g.ads, g.cr);
       var anomalies = v.nonLus.length + v.dates.length + v.caches.length;
       await progFin('ok');
@@ -2368,6 +2404,11 @@ html.fullmap .toMap { display: none; }
           + (v.dates.length ? v.dates.length + ' NOTAM aux dates mal lues (' + v.dates.slice(0, 12).join(' ') + ') ' : '')
           + (v.caches.length ? v.caches.length + ' NOTAM concernant le vol non affichés (' + v.caches.slice(0, 12).join(' ') + ') ' : '')
           + '— consulte le PDF SOFIA pour ces NOTAM.', 'err']);
+      if (nv.ref && ctrl[jour]) {
+        var nn = a.results.filter(function (x) { return nv.neufs.has(keyOf(x.item)); }).length, dRef = nv.ref.split('-').reverse().join('/');
+        notes.push([(nn ? nn + (nn > 1 ? ' nouveaux' : ' nouveau') : 'Aucun nouveau') + ' NOTAM depuis le briefing du ' + dRef + '.'
+          + (nv.sans.length ? ' Comparaison impossible pour : ' + nv.sans.map(function (f) { return nomFichier({ f: f }); }).join(', ') + '.' : ''), '']);
+      } else if (ctrl[jour]) notes.push(['Pas encore de briefing précédent sur cet appareil : les nouveaux NOTAM seront signalés à partir du prochain.', '']);
       if (manqueSuivant) notes.push(['Le créneau passe minuit et le briefing du ' + manqueSuivant + ' n’est pas encore disponible.', 'att']);
       if (horsListe.length) notes.push(['Non couverts par le briefing du jour : ' + horsListe.join(' ') + '. Importe le PDF SOFIA pour eux (Réglages).', 'att']);
       if (jours.length > 1) notes.push(['Créneau après minuit : briefing du ' + jours[1].d.split('-').reverse().join('/') + ' ajouté.', '']);

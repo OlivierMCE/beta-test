@@ -43,6 +43,10 @@ En haut de la page NOTAM, la carte du briefing indique la source (automatique, m
 **contrôle** (chaque NOTAM annoncé par SOFIA a bien été lu et affiché), la date de **création** et la période de
 **validité**. Pendant le chargement, une barre de progression remplace le compteur de fichiers.
 
+La mention **Nouveau** signale un NOTAM absent du briefing précédent. L'appli compare les listes `controle.json` complètes ;
+comme la branche `notam` ne garde que le jour même et le lendemain, l'appareil retient les 4 dernières (localStorage
+`eb_notam_jours`). La date du briefing comparé est indiquée dans la carte du briefing. Pas de mention sur un PDF importé.
+
 Dans les Réglages, la rubrique **Briefing NOTAM** regroupe l'import manuel : le switch **Mode manuel** coupe le
 chargement automatique (on importe soi-même le PDF SOFIA), et le bouton « Choisir un PDF » reste disponible en mode
 automatique. Un PDF importé à la main n'est pas remplacé par le briefing automatique, sauf en appuyant sur
