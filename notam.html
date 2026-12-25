@@ -190,7 +190,7 @@ input[type="search"]::placeholder { color: var(--muted); opacity: .8; }
 .cols > .when { grid-area: when; display: grid; gap: 1px; align-content: start; font-size: 13px; font-variant-numeric: tabular-nums; }
 .nid { font-family: var(--font-mono); font-weight: 600; font-size: 12.5px; overflow-wrap: anywhere; }
 .strip:not(.ad) .cols > .idc .nid::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--tone); margin-right: 7px; vertical-align: 1px; }
-.neuf { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 980px; background: var(--accent-soft); color: var(--t-blue); font: 650 11px/1.5 var(--font); letter-spacing: 0; white-space: nowrap; vertical-align: 1px; }
+.neuf { display: inline-block; padding: 1px 8px; border-radius: 980px; background: var(--accent-soft); color: var(--t-blue); font: 650 11px/1.5 var(--font); letter-spacing: 0; white-space: nowrap; vertical-align: 1px; }
 .icao { font-size: 19px; font-weight: 650; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .plc { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; line-height: 1.35; }
 .etext { margin: 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -911,7 +911,7 @@ html.fullmap .toMap { display: none; }
     var end = it.perm ? 'PERM' : C.fmtDate(it.end) + (it.est ? ' EST' : '');
     var note = state.notes.get(key) || '';
     var noteHtml = '<div class="noterow">' + (note ? '<textarea class="notebox" data-note="' + esc(key) + '" rows="2" placeholder="Note…" aria-label="Note sur ce NOTAM">' + esc(note) + '</textarea>' : '<button type="button" class="btn small addnote" data-note-add="' + esc(key) + '">＋ Note</button>') + '</div>';
-    var nid = '<span class="nid">' + esc(key) + (state.neufs.has(key) ? '<span class="neuf">Nouveau</span>' : '') + '</span>';
+    var nid = '<span class="nid">' + esc(key) + (state.neufs.has(key) ? ' <span class="neuf">Nouveau</span>' : '') + '</span>';
     var snip = (it.text || it.raw || '').replace(/\s+/g, ' ').slice(0, 160);
     var why = [];
     var h = it.text ? horaires(it) : null;
