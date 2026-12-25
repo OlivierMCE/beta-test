@@ -74,7 +74,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 .rq{display:flex;align-items:center;gap:8px;flex:none}
 .rq label{flex:1;display:flex;align-items:center;gap:7px;background:var(--fill);border-radius:10px;padding:0 10px;color:var(--sub)}.rq label:focus-within{box-shadow:inset 0 0 0 1.5px var(--blue)}
 .rq svg{width:17px;height:17px;flex:none}.rq input{background:none;padding:9px 0;border-radius:0;outline:0!important;-webkit-appearance:none;appearance:none}.rq input::-webkit-search-cancel-button{display:none}
-#rech-l{overflow:auto;overscroll-behavior:contain;margin-top:4px}#rech-l .ph{margin:10px 6px 4px}#rech-l .exp{margin:10px 6px 6px}
+#rech-l{overflow:auto;overscroll-behavior:contain;margin-top:4px}#rech-l:empty{display:none}#rech-l .ph{margin:10px 6px 4px}#rech-l .exp{margin:10px 6px 6px}
 .rr{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:5px 6px;border:0;border-radius:9px;background:transparent;text-align:left}
 .rr:focus-visible{outline-offset:-2px}.rr.part{padding-left:22px}@media (hover:hover){.rr:hover{background:var(--soft)}}
 .rr .tg{flex:none;min-width:42px;text-align:center;font:700 11px/1 -apple-system,sans-serif;color:#fff;border-radius:6px;padding:5px 6px}
@@ -1089,7 +1089,7 @@ $('info-add').addEventListener('click', () => { fermerInfo(); ajouter(infoP, inf
   function chercher() {
     if ($('rech').hidden) return;
     const texte = $('rech-q').value; trouves = [];
-    if (norme(texte).length < 2) { $('rech-l').innerHTML = '<p class="exp">Par exemple : Saintes, LFBG ou R 205.</p>'; return; }
+    if (norme(texte).length < 2) { $('rech-l').innerHTML = ''; return; }
     const l = resultats(texte);
     $('rech-l').innerHTML = l.map(s => `<div class="ph">${s.titre}</div>` + s.l.map(r => ligne(r) + (r.g && !r.z && r.g.l.length > 1 && r.g.l.length <= 8 && s.l.length <= 3 ? r.g.l.map(z => ligne({ g: r.g, z, nom: z.n }, true)).join('') : '')).join('')
       + (s.plus ? '<p class="exp">Autres résultats : précise ta recherche.</p>' : '')).join('') || `<p class="exp">${/^CTR\b/.test(norme(texte)) ? 'Les CTR ne sont pas encore dans les données de la carte.' : villes || !demandees ? 'Aucun résultat.' : 'Recherche…'}</p>`;
