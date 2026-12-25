@@ -66,6 +66,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 .ligne::after{content:"";width:12px;height:12px;flex:none;order:3}
 .ligne[aria-checked=true]::after{background:var(--blue);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
 .ligne span.t{flex:1}
+.epingle{display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none}
+.epingle b{font:700 13px/1.2 -apple-system,sans-serif;color:#fff;background:#0071e3;border-radius:7px;padding:3px 8px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.epingle svg{width:27px;height:36px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}.epingle path{fill:#0071e3;stroke:#fff;stroke-width:1.8}.epingle circle{fill:#fff}
 /* recherche : ville, aérodrome ou zone ; en haut de l'écran, pour rester visible au-dessus du clavier */
 #rech{top:10px;left:max(10px,env(safe-area-inset-left));width:min(400px,calc(100% - max(10px,env(safe-area-inset-left)) - max(10px,env(safe-area-inset-right))));max-height:min(520px,calc(100% - 20px));z-index:970;padding:8px;display:flex;flex-direction:column;animation:ouvre .32s var(--ressort) both;transform-origin:top left;background:var(--bg)}
 .rq{display:flex;align-items:center;gap:8px;flex:none}
@@ -718,12 +721,8 @@ pret.then(() => {
   map.addLayer({ id: 'ad-nom', type: 'symbol', source: 'ads', minzoom: 7.5, layout: {
     'text-field': ['get', 'id'], 'text-font': ['Open Sans Bold'], 'text-size': 11, 'text-anchor': 'left', 'text-offset': [0.9, 0], 'text-optional': true },
     paint: { 'text-color': '#123a75', 'text-halo-color': 'rgba(255,255,255,.92)', 'text-halo-width': 1.6 } });
-  /* résultat de la recherche : anneau et nom pour un lieu, contour de toutes les parties pour une zone */
-  map.addLayer({ id: 'cible-l', type: 'line', source: 'cible', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'line-color': ['get', 'c'], 'line-width': 2, 'line-dasharray': [3, 2] } }, 'surb-f');
-  map.addLayer({ id: 'cible-p', type: 'circle', source: 'cible', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 17, 'circle-color': '#0071e3', 'circle-opacity': .16, 'circle-stroke-color': '#0071e3', 'circle-stroke-width': 3.5 } });
-  map.addLayer({ id: 'cible-n', type: 'symbol', source: 'cible', filter: ['==', ['geometry-type'], 'Point'], layout: {
-    'text-field': ['get', 'nom'], 'text-font': ['Open Sans Bold'], 'text-size': 14, 'text-anchor': 'bottom', 'text-offset': [0, -1.6], 'text-allow-overlap': true, 'text-ignore-placement': true },
-    paint: { 'text-color': '#0058b0', 'text-halo-color': '#fff', 'text-halo-width': 2 } });
+  /* zone trouvée par la recherche : contour de toutes ses parties */
+  map.addLayer({ id: 'cible-l', type: 'line', source: 'cible', paint: { 'line-color': ['get', 'c'], 'line-width': 2, 'line-dasharray': [3, 2] } }, 'surb-f');
   visibilite();
 });
 const donner = (id, data) => { if (id === 'surb') respirer(!!(data && data.type === 'Feature')); return pret.then(() => map.getSource(id).setData(data)); };
@@ -929,7 +928,7 @@ $('info-ad').addEventListener('click', e => {
 });
 $('info-ret').addEventListener('click', () => vueAd(infoAd));
 function montrerInfo(p, ad, place) {                        // place : la carte vient d'être placée par la recherche
-  donner('cible', VIDEFC); estomper(false); infoParties = false;
+  donner('cible', VIDEFC); epingler(null); estomper(false); infoParties = false;
   infoP = p; infoAd = ad || null;
   const on = Object.fromEntries(COUCHES.map(k => [k.id, k.on]));
   /* de la plus basse à la plus haute : un glissement vers le haut passe à la zone du dessus */
@@ -999,7 +998,16 @@ $('info-bas').addEventListener('click', zonePrecedente);
   /* clavier : flèches gauche et droite quand la fiche est ouverte */
   addEventListener('keydown', e => { if ($('info').hidden || !$('info-ad').hidden || e.target.closest && e.target.closest('input,textarea')) return; if (e.key === 'ArrowRight') zoneSuivante(); if (e.key === 'ArrowLeft') zonePrecedente(); });
 }
-function fermerInfo() { $('info').hidden = true; donner('surb', VIDEFC); donner('cible', VIDEFC); estomper(false); }
+function fermerInfo() { $('info').hidden = true; donner('surb', VIDEFC); donner('cible', VIDEFC); epingler(null); estomper(false); }
+/* ville ou aérodrome trouvé par la recherche : une épingle, pas un cercle, qu'on prendrait pour une zone */
+let epingle = null;
+function epingler(p, nom) {
+  if (epingle) { epingle.remove(); epingle = null; }
+  if (!p) return;
+  const e = document.createElement('div'); e.className = 'epingle';
+  e.innerHTML = `<b>${esc(nom)}</b><svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 31C12 31 22.5 18.6 22.5 11.5a10.5 10.5 0 0 0-21 0C1.5 18.6 12 31 12 31z"/><circle cx="12" cy="11.5" r="4"/></svg>`;
+  epingle = new maplibregl.Marker({ element: e, anchor: 'bottom' }).setLngLat(ll(p)).addTo(map);
+}
 /* zone trouvée par la recherche : les autres contours s'effacent à moitié tant que sa fiche est ouverte */
 function estomper(on) {
   pret.then(() => COUCHES.filter(estZone).forEach(k => { map.setPaintProperty(k.id + '-l', 'line-opacity', on ? .22 : .8); map.setPaintProperty(k.id + '-f', 'fill-opacity', on ? 0 : .03); }));
@@ -1090,7 +1098,7 @@ $('info-add').addEventListener('click', () => { fermerInfo(); ajouter(infoP, inf
   /* place la carte : le résultat reste visible au-dessus de la fiche, qui occupe le bas de l'écran */
   const marges = () => { const h = map.getContainer().clientHeight; return { top: Math.min(70, h * .12), bottom: h * .48, left: 24, right: 62 }; };
   function aller(r) {
-    fermerRech(); fermerMenu(); fermerRoute(); if (ouvert != null) fermerWp(); enleverRegle();
+    epingler(null); fermerRech(); fermerMenu(); fermerRoute(); if (ouvert != null) fermerWp(); enleverRegle();
     if (r.g) {
       const l = r.g.l, bb = new maplibregl.LngLatBounds(); (r.z ? [r.z] : l).forEach(z => z.p.forEach(a => a.forEach(p => bb.extend(ll(p)))));
       infoP = null; infoAd = null; infoZ = l; infoParties = true;
@@ -1103,7 +1111,7 @@ $('info-add').addEventListener('click', () => { fermerInfo(); ajouter(infoP, inf
     }
     const v = r.ville, a = r.ad || { ville: true, id: v.nom.slice(0, 24), nom: v.nom, dep: v.dep, p: v.p };
     montrerInfo(a.p, a, true);
-    donner('cible', { type: 'Feature', properties: { nom: a.id }, geometry: { type: 'Point', coordinates: ll(a.p) } });
+    epingler(a.p, a.id);
     map.fitBounds([ll(a.p), ll(a.p)], { padding: marges(), maxZoom: 10.5, duration: 900 });
   }
   $('btn-rech').addEventListener('click', () => {
