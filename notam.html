@@ -34,6 +34,7 @@
   --t-amber: #B25000; --t-amber-bg: rgba(255,149,0,.14);
   --t-slate: #3E566F; --t-slate-bg: rgba(62,86,111,.12);
   --t-blue: #0058B0; --t-blue-bg: rgba(0,113,227,.12);
+  --neuf: #B0126A; --neuf-bg: rgba(233,30,140,.13);
   --t-green: #1D7A38; --t-green-bg: rgba(52,199,89,.16);
   --t-grey: #6E6E73; --t-grey-bg: rgba(120,120,128,.12);
   --t-ink: #1D1D1F; --t-ink-bg: rgba(0,0,0,.07);
@@ -54,7 +55,7 @@
     --ok: #4CD964; --ok-bg: rgba(52,199,89,.16); --err: #FF6961; --err-bg: rgba(255,69,58,.16);
     --shadow: 0 0 0 rgba(0,0,0,0); --shadow-hover: 0 0 0 rgba(0,0,0,0);
     --t-red: #FF6961; --t-red-bg: rgba(255,69,58,.18); --t-amber: #FFB340; --t-amber-bg: rgba(255,159,10,.18);
-    --t-slate: #A9BED4; --t-slate-bg: rgba(140,170,200,.16); --t-blue: #64A8FF; --t-blue-bg: rgba(10,132,255,.20);
+    --t-slate: #A9BED4; --t-slate-bg: rgba(140,170,200,.16); --t-blue: #64A8FF; --t-blue-bg: rgba(10,132,255,.20); --neuf: #FF85BE; --neuf-bg: rgba(255,60,150,.22);
     --t-green: #5FDB7E; --t-green-bg: rgba(48,209,88,.18); --t-grey: #A1A1A6; --t-grey-bg: rgba(160,160,170,.16);
     --t-ink: #F5F5F7; --t-ink-bg: rgba(255,255,255,.12); --t-violet: #C7A6F0; --t-violet-bg: rgba(190,130,255,.18);
     --t-brown: #E0B88F; --t-brown-bg: rgba(210,160,100,.18);
@@ -73,7 +74,7 @@
   --ok: #4CD964; --ok-bg: rgba(52,199,89,.16); --err: #FF6961; --err-bg: rgba(255,69,58,.16);
   --shadow: 0 0 0 rgba(0,0,0,0); --shadow-hover: 0 0 0 rgba(0,0,0,0);
   --t-red: #FF6961; --t-red-bg: rgba(255,69,58,.18); --t-amber: #FFB340; --t-amber-bg: rgba(255,159,10,.18);
-  --t-slate: #A9BED4; --t-slate-bg: rgba(140,170,200,.16); --t-blue: #64A8FF; --t-blue-bg: rgba(10,132,255,.20);
+  --t-slate: #A9BED4; --t-slate-bg: rgba(140,170,200,.16); --t-blue: #64A8FF; --t-blue-bg: rgba(10,132,255,.20); --neuf: #FF85BE; --neuf-bg: rgba(255,60,150,.22);
   --t-green: #5FDB7E; --t-green-bg: rgba(48,209,88,.18); --t-grey: #A1A1A6; --t-grey-bg: rgba(160,160,170,.16);
   --t-ink: #F5F5F7; --t-ink-bg: rgba(255,255,255,.12); --t-violet: #C7A6F0; --t-violet-bg: rgba(190,130,255,.18);
   --t-brown: #E0B88F; --t-brown-bg: rgba(210,160,100,.18);
@@ -190,7 +191,7 @@ input[type="search"]::placeholder { color: var(--muted); opacity: .8; }
 .cols > .when { grid-area: when; display: grid; gap: 1px; align-content: start; font-size: 13px; font-variant-numeric: tabular-nums; }
 .nid { font-family: var(--font-mono); font-weight: 600; font-size: 12.5px; overflow-wrap: anywhere; }
 .strip:not(.ad) .cols > .idc .nid::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--tone); margin-right: 7px; vertical-align: 1px; }
-.neuf { display: inline-block; padding: 1px 8px; border-radius: 980px; background: var(--accent-soft); color: var(--t-blue); font: 650 11px/1.5 var(--font); letter-spacing: 0; white-space: nowrap; vertical-align: 1px; }
+.neuf { display: inline-block; padding: 1px 8px; border-radius: 980px; background: var(--neuf-bg); color: var(--neuf); font: 650 11px/1.5 var(--font); letter-spacing: 0; white-space: nowrap; vertical-align: 1px; }
 .icao { font-size: 19px; font-weight: 650; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .plc { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; line-height: 1.35; }
 .etext { margin: 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -605,7 +606,7 @@ html.fullmap .toMap { display: none; }
 .mp-tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 8px 18px; }
 .mp-tags span { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; background: var(--fill); color: var(--muted); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
 .mp-tags .mp-cat { background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c); }
-.mp-tags .mp-neuf { background: var(--accent-soft); color: var(--t-blue); }
+.mp-tags .mp-neuf { background: var(--neuf-bg); color: var(--neuf); }
 .mp-tags .mp-nf { background: var(--ok-bg); color: var(--ok); }
 .mp-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 2px 16px 10px 18px; display: grid; gap: 8px; align-content: start;
   -webkit-mask-image: linear-gradient(#000 calc(100% - 14px), transparent); mask-image: linear-gradient(#000 calc(100% - 14px), transparent); }
