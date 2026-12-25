@@ -98,6 +98,20 @@ Le workflow `.github/workflows/cartes-meteo.yml` (lancé toutes les 30 minutes p
 
 Adresse de la météo : `https://raw.githubusercontent.com/OlivierMCE/EasyNotam/cartes/cartes/meteo.json`.
 
+## Contrôle du détourage des zones
+
+Trois sources donnent les contours : les coordonnées du NOTAM, les zones de l'AIP (`zones.js`, `build_zones.py`) et celles des SUP AIP
+(`supzones.js`, `supzones.py`). `shapesOf` dans `notam-core.js` choisit lesquelles dessiner pour chaque NOTAM.
+
+- `python verifier_zones.py` compare `supzones.js` aux PDF du dossier `supaip/` (zones manquantes, noms, sommets perdus, contours qui se
+  recoupent) ; avec `--aip`, il relit aussi l'eAIP en vigueur et vérifie que `zones.js` lui correspond.
+- `node verifier_notam.cjs <dossier>` contrôle les NOTAM de briefings enregistrés (branche `notam`, un dossier par jour) : rayon ou
+  coordonnées non lus, SUP AIP sans contour, contour loin du point publié.
+
+Les deux ne modifient aucun fichier et sortent en erreur s'il y a quelque chose à vérifier. Les tronçons « côte atlantique » suivent
+`frontiere.json` ; « limite des eaux territoriales » est une approximation (12 NM au large, raccordée aux points publiés).
+Les CTR de l'AIP ne sont pas dans `zones.js`.
+
 ## Pistes et minimas IFR
 
 `build_terrains.py` construit `terrains.json`, lancé chaque matin par le workflow « Mise à jour des SUP AIP et des zones »,

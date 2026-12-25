@@ -3,12 +3,13 @@
 Lit les PDF du dossier supaip/. Ne relit que les PDF nouveaux."""
 import json, math, os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from build_zones import polygones, cercle, rayon_nm
+from aerodromes import en_vigueur
+from build_zones import SITE, cercle, dossier_airac, get, polygones, rayon_nm, texte
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 DOSSIER = os.path.join(ICI, 'supaip')
 SORTIE = os.path.join(ICI, 'supzones.js')
-VERSION = 14  # à augmenter quand la lecture est améliorée : tout est relu
+VERSION = 15  # à augmenter quand la lecture est améliorée : tout est relu
 RE_FICHIER = re.compile(r'SUP-AIP-(\d+)-(\d{4})\.pdf$')
 
 # ---------- liens avec l'AIP : positions d'aérodromes, radiales, renvois vers des zones publiées ----------
@@ -88,35 +89,67 @@ def refs_aip(t):
     zs = zs.get('z', []) if isinstance(zs, dict) else []
     if not zs:
         return []
-    par_cle = {z['k']: z for z in zs}
+    par_cle = {}                                   # « R205 » → toutes ses parties (« R205/11 », « R205/2 »…)
+    for z in zs:
+        par_cle.setdefault(z['k'].split('/')[0], []).append(z)
     out, vus = [], set()
 
-    def ajoute(z):
-        if z['k'] not in vus:
-            vus.add(z['k'])
-            out.append(z)
+    def ajoute(l):
+        for z in l:
+            if z['k'] not in vus:
+                vus.add(z['k'])
+                out.append(z)
     for m in re.finditer(r'LF[\s-]*(R|D|P|TRA|TSA|CBA)[\s-]*(\d{1,4})\s*([A-Z]{0,2}\d?)(?![A-Za-z0-9])', t):
         tete, lettres = m.group(1) + m.group(2), m.group(3).upper()
         if tete + lettres in par_cle:
             ajoute(par_cle[tete + lettres])
         elif lettres == '' or not any(k.startswith(tete + lettres) for k in par_cle):
-            for k, z in par_cle.items():
-                if k == tete or (k.startswith(tete) and re.fullmatch(r'[A-Z]{1,2}\d?', k[len(tete):])):
-                    ajoute(z)
+            for k, l in par_cle.items():
+                if k == tete or (k.startswith(tete) and re.fullmatch(r'[A-Y]{1,2}\d?', k[len(tete):])):
+                    ajoute(l)
+        for x in re.findall(r'[A-Z]{1,2}\d?', (re.match(r'(?:\s*(?:,|/|et\b)\s*[A-Z]{1,2}\d?(?![A-Za-z0-9]))+', t[m.end():]) or [''])[0]):      # « LF-D 54 CN et CS »
+            if tete + x in par_cle:
+                ajoute(par_cle[tete + x])
     for m in re.finditer(r'\b(TMA|CTA)\s+([A-ZÀ-Ý][A-ZÀ-Ý\' -]{2,24}?)(?=\s*(?:[.,;(]|$|\d|publi|et\b|\n))', t):
         base = _norm(m.group(1) + ' ' + m.group(2))
         for z in zs:
             if _norm(z.get('b') or z.get('n') or '') == base:
-                ajoute(z)
+                ajoute([z])
     polys = []
     for z in out:
         polys += z['p']
     return polys
 
 
+_CTR = {}
+
+
+def ctr_ad(code):
+    """Contour de la CTR d'un aérodrome, lu dans l'eAIP (AD 2.17) : les CTR ne sont pas dans zones.js. Liste vide si la page est illisible."""
+    if code not in _CTR:
+        _CTR[code] = []
+        try:
+            nom, airac = dossier_airac()
+            page = get('%s/media/dvd/%s/FRANCE/AIRAC-%s/html/eAIP/FR-AD-2.%s-fr-FR.html' % (SITE, nom, airac, code), essais=2).decode('utf-8', 'replace')
+            page = en_vigueur(page)
+            i = page.find('AD 2.17')
+            j = page.find('AD 2.18', i + 10)
+            t = texte(page[i:j]) if 0 <= i < j else ''
+            m = re.search(r'\bCTR\b(.*)', t)
+            _CTR[code] = polygones(m.group(1))[:1] if m else []
+        except Exception as e:
+            print('  CTR', code, ':', e)
+    return _CTR[code]
+
+
 def polys_ou_ref(t):
     p = polygones(substituer(t))
-    return p or [[(a, b) for a, b in q] for q in refs_aip(t)]
+    if p:
+        return p
+    m = re.search(r'identiques?\s+(?:à|a)\s+(?:la|celles?\s+de\s+la)\s+CTR\b[^()]{0,60}\((LF[A-Z]{2})\)', t, re.I)
+    if m:
+        return ctr_ad(m.group(1).upper())
+    return [[(a, b) for a, b in q] for q in refs_aip(t)]
 
 
 
@@ -306,6 +339,11 @@ def meilleur(chemin):
         cand.append(zones_tableau(chemin))
     except Exception as e:
         print('  tableau:', e)
+    try:
+        titres = zones_titres(chemin)
+    except Exception as e:
+        print('  intertitres:', e)
+        titres = []
     # on écarte les « zones » dont le nom est un mot de description (arc, cercle, limites…) : lecture ratée
     cand = [[o for o in z if not re.match(r'\s*(arc|cercle|limites?|lat[ée]rales?)\b', o['n'], re.I)] for z in cand]
 
@@ -340,6 +378,17 @@ def meilleur(chemin):
                 best.append(o)
                 connus += [_sig(p) for p in neufs]
                 sommets |= {tuple(p[0]) for p in neufs}
+    # zone nommée dans un intertitre et absente jusqu'ici, même si elle est voisine et de même taille qu'une autre :
+    # il faut un nom nouveau et au moins la moitié de sommets nouveaux
+    noms = {_norm(o['n']) for o in best}
+    points = {tuple(q) for o in best for p in o['p'] for q in p}
+    for o in titres if best else []:
+        if o['p'] and not nom_faible(o['n']) and _norm(o['n']) not in noms and not any(_croise(p) for p in o['p']):
+            q = [tuple(v) for p in o['p'] for v in p]
+            if sum(v not in points for v in q) * 2 >= len(q):
+                best.append(o)
+                noms.add(_norm(o['n']))
+                points |= set(q)
     # noms collés (« CTR … TMA … 1 TMA … 2 ») : on reprend le nom de la même zone lue colonne par colonne
     propres = [o for z in cand if z is not best for o in z if o['n'].strip() and not colle(o['n'])]
     for o in best:
@@ -355,10 +404,12 @@ def meilleur(chemin):
     # en-têtes et pieds de page collés au nom (« SUP AIP 045/26 », « Page 2/4 », « Date de publication : … »)
     for o in best:
         o['n'] = re.sub(r'^(?:SUP AIP(?: AIRAC)?\s+(?:N°\s*)?\d+/\d+\s*|Page \d+/\d+\s*|Date (?:AIRAC|de publication)\s*:\s*\d{1,2} [A-Z]{3} \d{4}\s*)+', '', o['n'])
-    if len(best) == 1 and not best[0]['n'].strip():
+    reparer_noms(best, titres)
+    if len(best) == 1 and nom_faible(best[0]['n']):
         try:
-            t = subprocess.run(['pdftotext', '-layout', chemin, '-'], capture_output=True, text=True).stdout
+            t = layout(chemin)
             m = re.search(r"\b((?:ZRT|ZDT|ZIT|TSA|TRA)(?:/(?:ZRT|ZDT))?\s+['‘’\"][^'‘’\"\n]{2,40}['‘’\"])", t)
+            m = m or re.search(r'^\s+((?:ZRT|ZDT|ZIT|TSA|TRA)\s+[^\s(].{2,50}?)\s*$', t, re.M)       # titre au-dessus de la carte
             if m:
                 best[0]['n'] = m.group(1).strip()
         except Exception:
@@ -494,6 +545,73 @@ def zones_positions(chemin):
     return out
 
 
+RE_LL = re.compile(r'LIMITES\s+LAT[ÉE]RALES(?!\s*(?:ET|/)\s*(?:LIMITES\s+)?VERTICALES)', re.I)
+RE_BORD = re.compile(r'Date de publication\s*:|^\s*(?:Page \d+/\d+.*|FR|©?\s*SIA|©)\s*$')
+
+
+def layout(chemin):
+    return subprocess.run(['pdftotext', '-layout', chemin, '-'], capture_output=True, text=True).stdout
+
+
+def zones_titres(chemin):
+    """Zones repérées par leurs intertitres : une ligne « LIMITES LATÉRALES » (une fois par colonne), le nom de chaque zone
+    juste au-dessus, ses sommets en dessous jusqu'à « LIMITES VERTICALES ». Une entrée par intertitre, même sans contour lisible."""
+    lignes = ['' if RE_BORD.search(l) else l for l in layout(chemin).replace('\x0c', '\n').split('\n')]
+
+    def segs(l):
+        return [((m.start() + m.end()) / 2, m.group(0).strip()) for m in re.finditer(r'\S+(?: {1,2}\S+)*', l)]
+
+    out = []
+    for i, l in enumerate(lignes):
+        centres = [(m.start() + m.end()) / 2 for m in RE_LL.finditer(l)]
+        if not centres or re.search(r'°|\w\s*:', l):
+            continue
+
+        def col(x):
+            return min(range(len(centres)), key=lambda c: abs(centres[c] - x))
+        noms = [[] for _ in centres]
+        k, vus = i - 1, 0
+        while k >= 0 and i - k < 9 and vus < 4:          # le nom : jusqu'à 4 lignes au-dessus, la plus haute commence par ZRT, TMA…
+            if re.search(r'LIMITES|AMSL|ASFC|\bSFC\b|\bFL ?\d|°|SERVICES|\w\.\s*$', lignes[k]):
+                break
+            if lignes[k].strip():
+                vus += 1
+                for x, tx in segs(lignes[k]):
+                    if not re.match(r'\(?ERNIP|\(', tx):
+                        noms[col(x)].insert(0, tx)
+            if all(n and RE_TYPE.match(n[0]) for n in noms):
+                break
+            k -= 1
+        corps = [[] for _ in centres]
+        for m in range(i + 1, len(lignes)):
+            if re.search(r'LIMITES\s+(?:VERTICALES|LAT)|ORGANISMES|INFORMATION DES USAGERS|DISPOSITIONS', lignes[m], re.I):
+                break
+            for x, tx in segs(lignes[m]):
+                corps[col(x)].append(tx)
+        for c in range(len(centres)):
+            nom = re.sub(r'\s+', ' ', ' '.join(noms[c])).strip()[:80]
+            polys = polys_ou_ref(' '.join(corps[c]))
+            out.append({'n': nom if RE_TYPE.match(nom) else '', 'p': [[[round(a, 4), round(b, 4)] for a, b in p] for p in polys]})
+    return out
+
+
+def nom_faible(nom):
+    """Nom vide, réduit à « ZRT » ou à une lettre : la lecture ne l'a pas trouvé."""
+    return len(re.sub(RE_TYPE, '', nom).strip(" /'\"«»-")) < 2
+
+
+def reparer_noms(zones, titres):
+    """Noms vides, tronqués ou répétés : remplacés par ceux des intertitres (même contour, à la même place)."""
+    def pris(o):
+        return [q['n'] for q in titres if q['n'] and q['p'] and o['p'] and _proche(o['p'][0], [_sig(q['p'][0])]) and tuple(o['p'][0][0]) == tuple(q['p'][0][0])]
+    noms = [o['n'].strip() for o in zones]
+    for o in zones:
+        if nom_faible(o['n']) or noms.count(o['n'].strip()) > 1:
+            n = pris(o)
+            if n:
+                o['n'] = n[0]
+
+
 def zones_du_texte(t):
     t = re.sub(r'\s+', ' ', t.replace('\xa0', ' '))
     t = re.sub(r'Page \d+/\d+ FR ©? ?SIA SUP AIP \d+/\d+ Date de publication : \d+ \w+ \d{4}', ' ', t)
@@ -517,21 +635,37 @@ def zones_du_texte(t):
     return out
 
 
-MOTS = {'UNE': 1, 'UN': 1, 'DEUX': 2, 'TROIS': 3, 'QUATRE': 4, 'CINQ': 5, 'SIX': 6, 'SEPT': 7, 'HUIT': 8, 'NEUF': 9, 'DIX': 10, 'ONZE': 11, 'DOUZE': 12}
+MOTS = {'UNE': 1, 'UN': 1, 'DEUX': 2, 'TROIS': 3, 'QUATRE': 4, 'CINQ': 5, 'SIX': 6, 'SEPT': 7, 'HUIT': 8, 'NEUF': 9, 'DIX': 10, 'ONZE': 11, 'DOUZE': 12,
+        'TREIZE': 13, 'QUATORZE': 14, 'QUINZE': 15, 'SEIZE': 16, 'DIX-SEPT': 17, 'DIX-HUIT': 18, 'DIX-NEUF': 19, 'VINGT': 20}
 
 
 def attendu(chemin):
     """Nombre de zones annoncé dans le titre du SUP AIP (« création de 16 zones… »), ou None."""
     try:
-        t = subprocess.run(['pdftotext', '-layout', chemin, '-'], capture_output=True, text=True).stdout
+        t = layout(chemin)
     except Exception:
         return None
     t = re.sub(r'\s+', ' ', t.upper())
-    m = re.search(r"CR[ÉE]ATION (?:A TITRE EXP[ÉE]RIMENTAL )?(?:D['’]|DE )\s*(UNE?|\d+|[A-Z]+) (?:NOUVELLES? )?(?:ZONES?|ZRT|ZDT|TSA|TRA|ZIT|ESPACES?)", t)
+    # une zone d'espace aérien, pas une « zone de stationnement »
+    m = re.search(r"CR[ÉE]ATION (?:[ÀA] TITRE EXP[ÉE]RIMENTAL )?(?:D['’]|DE )\s*(UNE?|\d+|[A-Z-]+) (?:NOUVELLES? )?"
+                  r"(?:ZONES? (?:R[ÉE]GLEMENT|INTERDIT|DANGER|R[ÉE]SERV|TEMPOR)|ZRT|ZDT|TSA|TRA|ZIT|ESPACES? A[ÉE]RIEN)", t)
     if not m:
         return None
     w = m.group(1)
     return int(w) if w.isdigit() else MOTS.get(w)
+
+
+def manque(chemin, zones):
+    """(zones lues, zones attendues) si le SUP AIP en annonce plus qu'on n'en a lu, sinon None.
+    Deux repères : le nombre donné dans le titre et le nombre d'intertitres « LIMITES LATÉRALES »."""
+    n, att = sum(len(o['p']) for o in zones), attendu(chemin)
+    if att and n < att:
+        return [n, att]
+    try:
+        noms = {o['n'] for o in zones_titres(chemin) if o['n']}
+    except Exception:
+        return None
+    return [len(zones), len(noms)] if zones and len(zones) < len(noms) else None
 
 
 def main():
@@ -550,7 +684,7 @@ def main():
         if not m:
             continue
         cle = '%s/%s' % (m.group(1).zfill(3), m.group(2))
-        if cle in ancien:
+        if cle in ancien and cle not in chk:       # un SUP aux contours incomplets est relu à chaque passage
             res[cle] = ancien[cle]
             continue
         print('Lecture', f)
@@ -560,10 +694,9 @@ def main():
             print('  erreur', e)
             z = []
         res[cle] = z
-        n = sum(len(o['p']) for o in z)
-        att = attendu(os.path.join(DOSSIER, f))
-        if att and n < att:
-            chk[cle] = [n, att]
+        k = manque(os.path.join(DOSSIER, f), z)
+        if k:
+            chk[cle] = k
         else:
             chk.pop(cle, None)
     res['_chk'] = {k: v for k, v in chk.items() if k in res}

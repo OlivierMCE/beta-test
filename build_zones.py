@@ -13,13 +13,14 @@ UA = {'User-Agent': 'Mozilla/5.0 (compatible; TriNotam-maj/1.0)'}
 
 NUM = r"(\d+)\s*°\s*(\d+)\s*['’′]\s*(\d+(?:[.,]\d+)?)\s*['’\"″”′]{0,2}\s*([NS])\s*[,\-–]?\s*(\d+)\s*°\s*(\d+)\s*['’′]\s*(\d+(?:[.,]\d+)?)\s*['’\"″”′]{0,2}\s*([EWO])"
 RE_TOKEN = re.compile(
-    r'(?P<circ>cercle de (?P<cr>[\d.,]+)\s*(?P<cu>NM|km|m)\s*(?:de rayon\s+)?centr[ée]e?\s+sur\s*:?\s*(?:le point\s*:?\s*)?(?:[A-Z]{4}\s*ARP\s*)?(?:PSN\s*:?\s*)?(?P<cc>' + NUM + r'))'
-    r'|(?P<arc>arc\s+(?:de\s+cercle\s+)?(?:(?P<dir>anti[\s-]?horaire|horaire)\s+)?de\s+(?P<ar>[\d.,]+)\s*(?P<au>NM|km|m)\s*(?:de rayon\s+)?centr[ée]e?\s+sur\s*:?\s*(?:le point\s*:?\s*)?(?:[A-Z]{4}\s*ARP\s*)?(?:PSN\s*:?\s*)?(?P<ac>' + NUM + r'))'
-    r'|(?P<front>fronti[eè]re\b)'
+    r'(?P<circ>cercle de (?P<cr>[\d.,]+)\s*(?P<cu>NM|km|m)\b\s*(?:\([^)]*\)\s*)?(?:de rayon\s+)?centr[ée]e?\s+sur\s*:?\s*(?:le point\s*:?\s*)?(?:[A-Z]{4}\s*ARP\s*)?(?:PSN\s*:?\s*)?(?P<cc>' + NUM + r'))'
+    r'|(?P<arc>arc\s+(?:de\s+cercle\s+)?(?:(?:de\s+)?(?:sens\s+)?(?P<dir>anti[\s-]?horaire|horaire)\s+)?de\s+(?P<ar>[\d.,]+)\s*(?P<au>NM|km|m)\b\s*(?:\([^)]*\)\s*)?(?:de rayon\s+)?centr[ée]e?\s+sur\s*:?\s*(?:le point\s*:?\s*)?(?:[A-Z]{4}\s*ARP\s*)?(?:PSN\s*:?\s*)?(?P<ac>' + NUM + r'))'
+    r'|(?P<front>fronti[eè]re\b|c[ôo]te\s+(?:atlantique|m[ée]dit\w+))'
+    r'|(?P<mer>limites?\s+des\s+eaux\s+territoriales\s+atlantiques?)'
     r'|(?P<v>' + NUM + r')', re.I)
 RE_V = re.compile(NUM)
 # Coordonnées compactes « 495834N, 0040854E » (certaines CBA) : réécrites au format 49°58'34"N 004°08'54"E
-RE_COMPACT = re.compile(r'(?<!\d)(\d{2})(\d{2})(\d{2}(?:[.,]\d+)?)\s*([NS])\s*[,\-–]?\s*(\d{3})(\d{2})(\d{2}(?:[.,]\d+)?)\s*([EWO])(?![A-Za-z])')
+RE_COMPACT = re.compile(r'(?<!\d)(\d{2})(\d{2})(\d{2}(?:[.,]\d+)?)\s*([NS])\s*[,\-–/]?\s*(\d{3})(\d{2})(\d{2}(?:[.,]\d+)?)\s*([EWO])(?![A-Za-z])', re.I)
 
 
 def dms_texte(t):
@@ -28,6 +29,37 @@ def dms_texte(t):
 
 # Contour de la France métropolitaine (IGN, simplifié à ~150 m) pour suivre les tronçons « Frontière franco-... »
 FRONTIERE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'frontiere.json')))
+
+
+def _cumul():
+    """Distance (NM) parcourue le long du contour depuis le premier point ; une valeur de plus pour le tour complet."""
+    c = [0.0]
+    for a, b in zip(FRONTIERE, FRONTIERE[1:] + FRONTIERE[:1]):
+        c.append(c[-1] + math.hypot((a[0] - b[0]) * 60, (a[1] - b[1]) * 60 * math.cos(math.radians(a[0]))))
+    return c
+
+
+CUMUL = _cumul()
+
+
+def le_long_eaux(p0, p1, pas=0.02):
+    """Limite des eaux territoriales entre p0 et p1 sur la façade atlantique : 12 NM au large de la côte,
+    raccordée aux deux points publiés (les lignes de base du SHOM diffèrent un peu du trait de côte)."""
+    def large(lat):
+        k = math.cos(math.radians(lat))
+        return min((o - math.sqrt(144 - ((a - lat) * 60) ** 2) / (60 * k) for a, o in FRONTIERE if abs(a - lat) < 0.2 and o < 0), default=None)
+    n = int(abs(p1[0] - p0[0]) / pas)
+    if n < 2:
+        return []
+    e0, e1 = large(p0[0]), large(p1[0])
+    if e0 is None or e1 is None or abs(e0 - p0[1]) > 0.15 or abs(e1 - p1[1]) > 0.15:       # pas sur cette limite : segment droit
+        return []
+    out = []
+    for i in range(1, n):
+        t = i / n
+        lat = p0[0] + (p1[0] - p0[0]) * t
+        out.append((lat, large(lat) + (p0[1] - e0) * (1 - t) + (p1[1] - e1) * t))
+    return out
 
 
 def le_long_frontiere(p0, p1):
@@ -39,8 +71,8 @@ def le_long_frontiere(p0, p1):
     if d2(FRONTIERE[i0], p0) > 9 or d2(FRONTIERE[i1], p1) > 9 or i0 == i1:   # plus de 3 NM : on garde le segment droit
         return []
     n = len(FRONTIERE)
-    av, ar = (i1 - i0) % n, (i0 - i1) % n
-    pas = 1 if av <= ar else -1
+    def longueur(a, b): return CUMUL[b] - CUMUL[a] + (0 if b >= a else CUMUL[n])
+    pas = 1 if longueur(i0, i1) <= longueur(i1, i0) else -1          # à la distance : le nombre de points dépend du relief de la côte
     out, i = [], i0
     while True:
         i = (i + pas) % n
@@ -127,8 +159,8 @@ def polygones(geo):
     """Texte des limites latérales -> liste de polygones [(lat, lon), ...]."""
     polys, pts, attente, tete, front = [], [], None, None, False
     for m in RE_TOKEN.finditer(dms_texte(geo)):
-        if m.group('front'):
-            front = bool(pts)
+        if m.group('front') or m.group('mer'):
+            front = bool(pts) and (le_long_eaux if m.group('mer') else le_long_frontiere)
         elif m.group('circ'):
             polys.append(cercle(vertex(m.group('cc')), rayon_nm(m.group('cr'), m.group('cu'))))
         elif m.group('arc'):
@@ -136,7 +168,7 @@ def polygones(geo):
         else:
             v = vertex(m.group('v'))
             if front:
-                pts += le_long_frontiere(pts[-1], v)
+                pts += front(pts[-1], v)
             elif attente and pts:
                 pts += arc(pts[-1], v, attente[0], attente[1])
             elif attente:
@@ -158,7 +190,7 @@ def texte(cell):
     return re.sub(r'\s+', ' ', html.unescape(t).replace('\xa0', ' ')).strip()
 
 
-RE_NOM_LF = re.compile(r'^(?:LF|EU)[\s-]*([A-Z]{1,4})\s*(\d+(?:\.\d+)?)\s*([A-Z]\d?)?\b')
+RE_NOM_LF = re.compile(r'^(?:LF|EU)[\s-]*(?:\(P/R\)|([A-Z]{1,4}))\s*(\d+(?:\.\d+)?)\s*((?!(?:LE|LA|DE|DU|ST)\b)[A-Z]{1,2}\d?Z?\d?(?![A-Z0-9]))?')
 RE_NOM_ESP = re.compile(r'^(CTA|LTA|UTA|TMA|CTR)\s+[A-Z]')     # espaces de l'ENR 2.1 (CTA et LTA : partie haute, du FL 115 au FL 195 et au-dessus)
 RE_NOM_EU = re.compile(r'^EU[\s-]*((?:CBA\s*)?[A-Z]?)\s*(\d+)\s*([A-Z]{1,4})?\b')
 
@@ -169,8 +201,11 @@ def cle_et_type(nom):
         return re.sub(r'\s', '', m.group(1) + m.group(2) + (m.group(3) or '')).upper(), 'CBA'
     m = RE_NOM_LF.match(nom)
     if m:
-        return (m.group(1) + m.group(2) + (m.group(3) or '')).upper(), m.group(1).upper()
-    return re.sub(r'[^A-Z0-9]', '', nom.upper()), nom.split(' ')[0].upper()
+        genre, suite = (m.group(1) or 'P').upper(), m.group(3) or ''        # « LF-(P/R) 86 » : interdite
+        tampon = 'Z' if re.search(r'\b(?:(?:GLOBALE|NORD|SUD) [A-Z]Z|HIGH Z|/UZ)\b', nom) else ''   # zone tampon : à part
+        return (genre + m.group(2) + suite + tampon).upper(), genre
+    n = re.sub(r'(?<=\d)[.-](?=\d)', '_', nom)        # partie 1.1 ≠ partie 11
+    return re.sub(r'[^A-Z0-9_]', '', n.upper()), nom.split(' ')[0].upper()
 
 
 def base(nom):
@@ -185,7 +220,7 @@ def lire_section(contenu, zones):
         if not cells:
             continue
         t = texte(cells[0])
-        iv = re.search(r'\d+\s*°\s*\d+\s*\'|cercle de|\d{6}(?:[.,]\d+)?\s*[NS]\s*,?\s*\d{7}', t)
+        iv = re.search(r"\d+\s*°\s*\d+\s*['’′]|cercle de|\d{6}(?:[.,]\d+)?\s*[NS]\s*[,\-–/]?\s*\d{7}", t, re.I)
         if not iv:
             if len(t) < 90 and (RE_NOM_LF.match(t) or RE_NOM_EU.match(t) or RE_NOM_ESP.match(t)):
                 courant = t                   # nom seul sur sa ligne (CTA, LTA…) : les contours suivent
@@ -194,18 +229,50 @@ def lire_section(contenu, zones):
         if nom and (RE_NOM_LF.match(nom) or RE_NOM_EU.match(nom) or RE_NOM_ESP.match(nom)):
             courant = nom                 # une ligne suivante sans nom (2e partie) appartient à cette zone
         nom = nom or courant
-        if not nom or re.match(r'^(FIR|UIR)\b', nom):
+        if not nom or len(nom) > 90 or re.match(r'^(FIR|UIR|Il est)\b', nom):
             continue
         polys = polygones(t[iv.start():])
         if not polys:
             continue
         cle, typ = cle_et_type(nom)
         vert = texte(cells[1]) if len(cells) > 1 else ''
-        vert = re.sub(r'\s*-{3,}\s*', ' / ', vert)
-        z = zones.setdefault(cle, {'k': cle, 'n': nom, 't': typ, 'b': base(nom), 'v': vert, 'p': []})
+        vert = re.sub(r'\s*-{3,}\s*', ' / ', separer_limites(vert))
+        # une fiche par nom et par limites : « LF R 205 /11 » et « /2 » n'ont ni le même plafond ni le même plancher
+        z = zones.setdefault((cle, nom, vert), {'k': cle, 'n': nom, 't': typ, 'b': base(nom), 'v': vert, 'p': []})
         z['p'] += [[[round(a, 4), round(b, 4)] for a, b in p] for p in polys]
-        if cle not in INFOS:
-            INFOS[cle] = infos_zone([texte(c) for c in cells], 'ENR-2.1' in SECTION_EN_COURS[0])
+        if (cle, nom, vert) not in INFOS:
+            INFOS[(cle, nom, vert)] = infos_zone([texte(c) for c in cells], 'ENR-2.1' in SECTION_EN_COURS[0])
+
+
+RE_LIMITE = r'(?:\d+\s*(?:ft)?\s*(?:AMSL|ASFC|AGL)|FL\s*\d+|SFC|GND|MSL|UNL)'
+
+
+def separer_limites(t):
+    """« FL065 SFC » (plafond puis plancher, sans le trait qui les sépare d'habitude) → « FL065 --- SFC »."""
+    return re.sub(r'^(%s)\s+(%s)$' % (RE_LIMITE, RE_LIMITE), r'\1 --- \2', t.strip(), flags=re.I)
+
+
+def regrouper(zones):
+    """Zones lues → {clé : zone}. Quand plusieurs parties partagent une clé, chacune reçoit la sienne : « R205/11 », « R205/2 ».
+    La partie avant « / » reste la clé citée par les NOTAM et les SUP AIP, qui retrouvent ainsi toutes les parties."""
+    groupes, out, infos = {}, {}, {}
+    for cle in zones:
+        groupes.setdefault(cle[0], []).append(cle)
+    for k, l in groupes.items():
+        for i, cle in enumerate(l):
+            z = zones[cle]
+            if len(l) > 1:
+                m = RE_NOM_LF.match(z['n'])
+                part = re.sub(r'[^A-Z0-9]+', ' ', z['n'][m.end():].upper()).strip().replace(' ', '_') if m else ''
+                z['k'] = '%s/%s' % (k, part or i + 1)
+                if z['k'] in out:
+                    z['k'] += '_%d' % (i + 1)
+            out[z['k']] = z
+            if cle in INFOS:
+                infos[z['k']] = INFOS[cle]
+    INFOS.clear()
+    INFOS.update(infos)
+    return out
 
 
 INFOS = {}
@@ -220,14 +287,14 @@ def court(t, n=260):
 def infos_zone(c, enr21):
     """Colonnes d'une ligne de l'eAIP → classe, plafond, plancher, contact, horaires, nature, observations."""
     if enr21 and len(c) >= 5:            # ENR 2.1 : limites latérales | classe | limites verticales | organisme et indicatif | observations
-        sup, _, inf = re.sub(r'\s*-{3,}\s*', '|', c[2]).partition('|')
+        sup, _, inf = re.sub(r'\s*-{3,}\s*', '|', separer_limites(c[2])).partition('|')
         m = RE_UNITE.match(c[3])
         d = {'cl': c[1], 'sup': sup.strip(), 'inf': inf.strip(), 'org': court(c[3]), 'obs': court(c[4])}
         if m:
             d['ad'] = m.group(1)
             d['ind'] = re.sub(r'\s*\((FR|EN)\).*$', '', m.group(4)).strip()
         return d
-    sup, _, inf = re.sub(r'\s*-{3,}\s*', '|', c[1] if len(c) > 1 else '').partition('|')   # ENR 5.x : limites | horaires | nature | organisme
+    sup, _, inf = re.sub(r'\s*-{3,}\s*', '|', separer_limites(c[1]) if len(c) > 1 else '').partition('|')   # ENR 5.x : limites | horaires | nature | organisme
     return {'sup': sup.strip(), 'inf': inf.strip(), 'hor': court(c[2], 200) if len(c) > 2 else '',
             'nat': court(c[3]) if len(c) > 3 else '', 'org': court(c[4]) if len(c) > 4 else ''}
 
@@ -276,6 +343,7 @@ def main():
         print('Lecture de', f)
         SECTION_EN_COURS[0] = f
         lire_section(en_vigueur(get(url).decode('utf-8', 'replace')), zones)
+    zones = regrouper(zones)
     if len(zones) < 300:
         sys.exit('Résultat suspect (%d zones seulement) : zones.js n\'est pas modifié.' % len(zones))
     data = {'airac': airac, 'z': sorted(zones.values(), key=lambda z: z['k'])}

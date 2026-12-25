@@ -49,30 +49,42 @@ const NotamCore = (() => {
   }
 
   /* ---------- Géométrie : contours exacts du texte E), sinon cercle du champ Q ---------- */
-  const COORD_RE = /(\d{4}(?:\d{2})?)([NS])[\s,]*(\d{5}(?:\d{2})?)([EW])/g;
+  const COORD_RE = /(\d{4}(?:\d{2})?(?:[.,]\d+)?)\s*([NS])[\s,\/\-–]*(\d{5}(?:\d{2})?(?:[.,]\d+)?)\s*([EW])/g;   // « 484033N 0012602E », « 452841.71N / 0040241.76E »
   function toDeg(v, hem) {
     const dl = (hem === 'N' || hem === 'S') ? 2 : 3;
-    const d = +v.slice(0, dl), m = +v.slice(dl, dl + 2), s = v.length > dl + 2 ? +v.slice(dl + 2, dl + 4) : 0;
+    v = v.replace(',', '.');
+    const sec = v.split('.')[0].length > dl + 2;             // sans secondes, les décimales sont celles des minutes
+    const d = +v.slice(0, dl), m = +(sec ? v.slice(dl, dl + 2) : v.slice(dl)), s = sec ? +v.slice(dl + 2) : 0;
     if (m >= 60 || s >= 60) return null;
     const x = d + m / 60 + s / 3600;
     return (hem === 'S' || hem === 'W') ? -x : x;
   }
+  /* Rayon (NM) du cercle centré sur la position citée entre deb et fin : écrit avant (« CERCLE DE 1NM DE RAYON CENTRE SUR <psn> »)
+     ou après, jusqu'à la position suivante (« PSN : <psn>. CERCLE DE 1NM DE RAYON CENTRE SUR PSN »). 0 si aucun rayon n'est donné. */
+  const VAL = '(\\d+(?:[.,]\\d+)?)\\s*(NM|KM|METRES?|M)(?![A-Z])';
+  const RAYON_MOT = new RegExp('(?:RAYON|RADIUS)(?!\\s*DE\\s*(?:VIRAGE|BRAQUAGE|GIRATION))\\s*(?:DE\\s*|OF\\s*|MAX\\w*\\s*|[:=]\\s*)*' + VAL);
+  const RAYON_AVANT = [RAYON_MOT, new RegExp(VAL + '\\s*(?:DE\\s*RAYON|RADIUS)'), /(\d+(?:[.,]\d+)?)\s*(NM|KM)\b[^.]{0,40}(?:CENTR[EÉ]E?\s*(?:SUR|AUTOUR)|CENTER)/];
+  const RAYON_APRES = [new RegExp(VAL + '\\s*(?:DE\\s*)?RAYON(?!\\s*DE\\s*(?:VIRAGE|BRAQUAGE|GIRATION))'), RAYON_MOT, new RegExp('(?:CERCLE|CIRCLE)\\s*(?:DE|OF)?\\s*' + VAL + '\\s*CENTR')];
+  function toNm(v, u) { const r = parseFloat(String(v).replace(',', '.')); return u === 'KM' ? r / 1.852 : (/^M/.test(u) ? r / 1852 : r); }
+  function rayonDe(t, deb, fin, suivante) {
+    const cherche = function (x, res) { for (let i = 0; i < res.length; i++) { const m = res[i].exec(x); if (m) return toNm(m[1], m[2]); } return 0; };
+    return cherche(t.slice(Math.max(0, deb - 160), deb).toUpperCase(), RAYON_AVANT)
+      || cherche(t.slice(fin, Math.min(fin + 250, suivante == null ? t.length : suivante)).toUpperCase(), RAYON_APRES);
+  }
+
   /* positions données par rapport à un aérodrome : « RDL 145/4NM LFKG », « CERCLE DE 3NM DE RAYON CENTRE SUR LFOA ARP » */
   function refShapes(it, out) {
     const t = ((it.fields && it.fields.E) || it.text || '').replace(/\s+/g, ' ').toUpperCase();
-    const toNm = function (v, u) { let r = parseFloat(String(v).replace(',', '.')); u = (u || 'NM').toUpperCase(); if (u === 'KM') r /= 1.852; else if (u === 'M') r /= 1852; return r; };
     let m, pts = [];
     const re = /(?:RDL|RADIAL|R)\s*(\d{1,3})\s*°?\s*\/\s*(\d+(?:[.,]\d+)?)\s*(NM|KM)?\s*(?:DE\s+|DU\s+|ARP\s+|DE\s+L['’]?ARP\s+(?:DE\s+)?)*(LF[A-Z]{2})\b/g;
-    while ((m = re.exec(t))) { const p = rdlPoint(m[4], parseInt(m[1], 10), toNm(m[2], m[3])); if (p) pts.push({ lat: p.lat, lon: p.lon, at: m.index }); }
+    while ((m = re.exec(t))) { const p = rdlPoint(m[4], parseInt(m[1], 10), toNm(m[2], m[3])); if (p) pts.push({ lat: p.lat, lon: p.lon, at: m.index, end: re.lastIndex }); }
     const rc = /(\d+(?:[.,]\d+)?)\s*(NM|KM|M)\s+(?:DE\s+RAYON\s+)?CENTR[ÉE]E?\s+SUR\s+(?:L['’]?ARP\s+(?:DE\s+)?|ARP\s+)?(LF[A-Z]{2})\b(?!\s*\d)/g;
     while ((m = rc.exec(t))) { const a = AD_POS[m[3]]; if (a) out.shapes.push({ t: 'circle', lat: a[0], lon: a[1], r: toNm(m[1], m[2]) }); }
     if (out.shapes.length) return;
-    if (pts.length >= 3) out.shapes.push({ t: 'poly', p: pts.map(function (p) { return [p.lat, p.lon]; }) });
-    else pts.forEach(function (p) {
-      const before = t.slice(Math.max(0, p.at - 160), p.at);
-      const rm = /(?:RAYON|RADIUS)\s*(?:DE\s*|OF\s*)?(\d+(?:[.,]\d+)?)\s*(NM|KM|M)\b/i.exec(before) || /(\d+(?:[.,]\d+)?)\s*(NM|KM|M)\s+DE\s+RAYON/i.exec(before);
-      out.shapes.push({ t: 'circle', lat: p.lat, lon: p.lon, r: rm ? toNm(rm[1], rm[2]) : 0 });
-    });
+    // un contour seulement si les positions se suivent ; des obstacles cités un par un restent des points
+    const suite = pts.length >= 3 && pts.every(function (p, i) { return !i || /^[\s,;\-–—]*(?:(?:ET|PUIS)\s+)?$/.test(t.slice(pts[i - 1].end, p.at)); });
+    if (suite) out.shapes.push({ t: 'poly', p: pts.map(function (p) { return [p.lat, p.lon]; }) });
+    else pts.forEach(function (p, i) { out.shapes.push({ t: 'circle', lat: p.lat, lon: p.lon, r: rayonDe(t, p.at, p.end, pts[i + 1] && pts[i + 1].at) }); });
   }
 
   /* points d'un arc autour de c, de a à b (horaire : true / false ; null = le plus court) */
@@ -128,11 +140,8 @@ const NotamCore = (() => {
         out.shapes.push({ t: 'poly', p: p });
       } else {
         r.forEach(function (h) {
-          const before = t.slice(Math.max(0, h.at - 160), h.at);
-          const rm = /(?:RAYON|RADIUS)\s*(?:DE\s*|OF\s*)?(\d+(?:[.,]\d+)?)\s*(NM|KM|M)\b/i.exec(before) || /(\d+(?:[.,]\d+)?)\s*(NM|KM|M)\s+DE\s+RAYON/i.exec(before) || /(\d+(?:[.,]\d+)?)\s*(NM|KM)\b[^.]{0,40}(?:CENTRE|CENTER)/i.exec(before);
-          let rad = 0;
-          if (rm) { rad = parseFloat(rm[1].replace(',', '.')); const u = rm[2].toUpperCase(); if (u === 'KM') rad /= 1.852; else if (u === 'M') rad /= 1852; }
-          out.shapes.push({ t: 'circle', lat: h.lat, lon: h.lon, r: rad });
+          const n = hits[hits.indexOf(h) + 1];
+          out.shapes.push({ t: 'circle', lat: h.lat, lon: h.lon, r: rayonDe(t, h.at, h.end, n && n.at) });
         });
       }
     });
@@ -637,6 +646,180 @@ const NotamCore = (() => {
     return out;
   }
 
+  /* ---------- Contours à dessiner pour un NOTAM : ses coordonnées, sinon les zones citées (AIP : zones.js, SUP AIP : supzones.js) ---------- */
+  const ZN = { by: {}, cles: [], bases: [], ready: false };
+  let SUPZ = null;
+  function znNorm(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim(); }
+  function setZones(d) {
+    if (!d || !d.z) return false;
+    const bm = {};
+    ZN.by = {};
+    d.z.forEach(function (z) {
+      ZN.by[z.k] = z;
+      if (!/^(R|D|P|TRA|TSA|CBA|ZIT|[A-Z]{1,4})\d/.test(z.k) || /^(TMA|CTR|CTA|CTL|SIV|ATZ|TIZ|TIA|FIZ)/.test(z.t)) {
+        const b = znNorm(z.b || z.n); if (b.length >= 7) (bm[b] = bm[b] || []).push(z.k);
+      }
+    });
+    // parties d'une même zone (« R205/11 », « R205/2 ») : la clé citée par les NOTAM (« R205 ») les désigne toutes
+    d.z.forEach(function (z) {
+      const i = z.k.indexOf('/'); if (i < 0) return;
+      const g = z.k.slice(0, i);
+      (ZN.by[g] = ZN.by[g] || { parties: [] }).parties.push(z.k);
+    });
+    ZN.cles = Object.keys(ZN.by).filter(function (k) { return k.indexOf('/') < 0; });
+    ZN.bases = Object.keys(bm).sort(function (a, b) { return b.length - a.length; }).map(function (b) { return { b: b, re: new RegExp('\\b' + b.replace(/ /g, '[^A-Z0-9]+') + '(?![A-Z0-9])', 'g'), keys: bm[b] }; });
+    return (ZN.ready = true);
+  }
+  function setSupz(d) { SUPZ = d || null; }
+
+  /* numéro de partie d'une zone (« TMA PARIS partie 4.1 » → 4.1) et parties énumérées après son nom (« TMA PARIS 4.1 5.1 », « PARTIES A ET B ») */
+  function partieDe(z) { const m = /\bPARTIE\s*(\d+(?:[.-]\d+)?|[A-Z]\b)/i.exec(z.n); return m ? m[1].replace('-', '.').toUpperCase() : ''; }
+  function partiesCitees(apres) {
+    const m = /^['’"»\s]*(PARTIES?\s*)?((?:(?:\d{1,2}(?:\.\d)?|[A-H])(?![A-Z0-9])(?!\.\d)[\s,\/&]*(?:(?:ET|AND)\s+)?)+)/.exec(apres);
+    if (!m) return [];
+    return (m[2].match(/\d{1,2}(?:\.\d)?|\b[A-H]\b/g) || []).filter(function (x) { return m[1] || /\d/.test(x); });
+  }
+
+  /* parties d'une zone nommées juste après elle (« LF-R205/2 », « LF-R157 HIGH », « LF-R217/1.1, /3 ») ; toutes si aucune ne l'est */
+  function partiesDe(k, suite) {
+    const l = ZN.by[k].parties, vues = [];
+    let t = suite;
+    for (;;) {
+      const sep = /^['"\s\/,.\-]*(?:ET\s+[\/\s]*)?/.exec(t)[0], reste = t.slice(sep.length);
+      let pris = null, long = 0;
+      l.forEach(function (c) {
+        const mots = c.slice(k.length + 1).split('_');
+        for (let n = mots.length; n > 0; n--) {
+          const m = new RegExp('^' + mots.slice(0, n).join('[^A-Z0-9]+') + '(?![A-Z0-9]|\\.\\d)').exec(reste);
+          if (!m) continue;
+          if (/^\d+$/.test(mots[0]) && !/[\/.,\-]/.test(sep)) break;      // « R205 2 … » : pas une partie
+          if (m[0].length > long) { long = m[0].length; pris = [c]; } else if (m[0].length === long) pris.push(c);
+          break;
+        }
+      });
+      if (!pris) break;
+      pris.forEach(function (c) { if (vues.indexOf(c) < 0) vues.push(c); });
+      t = reste.slice(long);
+    }
+    return vues.length ? vues : l;
+  }
+
+  /* zones de l'AIP citées dans un texte */
+  function zonesCitees(text) {
+    const found = {}, out = [];
+    function add(k, suite) {
+      if (!ZN.by[k] || found[k]) return;
+      if (ZN.by[k].parties) { partiesDe(k, suite || '').forEach(function (p) { add(p); }); return; }
+      found[k] = 1; out.push(ZN.by[k]);
+    }
+    function resolve(head, tail) {
+      const par = /^\s*\(\s*((?:[A-Z]\d?(?![A-Z0-9])\s*(?:,|\/|ET\b)?\s*)+)\)/.exec(tail);           // « LF-R31 (A1, A2, A3) »
+      const lm = par || /^((?:\s*(?:[\/,&-]|ET|AND|OU)?\s*[A-Z]\d?(?![A-Z0-9]))+)/.exec(tail);
+      const letters = (lm ? lm[1].match(/[A-Z]\d?(?![A-Z0-9])/g) || [] : []).filter(function (x) { return ZN.by[head + x]; });
+      const mot = /^[\s-]*([A-Z]{1,4}\d?Z?\d?)(?![A-Z0-9])/.exec(tail);   // suffixe de plusieurs lettres : « CBA1 HZ », « TRA200 AZ1 »
+      if (letters.length) letters.forEach(function (x) { add(head + x, letters.length === 1 ? tail.replace(/^[\s-]*[A-Z]\d?/, '') : ''); });
+      else if (mot && ZN.by[head + mot[1]]) add(head + mot[1], tail.slice(mot[0].length));
+      else if (ZN.by[head]) add(head, tail);
+      else {
+        // toutes les sous-zones ; les zones tampons (FBZ : suffixe en Z) seulement s'il n'y a rien d'autre
+        const l = ZN.cles.filter(function (k) { return k.indexOf(head) === 0 && /^[A-Z]{1,3}\d?Z?\d?$/.test(k.slice(head.length)); });
+        const v = l.filter(function (k) { return !/[A-Z0-9]Z\d?$/.test(k.slice(head.length)); });
+        (v.length ? v : l).forEach(function (k) { add(k); });
+      }
+    }
+    const re = /(?:LF[\s-]*|\bEU[\s-]*|\bZONES?\s+|\b(?=CBA|TSA|TRA))(R|D|P|TRA|TSA|CBA|ZIT)[\s-]*(\d{1,4}(?:\.\d)?)(?![\d])/g;
+    let m;
+    while ((m = re.exec(text))) {
+      resolve(m[1] + m[2], text.slice(re.lastIndex));
+      // zones citées à la suite : « LF-R65-R66 ET D67 »
+      const more = /^(?:\s*[A-Z]\d?(?![A-Z0-9]))*((?:\s*(?:[-\/,&]|ET|AND|OU)\s*(?:R|D|P)\s*\d{1,4}(?:\s*[A-Z]\d?(?![A-Z0-9]))*)+)/.exec(text.slice(re.lastIndex));
+      if (more) {
+        const rr = /(R|D|P)\s*(\d{1,4})((?:\s*[A-Z]\d?(?![A-Z0-9]))*)/g;
+        let q;
+        while ((q = rr.exec(more[1]))) resolve(q[1] + q[2], q[3] || '');
+      }
+    }
+    // CBA transfrontalières à lettre : « EU-C 25 SL », « CBA C25 FC »
+    const rc = /(?:\bEU[\s-]*|\bCBA[\s-]*)C[\s-]*(\d{1,3})[\s-]*([A-Z]{1,4})(?![A-Z0-9])/g;
+    while ((m = rc.exec(text))) { add('CBAC' + m[1] + m[2]); add('C' + m[1] + m[2]); }
+    const tn = ' ' + znNorm(text) + ' ';
+    ZN.bases.forEach(function (o) {
+      if (tn.indexOf(' ' + o.b + ' ') < 0) return;
+      const pris = {}; let x, tout = false;
+      o.re.lastIndex = 0;
+      while ((x = o.re.exec(text))) {
+        const l = partiesCitees(text.slice(o.re.lastIndex));
+        const k = o.keys.filter(function (c) { const p = partieDe(ZN.by[c]); return l.some(function (n) { return p === n || p.indexOf(n + '.') === 0; }); });
+        if (k.length) k.forEach(function (c) { pris[c] = 1; }); else tout = true;
+      }
+      const choix = Object.keys(pris);
+      (choix.length && !tout ? choix : o.keys).forEach(function (k) { add(k); });
+    });
+    return out;
+  }
+  function zonesAip(it) {
+    if (!ZN.ready) return [];
+    const text = (it.text || '').toUpperCase().replace(/\s+/g, ' ');
+    const id = /\bIDENTIQUES?\s+(?:A|AUX?)\b.*?(?=\.(?:\s|$)|$)/.exec(text);            // « LIMITES LATERALES : IDENTIQUES A LA LF-R175A »
+    const l = id ? zonesCitees(id[0]) : [];
+    if (l.length) return l;
+    // zones seulement évoquées : « COEXISTE AVEC… », « SE SUBSTITUE A… », « A L'EXCLUSION DE… »
+    const net = text.replace(/\b(?:COEXISTE\w*|SE\s+SUBSTITUE\w*|EXCLUSION|EXCEPTION|SAUF|EXCEPTE\w*)\b.*?(?=\.(?!\d)|;|$)/g, ' ');
+    const v = zonesCitees(net);
+    return v.length ? v : zonesCitees(text);
+  }
+
+  /* zones du SUP AIP nommées dans le texte (« TRANSIT A ET B », « CTR TEMPORAIRE ORANGE 1 ») */
+  function supNommees(zones, texte) {
+    const t = ' ' + znNorm(texte) + ' ';
+    const noms = zones.map(function (z) { return znNorm(String(z.n || '').replace(/\([^)]*\)/g, ' ')).replace(/^(?:(?:ZRT|ZDT|ZIT|TRA|TSA|CTR|TMA|RMZ|TMZ|TEMPORAIRE|EXPERIMENTALE)\s+)+/, ''); });
+    const vus = zones.filter(function (z, i) {
+      const n = noms[i]; if (n.length < 3) return false;
+      if (t.indexOf(' ' + n + ' ') >= 0) return true;
+      const c = n.lastIndexOf(' '); if (c < 3) return false;
+      const re = new RegExp(' ' + n.slice(0, c) + ' ((?:(?:ET|ZRT|[A-Z]?\\d{1,2}|[A-Z]\\d?|ALPHA|BRAVO|CHARLIE|DELTA|ECHO|NORD|SUD|EST|OUEST) )+)', 'g');   // énumération après le radical commun
+      let m;
+      while ((m = re.exec(t))) if ((' ' + m[1]).indexOf(' ' + n.slice(c + 1) + ' ') >= 0) return true;
+      return false;
+    });
+    // « ORANGE » n'est pas nommée quand seule « ORANGE 1 » l'est
+    return vus.filter(function (z) {
+      const n = noms[zones.indexOf(z)];
+      return t.indexOf(' ' + znNorm(z.n) + ' ') >= 0 || !vus.some(function (y) { return y !== z && noms[zones.indexOf(y)].indexOf(n + ' ') === 0; });
+    });
+  }
+
+  /* → { shapes, zn : noms des zones dessinées, src : 'aip' | 'sup' | '', warn } */
+  function shapesOf(it) {
+    const g = it.geo || { shapes: [] }, refs = supRefs(it), out = { shapes: g.shapes, zn: '', src: '', warn: '' };
+    let sup = [];
+    if (SUPZ) refs.forEach(function (k) { sup = sup.concat(SUPZ[k] || []); });
+    const prend = function (l, src) {
+      out.shapes = []; out.src = src; out.zones = l;
+      l.forEach(function (z) { z.p.forEach(function (p) { out.shapes.push({ t: 'poly', p: p }); }); });
+      out.zn = l.map(function (z) { return z.n; }).filter(function (n, i, a) { return n && a.indexOf(n) === i; }).join(' · ');
+    };
+    const trigger = /NOTAM\s+TRIGGER|TRIGGER\s+NOTAM/.test(it.text || '');
+    if (g.exact) {
+      // SUP AIP modifié : les coordonnées du NOTAM remplacent celles de la zone qu'il nomme, les autres zones restent
+      const polys = g.shapes.filter(function (s) { return s.t === 'poly'; });
+      if (trigger && sup.length > polys.length) {
+        const vus = supNommees(sup, (it.text || '').split(/-{5,}/).slice(1).join(' '));
+        prend(polys.length && vus.length === polys.length ? sup.map(function (z) { const i = vus.indexOf(z); return i < 0 ? z : { n: z.n, p: [polys[i].p] }; }) : sup, 'sup');
+      }
+    } else {
+      const nom = trigger ? sup : supNommees(sup, it.text), aip = trigger && sup.length || nom.length ? [] : zonesAip(it);
+      if (nom.length) prend(nom, 'sup');
+      else if (aip.length) prend(aip, 'aip');
+      else if (sup.length) prend(sup, 'sup');
+    }
+    const ck = SUPZ && SUPZ._chk;
+    if (ck && out.src !== 'aip') refs.forEach(function (rf) {
+      if (ck[rf]) out.warn = 'Contours incomplets dans ce SUP AIP : ' + ck[rf][0] + ' zone' + (ck[rf][0] > 1 ? 's lues' : ' lue') + ' sur ' + ck[rf][1] + '. Vérifie sur le SUP.';
+    });
+    return out;
+  }
+
   /* ---------- Identité d'un NOTAM : clé (origine-numéro) et empreinte du contenu ---------- */
   function keyOf(it) { return (it.origin ? it.origin + '-' : '') + it.id; }
   function cyrb53(str) {
@@ -739,7 +922,7 @@ const NotamCore = (() => {
     return pages.join('\n');
   }
 
-  const api = { setAdNames, setAdPos, rdlPoint, supRefs, keyOf, fingerprint, PROFILE, adGroups, LEVELS, CATEGORIES, parse, parseHeader, categorize, analyze, highlight, buildSummary, pdfToText, fmtDate };
+  const api = { setAdNames, setAdPos, rdlPoint, supRefs, setZones, setSupz, shapesOf, keyOf, fingerprint, PROFILE, adGroups, LEVELS, CATEGORIES, parse, parseHeader, categorize, analyze, highlight, buildSummary, pdfToText, fmtDate };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   return api;
 })();
