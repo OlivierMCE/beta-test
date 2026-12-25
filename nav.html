@@ -48,6 +48,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 #outils{position:absolute;top:10px;left:calc(max(10px,env(safe-area-inset-left)) + 50px);display:flex;gap:6px;z-index:900}
 .outil{position:static;width:36px;height:36px;border:0;border-radius:10px;display:grid;place-items:center;color:var(--blue);padding:0}
 .outil svg{width:18px;height:18px}.outil[aria-expanded=true]{background:var(--blue);color:#fff}
+#outils{flex-wrap:wrap;max-width:calc(100% - max(10px,env(safe-area-inset-left)) - 50px - max(10px,env(safe-area-inset-right)) - 48px)}   /* petit écran : à la ligne, sans passer sous les fonds */
 #outils .outil:disabled{cursor:default}#outils .outil:disabled svg{opacity:.35}
 #outils .outil,#btn-couches{transition:transform .15s}#outils .outil:active,#btn-couches:active{transform:scale(.94)}
 #menu{top:52px;left:max(10px,env(safe-area-inset-left));width:190px;max-height:calc(100% - 70px);overflow:auto;padding:4px;display:none;border-radius:10px}
@@ -65,6 +66,16 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 .ligne::after{content:"";width:12px;height:12px;flex:none;order:3}
 .ligne[aria-checked=true]::after{background:var(--blue);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
 .ligne span.t{flex:1}
+/* recherche : ville, aérodrome ou zone ; en haut de l'écran, pour rester visible au-dessus du clavier */
+#rech{top:10px;left:max(10px,env(safe-area-inset-left));width:min(400px,calc(100% - max(10px,env(safe-area-inset-left)) - max(10px,env(safe-area-inset-right))));max-height:min(520px,calc(100% - 20px));z-index:970;padding:8px;display:flex;flex-direction:column;animation:ouvre .32s var(--ressort) both;transform-origin:top left;background:var(--bg)}
+.rq{display:flex;align-items:center;gap:8px;flex:none}
+.rq label{flex:1;display:flex;align-items:center;gap:7px;background:var(--fill);border-radius:10px;padding:0 10px;color:var(--sub)}.rq label:focus-within{box-shadow:inset 0 0 0 1.5px var(--blue)}
+.rq svg{width:17px;height:17px;flex:none}.rq input{background:none;padding:9px 0;border-radius:0;outline:0!important;-webkit-appearance:none;appearance:none}.rq input::-webkit-search-cancel-button{display:none}
+#rech-l{overflow:auto;overscroll-behavior:contain;margin-top:4px}#rech-l .ph{margin:10px 6px 4px}#rech-l .exp{margin:10px 6px 6px}
+.rr{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:5px 6px;border:0;border-radius:9px;background:transparent;text-align:left}
+.rr:focus-visible{outline-offset:-2px}.rr.part{padding-left:22px}@media (hover:hover){.rr:hover{background:var(--soft)}}
+.rr .tg{flex:none;min-width:42px;text-align:center;font:700 11px/1 -apple-system,sans-serif;color:#fff;border-radius:6px;padding:5px 6px}
+.rr>span:last-child{flex:1}.rr b{display:block;font-size:15px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}.rr small{display:block;font-size:12.5px;color:var(--sub);line-height:1.3}
 .pan{z-index:960;top:52px;left:calc(max(10px,env(safe-area-inset-left)) + 50px);width:min(300px,calc(100% - 70px));padding:10px 12px 12px;border-radius:12px;max-height:calc(100% - 70px);overflow:auto}
 .ph{font:600 11px -apple-system,sans-serif;color:var(--sub);text-transform:uppercase;letter-spacing:.06em;margin:12px 2px 6px}.ph:first-child{margin-top:2px}
 .chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--fill);border-radius:9px;padding:2px;gap:2px}
@@ -331,6 +342,8 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <svg class="fl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
   </button>
   <div id="outils">
+    <button type="button" class="flot outil" id="btn-rech" aria-expanded="false" aria-controls="rech" aria-label="Rechercher une ville, un aérodrome ou une zone" title="Rechercher">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
     <button type="button" class="flot outil" id="btn-route" aria-expanded="false" aria-controls="pan-route" aria-label="Réglages de la route" title="Route">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="6" r="2.2"/><path d="M7 16.5 11 12l2 2 4.3-6.3"/></svg></button>
     <button type="button" class="flot outil" id="btn-avion" aria-label="Avion et performances" title="Avion">
@@ -342,6 +355,10 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <button type="button" class="flot outil" id="btn-retablir" aria-label="Rétablir la modification annulée" title="Rétablir" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 4.5 20 9l-4.5 4.5"/><path d="M20 9H10a5.5 5.5 0 0 0 0 11h3"/></svg></button>
   </div>
+  <form class="flot" id="rech" role="search" hidden autocomplete="off">
+    <div class="rq"><label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="rech-q" type="search" enterkeyhint="search" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="Ville, aérodrome ou zone" aria-label="Rechercher une ville, un aérodrome ou une zone"></label><button type="button" class="pill" id="rech-x">Fermer</button></div>
+    <div id="rech-l" aria-live="polite"></div>
+  </form>
   <div class="flot" id="menu" role="menu" aria-label="Couches affichées"></div>
   <div class="flot pan" id="pan-route" hidden>
     <div class="ph">Sur les branches</div>
@@ -416,7 +433,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
     <label class="rg"><span>Opacité des cartes</span><input type="range" id="reg-op" min="20" max="100" step="5"><b id="reg-op-v" style="width:3.4em;white-space:nowrap"></b></label>
-    <p class="exp" id="version" style="float:right;margin:0">Version 173</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 174</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -673,8 +690,9 @@ $('menu').addEventListener('click', e => {
 });
 const fermerMenu = () => { $('menu').classList.remove('ouvert'); $('btn-couches').setAttribute('aria-expanded', 'false'); };
 const fermerRoute = () => { $('pan-route').hidden = true; $('btn-route').setAttribute('aria-expanded', 'false'); };
-const fermerPanneaux = () => { fermerMenu(); fermerRoute(); };
-const panneauOuvert = () => $('menu').classList.contains('ouvert') || !$('pan-route').hidden;
+const fermerRech = () => { if ($('rech').hidden) return; $('rech-q').blur(); $('rech').hidden = true; $('btn-rech').setAttribute('aria-expanded', 'false'); };
+const fermerPanneaux = () => { fermerMenu(); fermerRoute(); fermerRech(); };
+const panneauOuvert = () => $('menu').classList.contains('ouvert') || !$('rech').hidden || !$('pan-route').hidden;
 $('btn-couches').addEventListener('click', () => { fermerRoute(); const o = $('menu').classList.toggle('ouvert'); $('btn-couches').setAttribute('aria-expanded', String(o)); });
 
 const charger = s => new Promise((ok, ko) => { const e = document.createElement('script'); e.src = s; e.onload = ok; e.onerror = ko; document.head.appendChild(e); });
@@ -685,7 +703,7 @@ const ferme = r => r.length > 2 && (r[0][0] !== r[r.length - 1][0] || r[0][1] !=
 const multi = p => ({ type: 'MultiPolygon', coordinates: p.map(r => [ferme(r).map(ll)]) });
 pret.then(() => {
   const src = id => map.addSource(id, { type: 'geojson', data: VIDEFC, tolerance: 0.6 });
-  ['zones', 'supz', 'front', 'surb', 'route', 'ads'].forEach(src);
+  ['zones', 'supz', 'front', 'surb', 'route', 'ads', 'cible'].forEach(src);
   for (const k of COUCHES) if (k.t || k.id === 'sup') {
     const source = k.id === 'sup' ? 'supz' : 'zones', filter = ['==', ['get', 'cat'], k.id];
     map.addLayer({ id: k.id + '-f', type: 'fill', source, filter, paint: { 'fill-color': k.c, 'fill-opacity': .03 } });
@@ -700,6 +718,12 @@ pret.then(() => {
   map.addLayer({ id: 'ad-nom', type: 'symbol', source: 'ads', minzoom: 7.5, layout: {
     'text-field': ['get', 'id'], 'text-font': ['Open Sans Bold'], 'text-size': 11, 'text-anchor': 'left', 'text-offset': [0.9, 0], 'text-optional': true },
     paint: { 'text-color': '#123a75', 'text-halo-color': 'rgba(255,255,255,.92)', 'text-halo-width': 1.6 } });
+  /* résultat de la recherche : anneau et nom pour un lieu, contour de toutes les parties pour une zone */
+  map.addLayer({ id: 'cible-l', type: 'line', source: 'cible', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'line-color': ['get', 'c'], 'line-width': 2, 'line-dasharray': [3, 2] } }, 'surb-f');
+  map.addLayer({ id: 'cible-p', type: 'circle', source: 'cible', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 17, 'circle-color': '#0071e3', 'circle-opacity': .16, 'circle-stroke-color': '#0071e3', 'circle-stroke-width': 3.5 } });
+  map.addLayer({ id: 'cible-n', type: 'symbol', source: 'cible', filter: ['==', ['geometry-type'], 'Point'], layout: {
+    'text-field': ['get', 'nom'], 'text-font': ['Open Sans Bold'], 'text-size': 14, 'text-anchor': 'bottom', 'text-offset': [0, -1.6], 'text-allow-overlap': true, 'text-ignore-placement': true },
+    paint: { 'text-color': '#0058b0', 'text-halo-color': '#fff', 'text-halo-width': 2 } });
   visibilite();
 });
 const donner = (id, data) => { if (id === 'surb') respirer(!!(data && data.type === 'Feature')); return pret.then(() => map.getSource(id).setData(data)); };
@@ -855,7 +879,7 @@ map.on('click', e => {
 });
 
 /* ---------- Infos sur les zones (et l'aérodrome) à cet endroit ---------- */
-let infoP = null, infoAd = null, infoZ = [];
+let infoP = null, infoAd = null, infoZ = [], infoParties = false;   // infoParties : infoZ contient les parties d'une zone cherchée, pas les zones d'un endroit
 const dedans = (pt, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [yi, xi] = r[i], [yj, xj] = r[j]; if ((yi > pt[0]) !== (yj > pt[0]) && pt[1] < (xj - xi) * (pt[0] - yi) / (yj - yi) + xi) c = !c; } return c; };
 const dms = (v, P, N) => { const a = Math.abs(v), d = Math.floor(a), m = (a - d) * 60; return d + '°' + m.toFixed(1).padStart(4, '0') + '′' + (v >= 0 ? P : N); };
 const resume = z => { const d = (z.k && ZI[z.k]) || {}; return [d.cl && 'Classe ' + d.cl, d.sup && d.inf ? d.inf + ' / ' + d.sup : String(z.v || '').split(' / ').reverse().join(' / ')].filter(Boolean).join(' · '); };
@@ -878,7 +902,15 @@ function pistesTxt(ps) {
   });
   return out.join('');
 }
+/* fiche d'une ville trouvée par la recherche */
+function vueVille(v) {
+  $('info-ad').innerHTML = `<div class="adq"><button type="button" id="ad-route">Ajouter à la route</button></div>
+    ${infoZ.length ? `<button type="button" class="lien" id="ad-zones">Espaces aériens à cet endroit (${infoZ.length}) ›</button>` : ''}`;
+  $('info-ad').hidden = false; $('info-nav').hidden = true; $('info-l').innerHTML = ''; $('info-add').hidden = true; $('info-ret').hidden = true;
+  donner('surb', VIDEFC);
+}
 function vueAd(ad) {
+  if (ad.ville) return vueVille(ad);
   const t = TER.ad[ad.id] || {}, vac = t.vac && urlVac(ad.id), ad2 = t.src === 'AIP' && TER.base ? TER.base + 'FR-AD-2.' + ad.id + '-fr-FR.html' : null;
   const parRwy = {};                                         // approches groupées par piste : RWY 14L  ILS Y · ILS Z · RNP
   (t.iac || []).forEach(c => { const k = c.rwy || '—'; (parRwy[k] = parRwy[k] || []).push(c); });
@@ -896,17 +928,19 @@ $('info-ad').addEventListener('click', e => {
   if (e.target.id === 'ad-zones') { $('info-ad').hidden = true; $('info-add').hidden = false; $('info-ret').hidden = false; $('info-ret').textContent = '‹ ' + infoAd.id; choisirZone(0, ''); }
 });
 $('info-ret').addEventListener('click', () => vueAd(infoAd));
-function montrerInfo(p, ad) {
+function montrerInfo(p, ad, place) {                        // place : la carte vient d'être placée par la recherche
+  donner('cible', VIDEFC); estomper(false); infoParties = false;
   infoP = p; infoAd = ad || null;
   const on = Object.fromEntries(COUCHES.map(k => [k.id, k.on]));
   /* de la plus basse à la plus haute : un glissement vers le haut passe à la zone du dessus */
   infoZ = ZD.filter(z => on[z.cat] && z.p.some(r => dedans(p, r))).map(z => Object.assign({ b: bornes(z) }, z))
     .sort((a, b) => a.b.bas - b.b.bas || a.b.haut - b.b.haut);
-  $('info-t').textContent = ad ? ad.id + ' · ' + ad.nom : dms(p[0], 'N', 'S') + ' ' + dms(p[1], 'E', 'W');
+  $('info-t').textContent = ad ? (ad.ville ? `${ad.nom} (${ad.dep})` : ad.id + ' · ' + ad.nom) : dms(p[0], 'N', 'S') + ' ' + dms(p[1], 'E', 'W');
   $('info-alt').textContent = ad && ad.alt != null ? `Altitude du terrain : ${ad.alt} ft` : '';
   $('info-add').textContent = ad ? 'Ajouter ' + ad.id + ' à la route' : 'Poser un point ici';
   $('info').hidden = false;
   if (ad) vueAd(ad); else { $('info-ad').hidden = true; $('info-ret').hidden = true; $('info-add').hidden = false; choisirZone(0, ''); }
+  if (place) return;
   const y = ecran(p).y, h = map.getContainer().clientHeight; if (y > h * 0.45) map.panBy([0, y - h * 0.28]);
 }
 function choisirZone(i, sens) {
@@ -921,9 +955,9 @@ function choisirZone(i, sens) {
   $('info-l').innerHTML = `<div class="zc ${sens}"><b class="zn"><span class="tg" style="background:${z.c}">${esc(z.t)}</span>${esc(z.n)}</b><small class="zr">${esc(resume(z))}</small>`
     + l('Contact', esc(d.ind || '')) + (fr ? l('Fréquences', fr) : '') + l('Horaires', esc(d.hor || '')) + l('Nature', esc(d.nat || ''))
     + l(d.ind ? 'Observations' : 'Organisme', esc((d.ind ? d.obs : d.org) || '')) + '</div>';
-  $('info-pos').textContent = `Zone ${zoneI + 1} sur ${n}`;
+  $('info-pos').textContent = `${infoParties ? 'Partie' : 'Zone'} ${zoneI + 1} sur ${n}`;
   $('info-haut').disabled = zoneI === n - 1; $('info-bas').disabled = zoneI === 0;
-  $('info-aide').textContent = zoneI < n - 1 ? 'Glisse vers la gauche : zone au-dessus' : 'Zone la plus haute';
+  $('info-aide').textContent = infoParties ? 'De la plus basse à la plus haute' : zoneI < n - 1 ? 'Glisse vers la gauche : zone au-dessus' : 'Zone la plus haute';
   $('info').scrollTop = 0;
 }
 const zoneSuivante = () => { if (zoneI < infoZ.length - 1) choisirZone(zoneI + 1, 'monte'); };
@@ -965,9 +999,127 @@ $('info-bas').addEventListener('click', zonePrecedente);
   /* clavier : flèches gauche et droite quand la fiche est ouverte */
   addEventListener('keydown', e => { if ($('info').hidden || !$('info-ad').hidden || e.target.closest && e.target.closest('input,textarea')) return; if (e.key === 'ArrowRight') zoneSuivante(); if (e.key === 'ArrowLeft') zonePrecedente(); });
 }
-function fermerInfo() { $('info').hidden = true; donner('surb', VIDEFC); }
+function fermerInfo() { $('info').hidden = true; donner('surb', VIDEFC); donner('cible', VIDEFC); estomper(false); }
+/* zone trouvée par la recherche : les autres contours s'effacent à moitié tant que sa fiche est ouverte */
+function estomper(on) {
+  pret.then(() => COUCHES.filter(estZone).forEach(k => { map.setPaintProperty(k.id + '-l', 'line-opacity', on ? .22 : .8); map.setPaintProperty(k.id + '-f', 'fill-opacity', on ? 0 : .03); }));
+}
 $('info-x').addEventListener('click', fermerInfo);
 $('info-add').addEventListener('click', () => { fermerInfo(); ajouter(infoP, infoAd && infoAd.id); });
+
+/* ---------- Recherche : ville, aérodrome ou zone ---------- */
+{
+  let villes = null, demandees = false, groupes = null, trouves = [];
+  /* mots sans accents ni ponctuation, lettres doublées réduites : « Biscarosse » trouve Biscarrosse */
+  const norme = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/Œ/g, 'OE').replace(/[^A-Z0-9]+/g, ' ').trim().replace(/\bSTE\b/g, 'SAINTE').replace(/\bST\b/g, 'SAINT').replace(/([A-Z])\1/g, '$1');
+  const debute = (t, m) => { const i = (' ' + t).indexOf(' ' + m); return i >= 0 && !(/\d$/.test(m) && /\d/.test(t[i + m.length] || '')); };   // « partie 1 » ne trouve pas « partie 11 »
+  const colle = s => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  /* note d'un nom : exact, commence par, ou contient des mots qui commencent comme ceux cherchés ; 0 si un mot manque */
+  const note = (nom, q) => nom === q ? 100 : nom.startsWith(q + ' ') ? 85 : debute(nom, q) ? (nom.startsWith(q) ? 75 : 60) : q.split(' ').every(m => debute(nom, m)) ? 45 : 0;
+  function chargerVilles() {                               // 35 000 communes : lues à la première recherche, puis gardées hors connexion
+    if (demandees) return; demandees = true;
+    fetch('villes.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(j => { villes = j.v.map(([nom, dep, a, b]) => ({ nom, dep, p: [a, b], t: norme(nom) })); chercher(); })
+      .catch(() => { demandees = false; });
+  }
+  /* parties d'une même zone (R 205 /2, /3… ou TMA Aquitaine partie 1, 2…) réunies en une seule réponse */
+  function grouper() {
+    const m = new Map();
+    for (const z of ZD) {
+      const k = z.k && z.k.includes('/') ? z.k.split('/')[0] : /^(TMA|CTA|LTA|UTA)$/.test(z.t) ? z.n.replace(/\s+partie\b.*$/i, '').toUpperCase() : z.t + '|' + (z.k || z.n + '|' + z.v);
+      if (!m.has(k)) m.set(k, []); m.get(k).push(z);
+    }
+    groupes = { n: ZD.length, l: [...m.values()].map(l => {
+      l = l.map(z => Object.assign({ b: bornes(z) }, z)).sort((a, b) => a.b.bas - b.b.bas || a.b.haut - b.b.haut || a.n.localeCompare(b.n, 'fr', { numeric: true }));
+      const code = (l[0].k || '').split('/')[0], num = /\d/.test(code) && !/^(TMA|CTA|LTA|UTA)/.test(l[0].t);
+      let nom = l[0].n;
+      if (l.length > 1) { for (const z of l) while (!z.n.startsWith(nom)) nom = nom.slice(0, -1); nom = nom.replace(/\s+partie\b.*$/i, '').replace(/[\s/(-]+$/, ''); }
+      if (num && code.endsWith('Z') && !/Z\b/.test(nom)) nom += ' (zone tampon)';
+      return { nom, l, code: num ? code : '', t: norme(nom) };
+    }) };
+  }
+  /* « R205 », « LF-R 205 », « zone R 205/2 », « 205 » : comparés au code de la zone, sans espaces */
+  function noteZone(code, c) {
+    if (!code || !c) return 0;
+    if (/^\d+$/.test(c)) { code = code.replace(/^[A-Z]+/, ''); if (code === c) return 70; return code.startsWith(c) && !/^\d/.test(code.slice(c.length)) ? 65 : 0; }
+    if (code === c) return 100;
+    return !/\d/.test(c) || !code.startsWith(c) ? 0 : /^\d/.test(code.slice(c.length)) ? 40 : 80;
+  }
+  const limites = l => {                                    // du plancher le plus bas au plafond le plus haut
+    const d = z => (z.k && ZI[z.k]) || {}, bas = l[0], haut = l.reduce((a, z) => z.b.haut > a.b.haut ? z : a);
+    return l.length === 1 || !d(bas).inf || !d(haut).sup ? resume(bas) : d(bas).inf + ' / ' + d(haut).sup;
+  };
+  function resultats(texte) {
+    const q = norme(texte), out = []; if (q.length < 2) return out;
+    const tri = (a, b) => b.s - a.s || (a.o || 0) - (b.o || 0) || String(a.nom).localeCompare(b.nom, 'fr', { numeric: true });
+    const garder = (titre, l, max) => { if (l.length) { l.sort(tri); out.push({ titre, s: l[0].s, l: l.slice(0, max), plus: l.length > max }); } };
+    const ads = [], oaci = colle(texte);
+    for (const a of ADS) { const t = norme(a.nom), s = a.id === oaci ? 110 : oaci.length > 2 && a.id.startsWith(oaci) ? 90 : note(t, q); if (s) ads.push({ s, ad: a, nom: a.nom }); }
+    garder('Aérodromes', ads, 6);
+    const vs = [];
+    (villes || []).forEach((v, i) => { const s = note(v.t, q); if (s) vs.push({ s, o: i, ville: v, nom: v.nom }); });   // à note égale, la plus peuplée d'abord
+    garder('Villes', vs, 6);
+    if (!groupes || groupes.n !== ZD.length) grouper();
+    const c = colle(texte.replace(/^\s*zones?\s+/i, '')).replace(/^(LF|EU)(?=(R|D|P|TRA|TSA|CBA|C)\d)/, ''), qz = q.replace(/^ZONES? (?=.)/, ''), zs = [];
+    for (const g of groupes.l) {
+      const s = Math.max(noteZone(g.code, c), note(g.t, qz));
+      if (s) { zs.push({ s, g, nom: g.nom }); continue; }
+      if (g.l.length > 1) for (const z of g.l) { const t = Math.max(note(norme(z.n), qz), colle(z.k || '') === c ? 100 : 0); if (t) zs.push({ s: t, g, z, nom: z.n }); }   // une partie précise
+    }
+    const exact = zs.some(z => z.s >= 80);
+    garder('Zones', zs.filter(z => !exact || z.s > 40), 12);   // « P6 » trouvée : P 62, P 63… ne sont plus proposées
+    return out.sort((a, b) => b.s - a.s);
+  }
+  const ligne = (r, part) => {
+    const i = trouves.push(r) - 1;
+    let c, tg, t, d;
+    if (r.ad) { c = '#1f5fbf'; tg = r.ad.id; t = r.ad.nom; d = r.ad.alt != null ? r.ad.alt + ' ft' : 'Aérodrome'; }
+    else if (r.ville) { c = '#6e6e73'; tg = r.ville.dep; t = r.ville.nom; d = 'Ville'; }
+    else { const l = r.z ? [r.z] : r.g.l; c = l[0].c; tg = l[0].t; t = r.nom; d = (l.length > 1 ? l.length + ' parties · ' : '') + limites(l); }
+    return `<button type="button" class="rr${part ? ' part' : ''}" data-i="${i}"><span class="tg" style="background:${c}">${esc(tg)}</span><span><b>${esc(t)}</b><small>${esc(d)}</small></span></button>`;
+  };
+  function chercher() {
+    if ($('rech').hidden) return;
+    const texte = $('rech-q').value; trouves = [];
+    if (norme(texte).length < 2) { $('rech-l').innerHTML = '<p class="exp">Par exemple : Saintes, LFBG ou R 205.</p>'; return; }
+    const l = resultats(texte);
+    $('rech-l').innerHTML = l.map(s => `<div class="ph">${s.titre}</div>` + s.l.map(r => ligne(r) + (r.g && !r.z && r.g.l.length > 1 && r.g.l.length <= 8 && s.l.length <= 3 ? r.g.l.map(z => ligne({ g: r.g, z, nom: z.n }, true)).join('') : '')).join('')
+      + (s.plus ? '<p class="exp">Autres résultats : précise ta recherche.</p>' : '')).join('') || `<p class="exp">${/^CTR\b/.test(norme(texte)) ? 'Les CTR ne sont pas encore dans les données de la carte.' : villes || !demandees ? 'Aucun résultat.' : 'Recherche…'}</p>`;
+    $('rech-l').scrollTop = 0;
+  }
+  /* place la carte : le résultat reste visible au-dessus de la fiche, qui occupe le bas de l'écran */
+  const marges = () => { const h = map.getContainer().clientHeight; return { top: Math.min(70, h * .12), bottom: h * .48, left: 24, right: 62 }; };
+  function aller(r) {
+    fermerRech(); fermerMenu(); fermerRoute(); if (ouvert != null) fermerWp(); enleverRegle();
+    if (r.g) {
+      const l = r.g.l, bb = new maplibregl.LngLatBounds(); (r.z ? [r.z] : l).forEach(z => z.p.forEach(a => a.forEach(p => bb.extend(ll(p)))));
+      infoP = null; infoAd = null; infoZ = l; infoParties = true;
+      $('info-t').textContent = r.g.nom; $('info-alt').textContent = ''; $('info-ad').hidden = true; $('info-ret').hidden = true; $('info-add').hidden = true; $('info').hidden = false;
+      choisirZone(r.z ? l.findIndex(z => z.n === r.z.n && z.k === r.z.k && z.p === r.z.p) : 0, '');
+      donner('cible', l.length > 1 ? { type: 'FeatureCollection', features: l.map(z => ({ type: 'Feature', properties: { c: z.c }, geometry: multi(z.p) })) } : VIDEFC);
+      estomper(true);
+      map.fitBounds(bb, { padding: marges(), maxZoom: 11, duration: 900 });
+      return;
+    }
+    const v = r.ville, a = r.ad || { ville: true, id: v.nom.slice(0, 24), nom: v.nom, dep: v.dep, p: v.p };
+    montrerInfo(a.p, a, true);
+    donner('cible', { type: 'Feature', properties: { nom: a.id }, geometry: { type: 'Point', coordinates: ll(a.p) } });
+    map.fitBounds([ll(a.p), ll(a.p)], { padding: marges(), maxZoom: 10.5, duration: 900 });
+  }
+  $('btn-rech').addEventListener('click', () => {
+    fermerMenu(); fermerRoute(); $('rech').hidden = false; $('btn-rech').setAttribute('aria-expanded', 'true');
+    chargerVilles(); chercher(); $('rech-q').focus(); $('rech-q').select();
+  });
+  $('rech-x').addEventListener('click', () => { fermerRech(); $('btn-rech').focus(); });
+  $('rech-q').addEventListener('input', chercher);
+  $('rech').addEventListener('submit', e => { e.preventDefault(); if (trouves[0]) aller(trouves[0]); });
+  $('rech-l').addEventListener('click', e => { const b = e.target.closest('.rr'); if (b) aller(trouves[+b.dataset.i]); });
+  $('rech').addEventListener('keydown', e => {              // flèches : passer d'un résultat à l'autre
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const l = [$('rech-q'), ...$('rech-l').querySelectorAll('.rr')], i = l.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1);
+    e.preventDefault(); if (l[i]) l[i].focus();
+  });
+}
 
 /* ---------- Avions ----------
    Profils de base (performances non modifiables ; immatriculation, plein, roulage et fuel mini réglables) et avions créés par l'utilisateur,

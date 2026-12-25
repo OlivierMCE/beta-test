@@ -98,6 +98,12 @@ Le workflow `.github/workflows/cartes-meteo.yml` (lancé toutes les 30 minutes p
 
 Adresse de la météo : `https://raw.githubusercontent.com/OlivierMCE/EasyNotam/cartes/cartes/meteo.json`.
 
+## Recherche dans la page Navigation
+
+La loupe cherche une ville, un aérodrome (code OACI ou nom) ou une zone (« R 205 », « TMA Aquitaine »), place la carte et met le résultat
+en évidence. Tout se fait sur l'appareil, donc aussi hors connexion : `terrains.json`, `zones.js`, `supzones.js`, et `villes.json` pour les
+communes de métropole. `villes.json` n'est lu qu'à la première recherche ; il est construit par `build_villes.py`, à relancer une fois par an.
+
 ## Contrôle du détourage des zones
 
 Trois sources donnent les contours : les coordonnées du NOTAM, les zones de l'AIP (`zones.js`, `build_zones.py`) et celles des SUP AIP
