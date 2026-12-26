@@ -560,7 +560,10 @@ h1,h2{font-family:var(--font-display);letter-spacing:-.025em}
 .bf.over .bf-depot { opacity: 1; transform: none; }
 
 @container bf (max-width: 560px) {
-  .bf-tuiles > div { grid-template-columns: minmax(0, 1fr); gap: 0; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); background: var(--fill); background: color-mix(in srgb, var(--fill) 70%, var(--surface)); }
+  /* display: block, pas grid : Safari garde les hauteurs de lignes calculées à largeur nulle quand le briefing se charge page masquée,
+     et les lignes restent étirées à l'ouverture */
+  .bf.a-brief.pose .bf-tuiles { display: block; }   /* une fois le bloc déplié */
+  .bf-tuiles > div { display: block; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); background: var(--fill); background: color-mix(in srgb, var(--fill) 70%, var(--surface)); }
   .tuile { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "ico lab val" "ico sous val"; column-gap: 11px; row-gap: 0; padding: 10px 12px; border-radius: 0; background: none; box-shadow: none; }
   .tuile + .tuile { box-shadow: inset 0 1px 0 var(--line); }
   .tuile[data-etat="err"] { background: var(--err-bg); background: color-mix(in srgb, var(--err-bg) 60%, transparent); box-shadow: none; }
@@ -797,7 +800,7 @@ html.fullmap .toMap { display: none; }
 
 
   <p class="legal">Mentions légales : outil d’aide à la lecture, non officiel. Seul le briefing du site officiel (SOFIA-Briefing, SIA) fait foi. L’auteur décline toute responsabilité en cas d’erreur, d’omission ou de bug, notamment sur un vol réel ; le commandant de bord reste seul responsable de la préparation de son vol.</p>
-  <p class="ver" id="ver">EasyBrief · version 126 · 25 déc. 2026<span id="verMotion"></span></p>
+  <p class="ver" id="ver">EasyBrief · version 127 · 26 déc. 2026<span id="verMotion"></span></p>
 </div>
 
 <button type="button" class="toMap" id="toMap" aria-hidden="true" tabindex="-1">↑ Carte</button>
@@ -2217,6 +2220,7 @@ html.fullmap .toMap { display: none; }
     tuile('tVal', i.val[0], i.val[1], i.val[2]);
     $('#bfNotes').innerHTML = (i.notes || []).map(function (n) { return '<li class="' + (n[1] || '') + '">' + esc(n[0]) + '</li>'; }).join('');
     bf.classList.add('a-brief');
+    setTimeout(function () { bf.classList.add('pose'); }, 600);   // dépliage (.5s) terminé
     bf.classList.remove('arrive'); void bf.offsetWidth; bf.classList.add('arrive');
   }
   function echecBriefing(titre, why) {
