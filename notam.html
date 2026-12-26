@@ -165,11 +165,30 @@ input[type="search"] {
 }
 input[type="search"]::placeholder { color: var(--muted); opacity: .8; }
 .controls .btn { height: 44px; }
+.tri { flex: none; }
+.controls .tri-btn { position: relative; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink); cursor: pointer; }
+.tri-btn svg { width: 19px; height: 19px; }
+.tri-btn.actif, .tri-btn[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent); }
+.tri-btn.filtre { background: var(--neuf-bg); color: var(--neuf); }
+.tri-btn:focus-visible, .tri-menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tri-menu { position: absolute; top: calc(100% + 8px); right: 0; width: min(290px, 100%); padding: 6px; border-radius: 20px; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 16px 44px rgba(0,0,0,.24); transform-origin: 70% 0; animation: triIn .28s var(--ease) both; }
+.tri-menu[hidden] { display: none; }
+.tri-menu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 14px; background: none; color: var(--ink); font: 500 15.5px/1.3 var(--font); text-align: left; cursor: pointer; }
+.tri-menu button:hover { background: var(--fill); }
+.tri-menu button:disabled { opacity: .45; cursor: default; background: none; }
+.tri-menu button::before { content: ""; flex: none; width: 6px; height: 11px; margin: -3px 6px 0 4px; border: solid transparent; border-width: 0 2.2px 2.2px 0; transform: rotate(42deg); }
+.tri-menu button[aria-checked="true"]::before { border-color: var(--accent); }
+.tri-menu #bNeufs[aria-checked="true"]::before { border-color: var(--neuf); }
+.tri-menu hr { height: 1px; margin: 6px 12px; border: 0; background: var(--line); }
+.tri-menu .neuf { margin-left: auto; font-size: 12px; }
+@keyframes triIn { from { opacity: 0; transform: scale(.94) translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .tri-menu { animation: none; } }
 .status { font-size: 13.5px; color: var(--muted); min-height: 1.4em; margin: 0; }
 #copyfb { width: 100%; min-height: 110px; font-family: var(--font-mono); font-size: 12px; background: var(--surface); border: 0; border-radius: 12px; padding: 12px; box-shadow: inset 0 0 0 1px var(--line); }
 .disclaimer { margin: 0; font-size: 13px; color: var(--muted); max-width: 80ch; text-wrap: pretty; }
 
 .group { --tone: var(--t-grey); --tone-bg: var(--t-grey-bg); display: grid; gap: 0; }
+.group.neufs { --tone: var(--neuf); --tone-bg: var(--neuf-bg); } .tri[hidden] { display: none; }
 .group.red { --tone: var(--t-red); --tone-bg: var(--t-red-bg); } .group.amber { --tone: var(--t-amber); --tone-bg: var(--t-amber-bg); }
 .group.ink { --tone: var(--t-ink); --tone-bg: var(--t-ink-bg); } .group.violet { --tone: var(--t-violet); --tone-bg: var(--t-violet-bg); }
 .group.brown { --tone: var(--t-brown); --tone-bg: var(--t-brown-bg); } .group.slate { --tone: var(--t-slate); --tone-bg: var(--t-slate-bg); }
@@ -420,7 +439,7 @@ body.peeking { padding-bottom: calc(46vh + 16px); }
   .sumc { padding-inline: 14px; }
   .sumc .snip { display: none; }
 }
-@media (max-width: 340px) { .controls .btn { padding: 0 12px; } .cbtn .l { font-size: 12px; letter-spacing: -.02em; } }
+@media (max-width: 340px) { .controls .btn { padding: 0 12px; } .controls .field { flex-basis: 80px; } .cbtn .l { font-size: 12px; letter-spacing: -.02em; } }
 @media (prefers-reduced-motion: reduce) { .fold, .sumrow, .strip, .btn, .cbtn { transition: none; } }
 </style>
 <style id="charte">
@@ -729,6 +748,17 @@ html.fullmap .toMap { display: none; }
     <div class="field">
       <input id="search" type="search" placeholder="Rechercher" aria-label="Rechercher" autocomplete="off">
     </div>
+    <div class="tri" id="tri" hidden>
+      <button class="tri-btn" type="button" id="triBtn" aria-label="Trier et filtrer" aria-haspopup="menu" aria-expanded="false" aria-controls="triMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg></button>
+      <div class="tri-menu" id="triMenu" role="menu" aria-label="Trier et filtrer" hidden>
+        <button type="button" role="menuitemradio" data-tri="">Par catégorie</button>
+        <button type="button" role="menuitemradio" data-tri="neufs">Nouveaux en premier</button>
+        <button type="button" role="menuitemradio" data-tri="debut">Début le plus récent</button>
+        <button type="button" role="menuitemradio" data-tri="fin">Fin la plus proche</button>
+        <hr>
+        <button type="button" role="menuitemcheckbox" id="bNeufs">Nouveaux seulement<span class="neuf"></span></button>
+      </div>
+    </div>
     <button class="btn primary" type="button" id="bCopy">Copier la liste</button>
   </div>
   <p class="status" id="status" role="status"></p>
@@ -784,13 +814,22 @@ html.fullmap .toMap { display: none; }
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* stockage indisponible */ } }
   };
   var KEY = 'tri-notam-cats-v3';
-  var state = { off: new Set(), done: new Set(), pinned: new Set(), changed: new Set(), neufs: new Set(), known: new Map(), notes: new Map(), hideDone: false, last: null, fileName: '', pages: 0 };
+  var state = { off: new Set(), done: new Set(), pinned: new Set(), changed: new Set(), neufs: new Set(), neufsSeuls: false, tri: '', known: new Map(), notes: new Map(), hideDone: false, last: null, fileName: '', pages: 0 };
   var keyOf = C.keyOf, hashOf = function (it) { return it._h || (it._h = C.fingerprint(it)); };
   (function () {
     var raw = store.get(KEY);
     if (!raw) return;
     try { var arr = JSON.parse(raw); if (Array.isArray(arr)) arr.forEach(function (id) { state.off.add(id); }); } catch (e) { /* ignoré */ }
   })();
+  /* Tri de la liste, retenu sur l'appareil. Le filtre « Nouveaux seulement » ne l'est pas : à l'ouverture, tous les NOTAM sont là. */
+  var KEY_TRI = 'eb_notam_tri', TRIS = {
+    debut: function (a, b) { return (b.item.start ? +b.item.start : 0) - (a.item.start ? +a.item.start : 0); },
+    fin: function (a, b) { var f = function (it) { return it.perm || !it.end ? 9e15 : +it.end; }; return f(a.item) - f(b.item); }
+  };
+  state.tri = store.get(KEY_TRI) || '';
+  if (state.tri !== 'neufs' && !TRIS[state.tri]) state.tri = '';
+  function trier(l) { return TRIS[state.tri] ? l.slice().sort(TRIS[state.tri]) : l; }
+  function estNeuf(r) { return state.neufs.has(keyOf(r.item)); }
   function saveCats() { store.set(KEY, JSON.stringify(Array.from(state.off))); }
 
   function matchSearch(r, q) {
@@ -869,7 +908,7 @@ html.fullmap .toMap { display: none; }
   }
   function visible() {
     var q = $('#search').value.trim().toLowerCase();
-    return eff().filter(function (r) { return !state.off.has(r.cat.id) && !(state.hideDone && state.done.has(keyOf(r.item))) && matchSearch(r, q); });
+    return eff().filter(function (r) { return !(state.neufsSeuls && !estNeuf(r)) && !state.off.has(r.cat.id) && !(state.hideDone && state.done.has(keyOf(r.item))) && matchSearch(r, q); });
   }
   function placeName(it) {
     var m = /^[A-Z]{2}[A-Z0-9]{2}\s+(.+)$/.exec(it.place || '');
@@ -903,7 +942,7 @@ html.fullmap .toMap { display: none; }
     (h ? h.spansD : []).forEach(function (s) { out += esc(x.slice(last, s[0])) + '<b class="moi">' + esc(x.slice(s[0], s[1])) + '</b>'; last = s[1]; });
     return 'D) ' + out + esc(x.slice(last));
   }
-  function strip(r, kw) {
+  function strip(r, kw, avecCat) {
     var it = r.item, lv = r.level ? C.LEVELS.filter(function (l) { return l.id === r.level; })[0] : null;
     var key = keyOf(it), done = state.done.has(key);
     var locs = it.locs.length ? it.locs : [it.q && it.q.fir ? it.q.fir : '—'];
@@ -922,7 +961,7 @@ html.fullmap .toMap { display: none; }
     return '<article class="strip' + (r.dim ? ' dim' : '') + (lv ? ' ad' : '') + (done ? ' done' : '') + (note ? ' has-note' : '') + '" data-key="' + esc(key) + '" tabindex="0" role="button" aria-expanded="' + (done ? 'false' : 'true') + '">' +
       '<div class="sumrow"><div class="sumin"><div class="sumc">' + nid + '<span class="icao">' + esc(locTxt) + '</span><span class="notemk">' + (note ? '📝 ' + esc(note.replace(/\s+/g, ' ').slice(0, 50)) : '') + '</span><span class="snip">' + esc(snip) + '</span><span class="okmark">✓ non facteur</span></div></div></div>' +
       '<div class="fold"><div class="foldin"><div class="cols">' +
-      '<div class="idc">' + nid + '<span class="icao">' + esc(locTxt) + '</span>' + (pn ? '<span class="plc">' + esc(pn) + '</span>' : '') + (it.section ? '<span class="plc">' + esc(it.section) + '</span>' : '') + '<button type="button" class="maplink" data-map="' + esc(key) + '">Voir sur la carte</button></div>' +
+      '<div class="idc">' + nid + '<span class="icao">' + esc(locTxt) + '</span>' + (pn ? '<span class="plc">' + esc(pn) + '</span>' : '') + (it.section ? '<span class="plc">' + esc(it.section) + '</span>' : '') + (avecCat && r.cat.id !== 'aerodrome' ? '<span class="plc">' + esc(r.cat.label) + '</span>' : '') + '<button type="button" class="maplink" data-map="' + esc(key) + '">Voir sur la carte</button></div>' +
       '<div class="body"><pre class="etext">' + (it.text ? texteHoraires(it, h, kw) : esc(it.raw || '(texte vide)')) + '</pre>' +
       (it.schedule ? '<p class="sched">' + schedHtml(it, h) + '</p>' : '') +
       (it.lowerTxt || it.upperTxt ? '<p class="lim">Limites : ' + esc(it.lowerTxt || '—') + ' → ' + esc(it.upperTxt || '—') + '</p>' : '') +
@@ -938,7 +977,7 @@ html.fullmap .toMap { display: none; }
     return '<section class="group ' + c.tone + '"><h2>' + esc(c.label) + '<span>' + list.length + '</span></h2>' +
       C.adGroups(list).map(function (g) {
         return '<div class="adblock"><h3>' + esc(g.place) + (g.role ? '<small>' + esc(g.role.charAt(0) + g.role.slice(1).toLowerCase()) + '</small>' : '') + '</h3>' +
-          g.items.map(function (r) { return strip(r, kw); }).join('') + '</div>';
+          trier(g.items).map(function (r) { return strip(r, kw); }).join('') + '</div>';
       }).join('') + '</section>';
   }
   function renderLoaded(a) {
@@ -969,6 +1008,16 @@ html.fullmap .toMap { display: none; }
     b.setAttribute('aria-pressed', state.hideDone ? 'true' : 'false');
     b.textContent = (state.hideDone ? 'Afficher les NOTAM grisés' : 'Masquer les NOTAM grisés') + (n ? ' (' + n + ')' : '');
   }
+  function majTri() {
+    var n = eff().filter(estNeuf).length, b = $('#bNeufs');
+    if (!n) state.neufsSeuls = false;
+    b.disabled = !n;
+    b.setAttribute('aria-checked', state.neufsSeuls ? 'true' : 'false');
+    b.querySelector('.neuf').textContent = n;
+    document.querySelectorAll('#triMenu [data-tri]').forEach(function (x) { x.setAttribute('aria-checked', x.getAttribute('data-tri') === state.tri ? 'true' : 'false'); });
+    $('#triBtn').classList.toggle('actif', !!state.tri); $('#triBtn').classList.toggle('filtre', state.neufsSeuls);
+  }
+  function triMenu(ouvert) { $('#triMenu').hidden = !ouvert; $('#triBtn').setAttribute('aria-expanded', ouvert ? 'true' : 'false'); }
   /* ---------- Carte ---------- */
   // Côtes et frontières de la France métropolitaine, Corse et îles (IGN ADMIN EXPRESS via france-geojson, Licence Ouverte),
   // simplifiées à ~300 m, déjà projetées comme polyD (x = longitude, y = −Mercator) : chemin SVG relatif, 3 décimales.
@@ -1871,21 +1920,31 @@ html.fullmap .toMap { display: none; }
     renderLoaded(a);
     updateHideBtn();
     renderCats();
+    majTri();
     var res = $('#results'); res.classList.remove('mesure');
     if (!a || !a.total) {
       res.innerHTML = '<div class="empty"><strong>Rien à trier pour l’instant.</strong>Le briefing s’affiche ici dès qu’il est chargé : automatiquement chaque jour, ou en important le PDF SOFIA-Briefing (Réglages).</div>';
       $('#status').textContent = '';
-      $('#mapcard').hidden = true;
+      $('#mapcard').hidden = true; $('#tri').hidden = true;
       return;
     }
+    $('#tri').hidden = false;
     supProbe();
     var vis = visible(), kw = $('#search').value.trim() ? [$('#search').value.trim()] : [];
-    var html = '';
+    var html = '', reste = vis;
+    if (state.tri === 'neufs') {                                   // les nouveaux dans leur propre groupe, puis le reste par catégorie
+      var enTete = function (r) { return estNeuf(r) && r.cat.id !== 'nonfact'; }, rangCat = {};
+      C.CATEGORIES.forEach(function (c, i) { rangCat[c.id] = i; });
+      var nv = vis.filter(enTete).map(function (r, i) { return { r: r, i: i }; })
+        .sort(function (x, y) { return rangCat[x.r.cat.id] - rangCat[y.r.cat.id] || x.i - y.i; });
+      if (nv.length) html += '<section class="group neufs"><h2>Nouveaux<span>' + nv.length + '</span></h2>' + nv.map(function (x) { return strip(x.r, kw, true); }).join('') + '</section>';
+      reste = vis.filter(function (r) { return !enTete(r); });
+    }
     C.CATEGORIES.forEach(function (c) {
-      if (c.id === 'aerodrome') { html += adHtml(vis, kw, c); return; }
-      var list = vis.filter(function (r) { return r.cat.id === c.id; });
+      if (c.id === 'aerodrome') { html += adHtml(reste, kw, c); return; }
+      var list = reste.filter(function (r) { return r.cat.id === c.id; });
       if (!list.length) return;
-      html += '<section class="group ' + c.tone + '"><h2>' + esc(c.label) + '<span>' + list.length + '</span></h2>' + list.map(function (r) { return strip(r, kw); }).join('') + '</section>';
+      html += '<section class="group ' + c.tone + '"><h2>' + esc(c.label) + '<span>' + list.length + '</span></h2>' + trier(list).map(function (r) { return strip(r, kw); }).join('') + '</section>';
     });
     res.innerHTML = html || '<div class="empty"><strong>Aucun NOTAM à afficher.</strong>Réactive une catégorie ci-dessus' + ($('#search').value.trim() ? ' ou vide la recherche' : '') + '.</div>';
     updateStatus();
@@ -1896,7 +1955,7 @@ html.fullmap .toMap { display: none; }
     if (st.dataset.flash) return;
     if (!state.last || !state.last.total) { st.textContent = ''; return; }
     var n = state.done.size;
-    st.textContent = visible().length + ' NOTAM affiché' + (visible().length > 1 ? 's' : '') + ' sur ' + state.last.total + ' · ' + n + ' non facteur' + (n > 1 ? 's' : '') + '.';
+    st.textContent = visible().length + ' NOTAM affiché' + (visible().length > 1 ? 's' : '') + ' sur ' + state.last.total + (state.neufsSeuls ? ' · nouveaux seulement' : '') + ' · ' + n + ' non facteur' + (n > 1 ? 's' : '') + '.';
   }
   function flash(msg) {
     var st = $('#status');
@@ -2478,6 +2537,18 @@ html.fullmap .toMap { display: none; }
     saveCats();
     requestAnimationFrame(function () { requestAnimationFrame(render); });
   });
+  $('#triBtn').addEventListener('click', function () { triMenu($('#triMenu').hidden); });
+  $('#triMenu').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'bNeufs') state.neufsSeuls = !state.neufsSeuls;
+    else { state.tri = b.getAttribute('data-tri'); store.set(KEY_TRI, state.tri); }
+    triMenu(false); $('#triBtn').focus({ preventScroll: true });
+    render();
+    var y = $('#results').getBoundingClientRect().top;             // déjà dans la liste : on revient à son début, l'ordre a changé
+    if (y < 0) window.scrollBy({ top: y - 80, behavior: 'instant' });
+  });
+  document.addEventListener('pointerdown', function (e) { if (!$('#triMenu').hidden && !e.target.closest('#tri')) triMenu(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('#triMenu').hidden) { triMenu(false); $('#triBtn').focus(); } });
   $('#bHideDone').addEventListener('click', function () { state.hideDone = !state.hideDone; render(); });
   $('#bAll').addEventListener('click', function () { state.off.clear(); saveCats(); render(); });
   $('#bNone').addEventListener('click', function () { C.CATEGORIES.forEach(function (c) { state.off.add(c.id); }); saveCats(); render(); });

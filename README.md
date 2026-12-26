@@ -46,6 +46,8 @@ En haut de la page NOTAM, la carte du briefing indique la source (automatique, m
 La mention **Nouveau** signale un NOTAM absent du briefing précédent. L'appli compare les listes `controle.json` complètes ;
 comme la branche `notam` ne garde que le jour même et le lendemain, l'appareil retient les 4 dernières (localStorage
 `eb_notam_jours`). La date du briefing comparé est indiquée dans la carte du briefing. Pas de mention sur un PDF importé.
+Dans la barre de recherche, une icône ouvre un menu qui trie la liste (par catégorie, nouveaux en premier, début le plus récent, fin la plus proche ; choix retenu
+sur l'appareil) et « Nouveaux seulement » filtre la liste et la carte (filtre levé à chaque ouverture, pour ne rien cacher par oubli).
 
 Dans les Réglages, la rubrique **Briefing NOTAM** regroupe l'import manuel : le switch **Mode manuel** coupe le
 chargement automatique (on importe soi-même le PDF SOFIA), et le bouton « Choisir un PDF » reste disponible en mode
