@@ -562,7 +562,7 @@ h1,h2{font-family:var(--font-display);letter-spacing:-.025em}
 @container bf (max-width: 560px) {
   /* display: block, pas grid : Safari garde les hauteurs de lignes calculées à largeur nulle quand le briefing se charge page masquée,
      et les lignes restent étirées à l'ouverture */
-  .bf.a-brief .bf-tuiles { display: block; }
+  .bf.a-brief.pose .bf-tuiles { display: block; }   /* une fois le bloc déplié */
   .bf-tuiles > div { display: block; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); background: var(--fill); background: color-mix(in srgb, var(--fill) 70%, var(--surface)); }
   .tuile { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "ico lab val" "ico sous val"; column-gap: 11px; row-gap: 0; padding: 10px 12px; border-radius: 0; background: none; box-shadow: none; }
   .tuile + .tuile { box-shadow: inset 0 1px 0 var(--line); }
@@ -2220,6 +2220,7 @@ html.fullmap .toMap { display: none; }
     tuile('tVal', i.val[0], i.val[1], i.val[2]);
     $('#bfNotes').innerHTML = (i.notes || []).map(function (n) { return '<li class="' + (n[1] || '') + '">' + esc(n[0]) + '</li>'; }).join('');
     bf.classList.add('a-brief');
+    setTimeout(function () { bf.classList.add('pose'); }, 600);   // dépliage (.5s) terminé
     bf.classList.remove('arrive'); void bf.offsetWidth; bf.classList.add('arrive');
   }
   function echecBriefing(titre, why) {
