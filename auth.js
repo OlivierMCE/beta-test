@@ -14,12 +14,19 @@ setTimeout(() => { if (html.classList.contains('charge') && !window.EB_COMPTE) {
 
 if (!CFG || !CFG.apiKey) { html.classList.remove('verrou'); pret(); }       // pas encore configuré : l'appli reste ouverte
 else (async () => {
+  const idAppareil = () => { let d = localStorage.getItem('eb_dev'); if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); localStorage.setItem('eb_dev', d); } return d; };
+  const nomAppareil = () => { const u = navigator.userAgent; const t = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? (navigator.maxTouchPoints > 1 ? 'iPad' : 'Mac') : /Windows/.test(u) ? 'Windows' : 'Appareil'; return t; };
   const msg = (t, ok) => { const m = $('porte-msg'); m.textContent = t || ''; m.className = ok ? 'ok' : ''; };
-  const ouvrir = email => { html.classList.remove('verrou'); pret(); $('compte-mail').textContent = email || ''; $('compte').hidden = false;
+  const ouvrir = email => { html.classList.remove('verrou'); pret();
+    window.EB_SESSION = { email: email || '', sortir }; dispatchEvent(new Event('eb-session'));
     try { localStorage.setItem('eb_ok', JSON.stringify({ t: Date.now(), e: email })); } catch (e) {} };
-  const fermer = t => { window.EB_COMPTE = null; html.classList.add('verrou'); pret(); $('compte').hidden = true; msg(t); try { localStorage.removeItem('eb_ok'); } catch (e) {} };
+  const fermer = t => { finSession(); html.classList.add('verrou'); pret(); msg(t); try { localStorage.removeItem('eb_ok'); } catch (e) {} };
+
+  // session terminée : les Réglages ouverts (appli et carte Navigation) se ferment
+  const finSession = () => { window.EB_COMPTE = null; window.EB_SESSION = null; dispatchEvent(new Event('eb-session')); };
 
   let A, F, auth, db;
+  let sortie = false;                                        // déconnexion en cours : ne pas réenregistrer l'appareil entre-temps
   try {
     const [app, au, fs] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]);
     A = au; F = fs;
@@ -32,8 +39,27 @@ else (async () => {
     msg('Connexion impossible (réseau). Réessayez en ligne.'); $('porte-go').textContent = 'Réessayer'; $('porte-form').onsubmit = ev => { ev.preventDefault(); location.reload(); }; return;
   }
 
-  const idAppareil = () => { let d = localStorage.getItem('eb_dev'); if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); localStorage.setItem('eb_dev', d); } return d; };
-  const nomAppareil = () => { const u = navigator.userAgent; const t = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? (navigator.maxTouchPoints > 1 ? 'iPad' : 'Mac') : /Windows/.test(u) ? 'Windows' : 'Appareil'; return t; };
+  // Déconnexion demandée par la personne : libère d'abord la place de cet appareil (il faut être encore connecté pour l'écrire).
+  // Renvoie '' si c'est fait, sinon la raison ; « quand même » déconnecte sans avoir pu libérer la place.
+  async function sortir(quandMeme) {
+    if (!auth || !auth.currentUser) return 'reseau';          // ouverte hors ligne : le service des comptes n'est pas chargé
+    sortie = true;
+    try {
+      if (!quandMeme) {
+        const ref = F.doc(db, 'users', auth.currentUser.uid), id = idAppareil();
+        // transaction : échoue tout de suite sans réseau, au lieu de rester en attente comme une écriture simple
+        const liberer = F.runTransaction(db, async t => {
+          const s = await t.get(ref);
+          if (s.exists() && (s.data().devices || {})[id]) t.update(ref, { ['devices.' + id]: F.deleteField() });
+        });
+        try { await Promise.race([liberer, new Promise((_, non) => setTimeout(() => non({ code: 'unavailable' }), 8000))]); }
+        catch (e) { console.warn('Appareil non libéré', e); return e && e.code === 'permission-denied' ? 'regle' : 'reseau'; }
+      }
+      await A.signOut(auth); fermer('');
+      return '';
+    } catch (e) { console.warn('Déconnexion impossible', e); return 'reseau'; }
+    finally { sortie = false; }
+  }
 
   // vérifie que le compte est autorisé et que cet appareil a droit d'entrer
   async function verifier(user) {
@@ -45,8 +71,8 @@ else (async () => {
     if (d.actif === false) return { ok: false, t: 'Ce compte est suspendu. Contactez l’administrateur.' };
     if (d.illimite === true) return { ok: true };            // administrateur : pas de limite d'appareils (champ posé à la main dans Firebase)
     const id = idAppareil(), devs = d.devices || {};
-    if (devs[id]) return { ok: true };
-    if (Object.keys(devs).length >= MAX) return { ok: false, t: `Ce compte est déjà utilisé sur ${MAX} appareils. Demandez à l’administrateur de libérer une place.` };
+    if (devs[id] || sortie) return { ok: true };
+    if (Object.keys(devs).length >= MAX) return { ok: false, t: `Ce compte est déjà utilisé sur ${MAX} appareils. Déconnectez-vous de l’un d’eux (Réglages › Se déconnecter) ou demandez à l’administrateur de libérer une place.` };
     try { await F.updateDoc(ref, { ['devices.' + id]: { nom: nomAppareil(), ajout: Date.now() } }); } catch (e) { return { ok: false, t: 'Impossible d’enregistrer cet appareil.' }; }
     return { ok: true };
   }
@@ -64,7 +90,7 @@ else (async () => {
   }
 
   let creation = false;
-  A.onAuthStateChanged(auth, user => { if (creation) return; if (user) controle(user); else { html.classList.add('verrou'); $('compte').hidden = true; pret(); } });
+  A.onAuthStateChanged(auth, user => { if (creation) return; if (user) controle(user); else { finSession(); html.classList.add('verrou'); pret(); } });
   // revérification régulière : un compte supprimé perd l'accès à la prochaine ouverture ou dans les 5 minutes
   const recheck = () => { if (auth.currentUser) verifier(auth.currentUser).then(r => { if (!r.ok) A.signOut(auth).then(() => fermer(r.t)); }); };
   setInterval(recheck, 5 * 60000);
@@ -113,5 +139,4 @@ else (async () => {
     const email = $('p-mail').value.trim(); if (!email) { msg('Entrez d’abord votre e-mail.'); return; }
     try { await A.sendPasswordResetEmail(auth, email); msg('E-mail de réinitialisation envoyé.', true); } catch (e) { msg(traduire(e)); }
   };
-  $('compte-sortie').onclick = () => A.signOut(auth).then(() => fermer(''));
 })();

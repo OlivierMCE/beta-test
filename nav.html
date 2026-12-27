@@ -413,6 +413,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
 <div class="voile" id="reg" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="reg-t">
     <div class="ft"><h3 id="reg-t">Réglages de la carte</h3><button type="button" class="pill" id="reg-ok">OK</button></div>
+    <div id="reg-compte"></div>
     <h4 class="rt">Cartes</h4>
     <div id="cartes"></div>
     <label class="rg"><span>Opacité des cartes</span><input type="range" id="reg-op" min="20" max="100" step="5"><b id="reg-op-v" style="width:3.4em;white-space:nowrap"></b></label>
@@ -1165,9 +1166,12 @@ $('cartes').addEventListener('click', async e => {
   await oublier(k); delete mb[k]; delete infosCartes[k]; ecrire('eb_nav_cartes', infosCartes);
   majFonds(); dessinerCartes();
 });
-const ouvrirReg = () => { fermerPanneaux(); $('reg').hidden = false; dessinerCartes(); $('reg-ok').focus(); };
+const ouvrirReg = () => { fermerPanneaux(); $('reg').hidden = false; dessinerCartes(); dessinerCompte(); $('reg-ok').focus(); };
 const fermerReg = () => { $('reg').hidden = true; };
 window.ouvrirReglagesNav = ouvrirReg;
+// compte et déconnexion : même bloc que dans les Réglages de l'appli (compte.js, chargé par la page principale)
+function dessinerCompte() { try { parent.EB_blocCompte($('reg-compte')); } catch (e) {} }
+try { if (parent !== window) parent.addEventListener('eb-session', () => { if (!parent.EB_SESSION) fermerReg(); else if (!$('reg').hidden) dessinerCompte(); }); } catch (e) {}
 $('reg-ok').addEventListener('click', fermerReg);
 $('reg').addEventListener('click', e => { if (e.target.id === 'reg') fermerReg(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { enleverRegle(); fermerReg(); $('dlg-av').hidden = true; $('dlg-log').hidden = true; fermerWp(); fermerInfo(); fermerPanneaux(); } });
