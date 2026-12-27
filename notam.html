@@ -800,7 +800,7 @@ html.fullmap .toMap { display: none; }
 
 
   <p class="legal">Mentions légales : outil d’aide à la lecture, non officiel. Seul le briefing du site officiel (SOFIA-Briefing, SIA) fait foi. L’auteur décline toute responsabilité en cas d’erreur, d’omission ou de bug, notamment sur un vol réel ; le commandant de bord reste seul responsable de la préparation de son vol.</p>
-  <p class="ver" id="ver">EasyBrief · version 127 · 26 déc. 2026<span id="verMotion"></span></p>
+  <p class="ver" id="ver">EasyBrief · version 128 · 27 déc. 2026<span id="verMotion"></span></p>
 </div>
 
 <button type="button" class="toMap" id="toMap" aria-hidden="true" tabindex="-1">↑ Carte</button>
@@ -2353,33 +2353,16 @@ html.fullmap .toMap { display: none; }
     return r;
   }
   /* ---------- « Nouveau » : NOTAM absent du briefing précédent ----------
-     On compare les listes de contrôle SOFIA complètes (toutes FIR, tous aérodromes) : changer de FIR, de modèle ou de créneau
-     ne crée donc pas de faux nouveaux. Le serveur ne garde que le jour même et le lendemain : l'appareil retient
-     les dernières listes lues { jour: { f: fichiers, n: numéros } }. */
-  var CLE_JOURS = 'eb_notam_jours';
-  function listeJour(c) {
-    var n = {};
-    Object.keys(c).forEach(function (f) { c[f].forEach(function (e) { n[e[0]] = 1; }); });
-    return { f: Object.keys(c), n: Object.keys(n).join(' ') };
-  }
-  function retenirJours(ctrl) {
-    var m = lireJSON(CLE_JOURS, {}) || {};
-    Object.keys(ctrl).forEach(function (d) { m[d] = listeJour(ctrl[d]); });
-    Object.keys(m).sort().slice(0, -4).forEach(function (d) { delete m[d]; });
-    store.set(CLE_JOURS, JSON.stringify(m));
-    return m;
-  }
-  /* briefing le plus récent avant « jour » ; un fichier qui manquait ce jour-là ne permet pas de conclure : ses NOTAM ne sont pas signalés */
-  function chercherNeufs(ctrl, jour, m) {
-    var ref = Object.keys(m).filter(function (d) { return d < jour; }).sort().pop(), r = { ref: ref || '', neufs: new Set(), sans: [] };
-    if (!ref || !ctrl[jour]) return r;
-    var avant = new Set(m[ref].n.split(' '));
-    Object.keys(ctrl).forEach(function (d) {
-      if (d < jour) return;
-      Object.keys(ctrl[d]).forEach(function (f) {
-        if (m[ref].f.indexOf(f) < 0) { if (r.sans.indexOf(f) < 0) r.sans.push(f); return; }
-        ctrl[d][f].forEach(function (e) { if (!avant.has(e[0])) r.neufs.add(e[0]); });
-      });
+     Calculé par le serveur (nouveaux.cjs) et lu dans index.json : tous les appareils et navigateurs affichent la même chose.
+     Créneau qui passe minuit : on réunit les nouveaux des deux briefings. */
+  try { localStorage.removeItem('eb_notam_jours'); } catch (e) { /* ancienne comparaison faite sur l'appareil */ }
+  function nouveauxDe(jours, fic) {
+    var nv = jours[0].idx.nouveaux, r = { ref: nv ? nv.depuis : '', neufs: new Set(), sans: [] };
+    if (!nv) return r;
+    jours.forEach(function (J) {
+      var x = J.idx.nouveaux; if (!x) return;
+      x.n.forEach(function (k) { r.neufs.add(k); });
+      fic.forEach(function (f) { if (f.d === J.d && x.sans.indexOf(f.f) >= 0) r.sans.push(f); });
     });
     return r;
   }
@@ -2423,8 +2406,7 @@ html.fullmap .toMap { display: none; }
       if (!fic.length) throw new Error('rien');
       var ctrl = {};
       prog(12, 'Liste de contrôle SOFIA');
-      var veille = new Date(Date.parse(jour) - 864e5).toISOString().slice(0, 10);   // pour signaler les nouveaux NOTAM
-      await Promise.all(jours.concat({ d: veille, idx: {} }).map(function (J) {
+      await Promise.all(jours.map(function (J) {
         return fetch(BASE_NOTAM + J.d + '/controle.json?t=' + encodeURIComponent(J.idx.produit || ''), { cache: J.idx.produit ? 'force-cache' : 'no-store' })
           .then(function (x) { return x.ok ? x.json() : null; }).then(function (c) { if (c) ctrl[J.d] = c; }).catch(function () {});
       }));
@@ -2456,7 +2438,7 @@ html.fullmap .toMap { display: none; }
         production: idx.produit ? new Date(idx.produit) : (a.header && a.header.production), firs: g.firs,
         departure: g.cr.debut, durationMin: Math.round((g.cr.fin - g.cr.debut) / 6e4), to: g.cr.fin });
       var r = adopt(a); state.fileName = 'Briefing du ' + jour.split('-').reverse().join('/'); state.pages = 0; state.source = 'auto'; majMode();
-      var nv = chercherNeufs(ctrl, jour, retenirJours(ctrl)); state.neufs = nv.neufs;
+      var nv = nouveauxDe(jours, fic); state.neufs = nv.neufs;
       var v = controler(brut, a, fic, ctrl, g.ads, g.cr);
       var anomalies = v.nonLus.length + v.dates.length + v.caches.length;
       await progFin('ok');
@@ -2468,11 +2450,11 @@ html.fullmap .toMap { display: none; }
           + (v.dates.length ? v.dates.length + ' NOTAM aux dates mal lues (' + v.dates.slice(0, 12).join(' ') + ') ' : '')
           + (v.caches.length ? v.caches.length + ' NOTAM concernant le vol non affichés (' + v.caches.slice(0, 12).join(' ') + ') ' : '')
           + '— consulte le PDF SOFIA pour ces NOTAM.', 'err']);
-      if (nv.ref && ctrl[jour]) {
+      if (nv.ref) {
         var nn = a.results.filter(function (x) { return nv.neufs.has(keyOf(x.item)); }).length, dRef = nv.ref.split('-').reverse().join('/');
         notes.push([(nn ? nn + (nn > 1 ? ' nouveaux' : ' nouveau') : 'Aucun nouveau') + ' NOTAM depuis le briefing du ' + dRef + '.'
-          + (nv.sans.length ? ' Comparaison impossible pour : ' + nv.sans.map(function (f) { return nomFichier({ f: f }); }).join(', ') + '.' : ''), '']);
-      } else if (ctrl[jour]) notes.push(['Pas encore de briefing précédent sur cet appareil : les nouveaux NOTAM seront signalés à partir du prochain.', '']);
+          + (nv.sans.length ? ' Comparaison impossible pour : ' + nv.sans.map(function (f) { return nomFichier(f, jours.length > 1); }).join(', ') + '.' : ''), '']);
+      } else notes.push(['Nouveaux NOTAM non signalés : ce briefing n’a pas pu être comparé au précédent.', '']);
       if (manqueSuivant) notes.push(['Le créneau passe minuit et le briefing du ' + manqueSuivant + ' n’est pas encore disponible.', 'att']);
       if (horsListe.length) notes.push(['Non couverts par le briefing du jour : ' + horsListe.join(' ') + '. Importe le PDF SOFIA pour eux (Réglages).', 'att']);
       if (jours.length > 1) notes.push(['Créneau après minuit : briefing du ' + jours[1].d.split('-').reverse().join('/') + ' ajouté.', '']);
