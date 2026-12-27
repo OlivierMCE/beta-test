@@ -77,7 +77,16 @@ Sans cette règle, les modèles restent sur l'appareil et les Réglages le signa
 « Se déconnecter » est en haut des Réglages (roue dentée), depuis Météo, NOTAM et Navigation (`compte.js`). La déconnexion retire
 d'abord l'appareil de `users/{uid}.devices`, ce qui libère sa place, puis ferme la session (`sortir` dans `auth.js`). Si la place n'a pas
 pu être libérée (hors connexion, ou règle Firestore qui refuse), l'appli le dit et propose de se déconnecter quand même.
-La règle Firestore de `users/{uid}` doit donc laisser chacun retirer un appareil de son champ `devices`, pas seulement en ajouter.
+La règle Firestore de `users/{uid}` doit donc laisser chacun retirer un appareil de son champ `devices`, pas seulement en ajouter. Dans la règle
+`allow update` de `match /users/{uid}` (console Firebase, Firestore › Règles), les deux conditions sur `devices.keys()` deviennent :
+
+```
+&& (
+  (request.resource.data.devices.keys().hasAll(resource.data.devices.keys())
+    && request.resource.data.devices.keys().size() <= 2)
+  || resource.data.devices.keys().hasAll(request.resource.data.devices.keys())
+)
+```
 
 ### Copie dans iCloud (Raccourcis iOS)
 
