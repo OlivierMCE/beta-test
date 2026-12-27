@@ -13,6 +13,7 @@ const pause = ms => new Promise(r => setTimeout(r, ms));
 // texte de chaque PDF, lu ici une fois pour toutes avec le même lecteur que l'appli (notam-core.js) :
 // le téléphone télécharge ce texte au lieu du PDF et n'a plus à lancer le lecteur PDF
 const NotamCore = require('./notam-core.js');
+const Nouveaux = require('./nouveaux.cjs');
 let lecteurPdf = null;
 async function texteDuPdf(buf) {
   if (!lecteurPdf) lecteurPdf = await import('pdfjs-dist/legacy/build/pdf.mjs');
@@ -146,10 +147,15 @@ function idsNotam(o, acc = new Set()) {
 
   index.fichiers = [...Object.values(index.fir).map(f => f.fichier), ...index.lots.map(l => l.fichier)].filter(Boolean);
   index.texte = textes;                     // PDF → texte déjà lu (FIR_LFBB.pdf → FIR_LFBB.txt)
+  const listes = Nouveaux.lireListes('notam');
+  index.nouveaux = Nouveaux.comparer(index, controle, listes);
+  console.log(index.nouveaux ? `Nouveaux depuis le ${index.nouveaux.depuis} : ${index.nouveaux.n.length}` : 'Pas de briefing précédent : nouveaux NOTAM non signalés');
   fs.writeFileSync(path.join(tmp, 'index.json'), JSON.stringify(index, null, 1));
   fs.writeFileSync(path.join(tmp, 'controle.json'), JSON.stringify(controle));
   fs.rmSync(DOSSIER, { recursive: true, force: true });
   fs.renameSync(tmp, DOSSIER);
+  listes[jour] = Nouveaux.listeDuJour(index, controle);
+  Nouveaux.ecrireListes('notam', listes);
   // on ne garde que le jour même et le lendemain : les briefings passés sont déjà dans iCloud
   fs.readdirSync('notam').filter(d => /^\d{4}-\d{2}-\d{2}(\.tmp)?$/.test(d) && d.slice(0, 10) < aujourdhui)
     .forEach(d => { fs.rmSync(path.join('notam', d), { recursive: true, force: true }); console.log('Retiré :', d); });

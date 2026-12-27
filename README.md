@@ -25,7 +25,7 @@ elle ne contient que le jour même et le lendemain, dans `notam/AAAA-MM-JJ/` :
 | `FIR_LFBB.pdf` … | PIB FIR imprimé, tel que SOFIA le produit |
 | `AD_01.pdf` … | PIB aérodromes, 40 terrains par fichier |
 | `FIR_LFBB.txt` … | texte de chaque PDF, déjà lu par le job (même lecteur que l'appli, `notam-core.js`) |
-| `index.json` | FIR, lots, pour chaque aérodrome le fichier qui le contient, et `texte` (PDF → .txt) |
+| `index.json` | FIR, lots, pour chaque aérodrome le fichier qui le contient, `texte` (PDF → .txt) et `nouveaux` (NOTAM absents du briefing précédent) |
 
 `notam/dernier.json` désigne le briefing du jour avant 14 h (heure de Paris en hiver), puis celui du lendemain dès qu'il est prêt (vers 16 h).
 Adresse : `https://raw.githubusercontent.com/OlivierMCE/EasyNotam/notam/notam/dernier.json`.
@@ -43,9 +43,9 @@ En haut de la page NOTAM, la carte du briefing indique la source (automatique, m
 **contrôle** (chaque NOTAM annoncé par SOFIA a bien été lu et affiché), la date de **création** et la période de
 **validité**. Pendant le chargement, une barre de progression remplace le compteur de fichiers.
 
-La mention **Nouveau** signale un NOTAM absent du briefing précédent. L'appli compare les listes `controle.json` complètes ;
-comme la branche `notam` ne garde que le jour même et le lendemain, l'appareil retient les 4 dernières (localStorage
-`eb_notam_jours`). La date du briefing comparé est indiquée dans la carte du briefing. Pas de mention sur un PDF importé.
+La mention **Nouveau** signale un NOTAM absent du briefing précédent. Le job fait la comparaison (`nouveaux.cjs`) sur toutes les FIR et
+tous les aérodromes, et l'écrit dans `index.json` (clé `nouveaux`) : elle est donc la même sur tous les appareils. `notam/listes.json`
+retient les numéros des 6 derniers briefings. La date du briefing comparé est indiquée dans la carte du briefing. Pas de mention sur un PDF importé.
 Dans la barre de recherche, une icône ouvre un menu qui trie la liste (par catégorie, nouveaux en premier, début le plus récent, fin la plus proche ; choix retenu
 sur l'appareil) et « Nouveaux seulement » filtre la liste et la carte (filtre levé à chaque ouverture, pour ne rien cacher par oubli).
 
