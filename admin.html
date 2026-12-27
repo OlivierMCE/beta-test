@@ -70,7 +70,9 @@ const V = 'https://www.gstatic.com/firebasejs/10.12.2/';
 if (!CFG || !CFG.apiKey) { $('a-msg').textContent = 'Les comptes ne sont pas encore configurés (auth-config.js).'; }
 else {
   const [app, A, F] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]);
-  const a = app.initializeApp(CFG), auth = A.getAuth(a), db = F.getFirestore(a);
+  // nom propre à cette page : sa session est séparée de celle de l'appli, ouverte sur la même adresse. Sinon, se connecter à l'appli avec un
+  // autre compte changeait aussi le compte ici, et cette page, refusant ce compte, déconnectait l'appli
+  const a = app.initializeApp(CFG, 'admin'), auth = A.getAuth(a), db = F.getFirestore(a);
   const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const date = t => t ? new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   const appUrl = location.href.replace(/admin\.html.*$/, '');
