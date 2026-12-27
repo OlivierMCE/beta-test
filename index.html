@@ -623,6 +623,7 @@ h1,.date,.search,.carte{animation:rise .8s var(--ease2) both}
 <script src="couches.js" defer></script>
 <script>try{var c=window.EB_AUTH&&window.EB_AUTH.firebase;if(c&&c.apiKey)document.documentElement.classList.add('charge')}catch(e){}</script>
 <script type="module" src="auth.js"></script>
+<script src="compte.js" defer></script>
 <script src="reglages.js" defer></script>
 <style id="porte-css">
 /* écran de chargement : pendant la vérification du compte, au lieu d'afficher la page de connexion */
@@ -670,8 +671,6 @@ html.verrou #porte{display:grid}
 #porte-go:active{transform:scale(.98)}#porte-go:disabled{opacity:.5}
 #porte-msg{min-height:20px;font-size:13.5px;color:#B4232C}#porte-msg.ok{color:#0B7A55}
 #porte-oubli{border:0;background:none;color:var(--sub);font:500 13px Inter,sans-serif;cursor:pointer;align-self:flex-start;padding:0}
-#compte{text-align:center;font-size:12px;color:var(--sub);padding:6px 16px 28px}
-#compte button{border:0;background:none;color:var(--blue);font:600 12px Inter,sans-serif;cursor:pointer;padding:0 0 0 6px}
 </style>
 <style id="couches-css">
 .cp-tete{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:2px 0 8px}
@@ -1890,7 +1889,7 @@ html.verrou #porte{display:grid}
     if (v === 'meteo' && meteoPerimee) { try { localStorage.setItem('vue_app', 'meteo'); } catch (e) {} location.reload(); return; }
     const notam = v === 'notam', nav = v === 'nav';
     if (notam) chargerNotam();
-    if (nav && !cadreNav.src) cadreNav.src = 'nav.html?v=177';   // numéro de version : jamais une ancienne copie
+    if (nav && !cadreNav.src) cadreNav.src = 'nav.html?v=178';   // numéro de version : jamais une ancienne copie
     document.body.classList.toggle('notam', notam || nav);       // vue plein écran (la page Météo est masquée)
     document.body.classList.toggle('vnav', nav);
     bas.classList.toggle('notam', notam);
@@ -2322,7 +2321,6 @@ if ('serviceWorker' in navigator) {
     </form>
   </div>
 </div>
-<div id="compte" hidden><span id="compte-mail"></span><button type="button" id="compte-sortie">Se déconnecter</button></div>
 <dialog id="nouveautes" aria-labelledby="nv-titre">
   <div class="nv-c">
     <div class="nv-ic" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></div>

@@ -53,6 +53,10 @@
   }
   addEventListener('eb-compte', e => charger(e.detail));
   if (window.EB_COMPTE) charger(window.EB_COMPTE);
+  addEventListener('eb-session', () => {
+    if (!window.EB_SESSION) fermer();                                // déconnecté : on ne laisse pas le panneau ouvert derrière l'écran de connexion
+    else if (!boite.hidden && window.EB_blocCompte) window.EB_blocCompte($('rg-compte'));
+  });
 
   /* ---------- Panneau ---------- */
   const css = document.createElement('style');
@@ -213,6 +217,7 @@
         <button type="button" class="x" id="rg-x" aria-label="Fermer">${ico.x}</button>
       </div>
       <div class="corps" id="rg-corps">
+      <div id="rg-compte"></div>
 
       <h3>Briefing NOTAM</h3>
       <div class="groupe${reg.manuel ? ' manuel' : ''}" id="rg-gbrief">
@@ -309,6 +314,7 @@
       </div>`;
     if (defil) $('rg-corps').scrollTop = defil;
     $('rg-x').onclick = fermer;
+    if (window.EB_blocCompte) window.EB_blocCompte($('rg-compte'));
 
     $('rg-firs').onclick = e => {
       const b = e.target.closest('[data-fir]'); if (!b) return;
