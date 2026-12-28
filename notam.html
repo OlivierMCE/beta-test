@@ -679,30 +679,23 @@ html.fullmap .toMap { display: none; }
 @media (prefers-reduced-motion: reduce) { .cat-l, .cat-l::before, .cat-l svg, .group > h2 .cat-neuf { transition: none; } }
 
 #status:empty { position: absolute; }
-/* Sélection des catégories, au bord droit pendant la lecture : une fine barre de points. Sous le doigt (.sortie), la page se floute et les noms apparaissent, de plus en plus gros à l'approche du doigt. --h : hauteur d'une ligne ouverte ; --z : grossissement d'une ligne, --p : sa proximité de 0 à 1 (posés par le script). */
-.rail { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 45; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .3s; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.rail.la { opacity: 1; }
-body.peeking .rail, html.fullmap .rail { display: none; }
-.rail-fond { position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: 0; background: linear-gradient(to left, color-mix(in srgb, var(--bg) 62%, transparent), color-mix(in srgb, var(--bg) 46%, transparent) 220px, color-mix(in srgb, var(--bg) 16%, transparent) 440px); -webkit-backdrop-filter: blur(7px) saturate(130%); backdrop-filter: blur(7px) saturate(130%); transition: opacity .32s var(--ease); touch-action: none; }
-.rail-l { position: absolute; top: 50%; right: max(2px, env(safe-area-inset-right, 0px)); box-sizing: border-box; width: 13px; padding: 5px 0; transform: translateY(-50%); transition: right .38s var(--ease); }
-.rail-l::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 7px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line), 0 4px 16px rgba(0,0,0,.12); transition: opacity .25s; }
-.rail-l button { position: relative; display: flex; align-items: center; justify-content: flex-end; width: 100%; height: 14px; padding: 0 3px 0 0; border: 0; background: none; color: var(--ink); font: 600 15px/1.2 var(--font); letter-spacing: -.012em; white-space: nowrap; cursor: pointer; touch-action: none; pointer-events: none; transition: height .38s var(--ease); }
-.rail-l b { position: absolute; right: 26px; font-size: 28px; font-weight: 600; opacity: 0; transform: translateX(26px) scale(var(--z, .54)); transform-origin: 100% 50%; transition: opacity .2s, transform .22s var(--ease); }
-.rail-l b span { margin-left: .5em; color: var(--muted); font-size: .8em; font-weight: 500; font-variant-numeric: tabular-nums; }
-.rail-l i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ton); opacity: .5; transform: scale(.75); transition: transform .22s var(--ease), opacity .25s; }
-.rail-l .lu i { opacity: 1; transform: scale(1.25); }
-.rail-prise { position: absolute; top: 50%; right: 0; width: 28px; height: var(--hp, 150px); padding: 0; border: 0; background: none; transform: translateY(-50%); cursor: pointer; touch-action: none; pointer-events: none; }
-.rail.la .rail-prise { pointer-events: auto; }
-.rail-prise:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 14px; }
-.rail.sortie .rail-fond { opacity: 1; pointer-events: auto; }
-.rail.sortie .rail-prise { display: none; }
-.rail.sortie .rail-l { right: max(16px, env(safe-area-inset-right, 0px)); padding: 0; }
-.rail.sortie .rail-l::before { opacity: 0; }
-.rail.sortie .rail-l button { height: var(--h); outline: none; }
-.rail.sortie .rail-l b { opacity: calc(.3 + .7 * var(--p, 0)); transform: scale(var(--z, .54)); }
-.rail.sortie .rail-l i { opacity: calc(.4 + .6 * var(--p, 0)); transform: scale(calc(.9 + .9 * var(--p, 0))); }
-.rail.sortie ~ .toMap { opacity: 0; visibility: hidden; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .rail, .rail *, .rail-l::before { transition: none; } }
+/* Roue des catégories, au bord droit pendant la lecture : seul son bord dépasse, avec un point par catégorie. Sous le doigt, elle sort, la page se floute et les noms tournent avec elle ; celui du milieu est le plus gros. --e : 0 rangée, 1 sortie. Les positions sont posées par le script (roueTrace). */
+.roue { --e: 0; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 45; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .3s; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.roue.la { opacity: 1; }
+body.peeking .roue, html.fullmap .roue { display: none; }
+.roue-fond { position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: var(--e); background: linear-gradient(to left, color-mix(in srgb, var(--bg) 62%, transparent), color-mix(in srgb, var(--bg) 46%, transparent) 220px, color-mix(in srgb, var(--bg) 16%, transparent) 440px); -webkit-backdrop-filter: blur(7px) saturate(130%); backdrop-filter: blur(7px) saturate(130%); touch-action: none; }
+.roue-arc { position: absolute; top: 50%; left: 100%; width: 640px; height: 640px; margin-top: -320px; border-radius: 50%; transform: translateX(calc(-15px - 19px * var(--e))); box-shadow: inset 0 0 0 1px var(--line-strong); -webkit-mask-image: linear-gradient(transparent 20%, #000 42%, #000 58%, transparent 80%); mask-image: linear-gradient(transparent 20%, #000 42%, #000 58%, transparent 80%); }
+.roue-arc::before { content: ""; position: absolute; top: 1px; right: 1px; bottom: 1px; left: 1px; border-radius: 50%; background: var(--surface); opacity: calc(1 - var(--e)); }
+.roue-l i { position: absolute; top: 50%; left: 100%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--ton); }
+.roue-l button { position: absolute; top: 50%; right: 0; height: 60px; margin-top: -30px; padding: 0; border: 0; background: none; outline: none; color: var(--ink); font: 600 28px/1.2 var(--font); letter-spacing: -.012em; white-space: nowrap; transform-origin: 100% 50%; pointer-events: none; }
+.roue-l button span { margin-left: .5em; color: var(--muted); font-size: .8em; font-weight: 500; font-variant-numeric: tabular-nums; }
+.roue-prise { position: absolute; top: 50%; right: 0; width: 28px; height: 190px; padding: 0; border: 0; background: none; transform: translateY(-50%); cursor: grab; touch-action: none; pointer-events: none; }
+.roue.la .roue-prise { pointer-events: auto; }
+.roue-prise:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 14px; }
+.roue.sortie .roue-fond { pointer-events: auto; cursor: grab; }
+.roue.sortie .roue-prise { display: none; }
+.roue.sortie ~ .toMap { opacity: 0; visibility: hidden; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .roue { transition: none; } }
 
 /* Carte : ses filtres sont posés dessus. Sur téléphone, il reste au moins 150 px autour d'elle, plus la barre de la flèche, pour faire défiler la page ; plus large que la liste sur ordinateur */
 .mapcard:not(.full):not(.peek) .mapview { height: 66vh; height: clamp(280px, min(70svh, 100svh - 190px), 620px); margin: 0; border-radius: 0; }
@@ -852,13 +845,14 @@ body.peeking .rail, html.fullmap .rail { display: none; }
 
 
   <p class="legal">Mentions légales : outil d’aide à la lecture, non officiel. Seul le briefing du site officiel (SOFIA-Briefing, SIA) fait foi. L’auteur décline toute responsabilité en cas d’erreur, d’omission ou de bug, notamment sur un vol réel ; le commandant de bord reste seul responsable de la préparation de son vol.</p>
-  <p class="ver" id="ver">EasyBrief · version 131 · 28 déc. 2026<span id="verMotion"></span></p>
+  <p class="ver" id="ver">EasyBrief · version 132 · 28 déc. 2026<span id="verMotion"></span></p>
 </div>
 
-<nav class="rail" id="rail" aria-label="Changer de catégorie" hidden>
-  <div class="rail-fond" id="railFond"></div>
-  <div class="rail-l" id="railL" aria-hidden="true"></div>
-  <button type="button" class="rail-prise" id="railPrise" aria-expanded="false" aria-label="Changer de catégorie"></button>
+<nav class="roue" id="roue" aria-label="Changer de catégorie" hidden>
+  <div class="roue-fond"></div>
+  <div class="roue-arc" aria-hidden="true"></div>
+  <div class="roue-l" id="roueL" aria-hidden="true"></div>
+  <button type="button" class="roue-prise" id="rouePrise" aria-expanded="false" aria-label="Changer de catégorie"></button>
 </nav>
 <button type="button" class="toMap" id="toMap" aria-hidden="true" tabindex="-1">↑ Carte</button>
 <script src="notam-core.js"></script>
@@ -1131,8 +1125,8 @@ body.peeking .rail, html.fullmap .rail { display: none; }
     var sens = g.getBoundingClientRect().top > hautBarre() ? 1 : -1;
     if (!g.classList.contains('ouvert')) { state.ouv.add(id); catPlier(true); }
     function ecart() { return g.getBoundingClientRect().top - hautBarre() + 4; }
-    function caler() { window.scrollBy({ top: ecart(), behavior: 'instant' }); rail.y = window.pageYOffset; }
-    rail.id = id; caler(); catColle();
+    function caler() { window.scrollBy({ top: ecart(), behavior: 'instant' }); roue.y = window.pageYOffset; }
+    roue.id = id; caler(); catColle();
     // les fiches voisines prennent leur vraie hauteur juste après (content-visibility) : on se recale le temps que ça se stabilise, sauf si la page est reprise à la main
     var fin = Date.now() + 700, pris = false, gestes = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
     function main() { pris = true; }
@@ -1145,95 +1139,121 @@ body.peeking .rail, html.fullmap .rail { display: none; }
     var c = g.querySelector('.cat-c');
     if (c && c.animate && !fsCalm()) c.animate([{ opacity: 0, transform: 'translateY(' + 28 * sens + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
   }
-  /* ---------- Sélection des catégories au bord droit : le doigt glisse sur la liste, au lâcher on va à la catégorie visée. Un simple appui l'ouvre, puis on choisit. ---------- */
-  var rail = { l: [], b: [], w: [], k: 0, sortie: false, id: '', y: -1 };
-  function railLu() {                                                      // rang de la catégorie en cours de lecture
+  /* ---------- Roue des catégories : elle tourne sous le doigt, au lâcher on va à la catégorie du milieu. Un simple appui la sort, puis on choisit. ---------- */
+  var ROUE = { r: 320, pas: 47, points: 14 };                              // rayon, écart entre deux noms, écart entre deux points quand elle est rangée (px)
+  var roue = { l: [], b: [], i: [], w: [], e: 0, but: 0, pos: 0, vers: 0, k: 0, n: 0, id: '', y: -1 };   // pos : rang au milieu, vers : rang visé
+  function roueRang(p) { return Math.max(0, Math.min(roue.l.length - 1, Math.round(p))); }
+  function roueLue() {                                                     // rang de la catégorie en cours de lecture
     var h = hautBarre() + 60, k = 0;
-    if (rail.id && Math.abs(window.pageYOffset - rail.y) < 4) { for (var i = 0; i < rail.l.length; i++) if (rail.l[i] === rail.id) return i; }
-    rail.l.forEach(function (id, i) { var g = groupe(id); if (g && g.getBoundingClientRect().top <= h) k = i; });
+    if (roue.id && Math.abs(window.pageYOffset - roue.y) < 4) { for (var i = 0; i < roue.l.length; i++) if (roue.l[i] === roue.id) return i; }
+    roue.l.forEach(function (id, i) { var g = groupe(id); if (g && g.getBoundingClientRect().top <= h) k = i; });
     return k;
   }
-  function railListe() {
+  function roueListe() {
     var gs = groupes().filter(function (g) { return !g.querySelector('.cat-l').disabled; });
-    rail.l = gs.map(function (g) { return g.getAttribute('data-cat'); });
-    $('#railL').innerHTML = gs.map(function (g) {
-      return '<button type="button" tabindex="-1" style="--ton:' + esc(getComputedStyle(g).getPropertyValue('--tone')) + '"><b>' + esc(g.querySelector('.cat-n').textContent) + '<span>' + g.querySelector('.cat-nb').textContent + '</span></b><i></i></button>';
+    roue.l = gs.map(function (g) { return g.getAttribute('data-cat'); });
+    $('#roueL').innerHTML = gs.map(function (g) {
+      return '<i style="--ton:' + esc(getComputedStyle(g).getPropertyValue('--tone')) + '"></i><button type="button" tabindex="-1">' + esc(g.querySelector('.cat-n').textContent) + '<span>' + g.querySelector('.cat-nb').textContent + '</span></button>';
     }).join('');
-    rail.b = Array.prototype.slice.call($('#railL').querySelectorAll('button'));
-    if (rail.sortie) railSort(false); else railSuit();
+    roue.b = Array.prototype.slice.call($('#roueL').querySelectorAll('button')); roue.i = $('#roueL').querySelectorAll('i'); roue.w = [];
+    if (roue.but) roueSort(false); else roueSuit();
+    if (roue.l.length) { roue.pos = roue.vers; roueTrace(); }
   }
-  /* la barre suit la lecture ; elle n'est là que lorsque la liste occupe l'écran */
-  function railSuit() {
-    var r = $('#results').getBoundingClientRect(), n = rail.l.length, la = n > 1 && !$('#results').hidden && r.top < innerHeight * .3 && r.bottom > innerHeight * .5;
-    $('#rail').hidden = !n; $('#rail').classList.toggle('la', la || rail.sortie); $('#railPrise').tabIndex = la ? 0 : -1;
-    if (la) { var k = railLu(); rail.b.forEach(function (b, i) { b.classList.toggle('lu', i === k); }); $('#rail').style.setProperty('--hp', n * 14 + 34 + 'px'); }
+  /* la roue rangée suit la lecture ; elle n'est là que lorsque la liste occupe l'écran */
+  function roueSuit() {
+    var r = $('#results').getBoundingClientRect(), n = roue.l.length, la = n > 1 && !$('#results').hidden && r.top < innerHeight * .3 && r.bottom > innerHeight * .5;
+    $('#roue').hidden = !n; $('#roue').classList.toggle('la', la || !!roue.but); $('#rouePrise').tabIndex = la ? 0 : -1;
+    if (!roue.but && la) { var k = roueLue(); if (k !== roue.vers) { roue.vers = k; roueVa(); } }
   }
-  /* p : position du doigt, en lignes (2,5 = milieu de la 3e). Chaque nom grossit selon sa distance au doigt, sans dépasser le bord gauche. */
-  function railVise(p) {
-    var n = rail.l.length, k = Math.max(0, Math.min(n - 1, Math.floor(p)));
-    p = Math.max(.5, Math.min(n - .5, p));
-    if (k !== rail.k && rail.sortie && navigator.vibrate) navigator.vibrate(6);
-    rail.k = k;
-    rail.b.forEach(function (b, i) {
-      var d = i + .5 - p, q = Math.exp(-d * d / .8), z = Math.min(1 + .85 * q, Math.max(1, (innerWidth - 62) / (rail.w[i] || 1)));
-      b.style.setProperty('--p', (i === k ? 1 : q * .6).toFixed(3)); b.style.setProperty('--z', (z * 15 / 28).toFixed(3));
-      b.classList.toggle('vise', i === k);
+  function roueVa() { if (!roue.n) { roue.t = 0; roue.n = requestAnimationFrame(rouePas); } }
+  function rouePas(t) {
+    var f = fsCalm() ? 1 : 1 - Math.exp(-Math.min(40, roue.t ? t - roue.t : 16) / 70);
+    roue.t = t; roue.n = 0;
+    roue.e += (roue.but - roue.e) * f; if (Math.abs(roue.but - roue.e) < .004) roue.e = roue.but;
+    if (!roue.doigt) { roue.pos += (roue.vers - roue.pos) * f; if (Math.abs(roue.vers - roue.pos) < .004) roue.pos = roue.vers; }
+    roueTrace();
+    if (roue.e !== roue.but || (!roue.doigt && roue.pos !== roue.vers)) roue.n = requestAnimationFrame(rouePas);
+  }
+  function roueTrace() {
+    var e = roue.e, R = ROUE.r, bord = 15 + 19 * e, pas = (ROUE.points + (ROUE.pas - ROUE.points) * e) / R, k = roueRang(roue.pos);
+    if (k !== roue.k && roue.but && navigator.vibrate) navigator.vibrate(6);
+    roue.k = k; $('#roue').style.setProperty('--e', e.toFixed(3));
+    roue.b.forEach(function (b, i) {
+      var d = i - roue.pos, a = d * pas, q = Math.exp(-d * d / .8), pt = roue.i[i], loin = Math.max(0, Math.min(1, (e > .5 ? 4.6 : 7) - Math.abs(d)));
+      var x = R * (1 - Math.cos(a)) - bord, y = R * Math.sin(a), rp = 8 * (1 - e);                       // point sur le cercle ; rangée, les points sont juste à l'intérieur
+      pt.style.opacity = loin * (.45 + .55 * q); pt.style.transform = 'translate(' + (x + rp).toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + (.8 + (.25 + .6 * e) * q).toFixed(3) + ')';
+      b.style.visibility = e < .02 || !loin ? 'hidden' : '';
+      if (e < .02 || !loin) return;
+      var z = Math.min(1 + .85 * q, Math.max(1, (innerWidth - 66) / (roue.w[i] || 1)));                  // le plus gros au milieu, sans sortir à gauche
+      b.style.opacity = (e * loin * (.28 + .72 * Math.pow(q, 1.2))).toFixed(3);
+      b.style.transform = 'translate(' + (x - 17 + 30 * (1 - e)).toFixed(1) + 'px,' + y.toFixed(1) + 'px) rotate(' + (-a * 40).toFixed(2) + 'deg) scale(' + (z * 15 / 28).toFixed(3) + ')';
     });
   }
-  function railSort(on) {
-    var z = $('#rail');
-    if (on && !rail.sortie) {
-      rail.w = rail.b.map(function (b) { return b.firstChild.offsetWidth * 15 / 28; });         // écrits en 28 px puis réduits à 15 : toujours nets une fois grossis
-      rail.h = Math.min(44, Math.floor((innerHeight - 60) / rail.l.length));
-      z.style.setProperty('--h', rail.h + 'px');
-      railVise(railLu() + .5);
+  function roueSort(on) {
+    if (on && !roue.but) {
+      roue.w = roue.b.map(function (b) { return b.offsetWidth * 15 / 28; });                             // écrits en 28 px puis réduits : toujours nets une fois grossis
+      roue.vers = roue.pos = roueLue();
     }
-    rail.sortie = on; z.classList.toggle('sortie', on); $('#railPrise').setAttribute('aria-expanded', on ? 'true' : 'false'); $('#railL').setAttribute('aria-hidden', on ? 'false' : 'true');
-    rail.b.forEach(function (b) { b.tabIndex = on ? 0 : -1; });
-    railSuit();
+    roue.but = on ? 1 : 0; $('#roue').classList.toggle('sortie', on); $('#rouePrise').setAttribute('aria-expanded', on ? 'true' : 'false'); $('#roueL').setAttribute('aria-hidden', on ? 'false' : 'true');
+    roue.b.forEach(function (b) { b.tabIndex = on ? 0 : -1; });
+    roueSuit(); roueVa();
   }
-  function railChoisit(k) {
-    var id = rail.l[k]; if (!id) return;
-    railVise(k + .5); clearTimeout(rail.fin);
-    rail.fin = setTimeout(function () { catAller(id); railSort(false); }, fsCalm() ? 0 : 130);             // le temps de voir la ligne choisie
+  function roueChoisit(k) {
+    var id = roue.l[k]; if (!id) return;
+    clearTimeout(roue.fin); var loin = Math.abs(k - roue.pos); roue.vers = k; roueVa();
+    roue.fin = setTimeout(function () { catAller(id); roueSort(false); }, fsCalm() ? 0 : Math.min(340, 170 + 60 * loin));   // le temps que la roue se cale sur le nom
   }
-  function railInit() {
-    var z = $('#rail'), d = null;
-    function acote(e) {                                                                                 // appui hors des noms : on referme
-      var r = rang(e.clientY); return r < -.3 || r > rail.l.length + .3 || e.clientX < innerWidth - Math.max.apply(null, rail.w) - 90;
+  function roueInit() {
+    var z = $('#roue'), d = null;
+    if (window.ResizeObserver) new ResizeObserver(roueSuit).observe($('#results'));                        // liste ouverte ou fiches mesurées : sa place à l'écran a changé
+    function touche(e) {                                                                                 // rang du nom touché, ou -1 à côté
+      var y = e.clientY - z.clientHeight / 2, m = -1, min = ROUE.pas * .6;
+      if (e.clientX < innerWidth - Math.max.apply(null, roue.w) - 90) return -1;
+      roue.l.forEach(function (_, i) { var g = Math.abs(ROUE.r * Math.sin((i - roue.pos) * ROUE.pas / ROUE.r) - y); if (Math.abs(i - roue.pos) < 5 && g < min) { min = g; m = i; } });
+      return m;
     }
-    function rang(y) { return (y - (z.clientHeight - rail.h * rail.l.length) / 2) / rail.h; }   // ligne sous le doigt, liste ouverte
-    if (window.ResizeObserver) new ResizeObserver(railSuit).observe($('#results'));                        // liste ouverte ou fiches mesurées : sa place à l'écran a changé
     z.addEventListener('pointerdown', function (e) {
       if (e.button) return;
-      clearTimeout(rail.fin);
-      d = { id: e.pointerId, y: e.clientY, sortie: rail.sortie, fond: rail.sortie && acote(e), glisse: false };
+      clearTimeout(roue.fin);
+      d = { id: e.pointerId, y: e.clientY, sortie: !!roue.but, my: e.clientY, mt: e.timeStamp, v: 0 };
       try { z.setPointerCapture(e.pointerId); } catch (x) { /* ignoré */ }
-      if (!d.sortie) railSort(true); else if (!d.fond) railVise(rang(e.clientY));
+      if (!d.sortie) roueSort(true);
+      roue.vers = roue.pos; d.p = roue.pos;
     });
     z.addEventListener('pointermove', function (e) {
-      if (!d || e.pointerId !== d.id || d.fond) return;
-      if (!d.glisse && Math.abs(e.clientY - d.y) < 7) return;
-      d.glisse = true; railVise(rang(e.clientY));
+      if (!d || e.pointerId !== d.id) return;
+      if (!roue.doigt) { if (Math.abs(e.clientY - d.y) < 6) return; roue.doigt = true; d.y = e.clientY; }
+      if (e.timeStamp > d.mt) { d.v = .6 * d.v + .4 * (e.clientY - d.my) / (e.timeStamp - d.mt); d.my = e.clientY; d.mt = e.timeStamp; }
+      var p = d.p - (e.clientY - d.y) / 40, m = roue.l.length - 1;
+      roue.pos = p < 0 ? p * .3 : p > m ? m + (p - m) * .3 : p;                                          // résiste au-delà des bouts
+      roueVa();
     });
     function lache(e) {
       if (!d || e.pointerId !== d.id) return;
-      var q = d; d = null;
-      if (e.type === 'pointercancel' || q.fond) railSort(false);
-      else if (q.glisse || q.sortie) railChoisit(rail.k);
+      var q = d, tourne = roue.doigt; d = null; roue.doigt = false;
+      if (e.type === 'pointercancel') { roueSort(false); return; }
+      if (tourne) { var v = e.timeStamp - q.mt > 80 ? 0 : q.v; roueChoisit(roueRang(roue.pos - Math.max(-2.5, Math.min(2.5, v * 1.6)))); return; }   // élan du doigt
+      if (!q.sortie) { roue.vers = roueRang(roue.pos); return; }
+      var k = touche(e); if (k < 0) roueSort(false); else roueChoisit(k);
     }
     z.addEventListener('pointerup', lache); z.addEventListener('pointercancel', lache);
+    z.addEventListener('wheel', function (e) {                                                          // molette, roue sortie
+      if (!roue.but) return;
+      e.preventDefault(); roue.vers = Math.max(0, Math.min(roue.l.length - 1, roue.vers + e.deltaY / 100)); roueVa();
+      clearTimeout(roue.cran); roue.cran = setTimeout(function () { roue.vers = roueRang(roue.vers); roueVa(); }, 120);
+    }, { passive: false });
+    function viser(k) { roue.vers = roueRang(k); roue.b[roue.vers].style.visibility = ''; roue.b[roue.vers].focus({ preventScroll: true }); roueVa(); }
     z.addEventListener('click', function (e) {                                                          // clavier et lecteur d'écran (le doigt et la souris passent par pointerup)
       if (e.detail) return;
-      var b = e.target.closest('.rail-l button');
-      if (b) { railChoisit(rail.b.indexOf(b)); $('#railPrise').focus({ preventScroll: true }); }
-      else if (e.target.id === 'railPrise') { railSort(true); rail.b[rail.k].focus({ preventScroll: true }); }
+      var b = e.target.closest('.roue-l button');
+      if (b) { roueChoisit(roue.b.indexOf(b)); $('#rouePrise').focus({ preventScroll: true }); }
+      else if (e.target.id === 'rouePrise') { roueSort(true); viser(roue.vers); }
     });
     document.addEventListener('keydown', function (e) {
-      if (!rail.sortie) return;
-      if (e.key === 'Escape') { railSort(false); $('#railPrise').focus({ preventScroll: true }); return; }
+      if (!roue.but) return;
+      if (e.key === 'Escape') { roueSort(false); $('#rouePrise').focus({ preventScroll: true }); return; }
       var k = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!k) return;
-      e.preventDefault(); railVise(rail.k + k + .5); rail.b[rail.k].focus({ preventScroll: true });
+      e.preventDefault(); viser(Math.round(roue.vers) + k);
     });
   }
   function ouvrirPour(key) {                                                // NOTAM demandé depuis la carte : on ouvre sa catégorie
@@ -2171,7 +2191,7 @@ body.peeking .rail, html.fullmap .rail { display: none; }
     if (!a || !a.total) {
       res.innerHTML = '<div class="empty"><strong>Rien à trier pour l’instant.</strong>Le briefing s’affiche ici dès qu’il est chargé : automatiquement chaque jour, ou en important le PDF SOFIA-Briefing (Réglages).</div>';
       $('#status').textContent = '';
-      $('#mapcard').hidden = true; $('#tri').hidden = true; $('#catTete').hidden = true; rail.l = []; $('#rail').hidden = true;
+      $('#mapcard').hidden = true; $('#tri').hidden = true; $('#catTete').hidden = true; roue.l = []; $('#roue').hidden = true;
       return;
     }
     $('#tri').hidden = false;
@@ -2183,7 +2203,7 @@ body.peeking .rail, html.fullmap .rail { display: none; }
   }
   function renderListe(vis) {
     $('#results').innerHTML = listeHtml(vis || visible());
-    majTout(); markOnMap(); catColle(); railListe();
+    majTout(); markOnMap(); catColle(); roueListe();
   }
   function listeHtml(vis) {
     var kw = $('#search').value.trim() ? [$('#search').value.trim()] : [];
@@ -2858,14 +2878,14 @@ body.peeking .rail, html.fullmap .rail { display: none; }
       var r = mc.getBoundingClientRect(), on = !mc.hidden && !mc.classList.contains('peek') && r.bottom < 0;
       b.classList.toggle('on', on); b.setAttribute('aria-hidden', on ? 'false' : 'true'); b.tabIndex = on ? 0 : -1;
     }
-    window.addEventListener('scroll', function () { if (!tick) tick = requestAnimationFrame(function () { upd(); catColle(); railSuit(); }); }, { passive: true });
+    window.addEventListener('scroll', function () { if (!tick) tick = requestAnimationFrame(function () { upd(); catColle(); roueSuit(); }); }, { passive: true });
     window.addEventListener('resize', function () {
       document.querySelectorAll('#results .colle').forEach(function (h) { h.classList.remove('colle'); h.style.height = ''; });
-      upd(); catColle(); railSuit();
+      upd(); catColle(); roueSuit();
     });
     b.addEventListener('click', function () { mc.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   })();
-  railInit();
+  roueInit();
   initMap(); bmUiInit();
   znInit();
   rtLoad();
