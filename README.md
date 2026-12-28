@@ -45,12 +45,12 @@ En haut de la page NOTAM, la carte du briefing indique la source (automatique, m
 **contrôle** (chaque NOTAM annoncé par SOFIA a bien été lu et affiché), la date de **création** et la période de
 **validité**. Pendant le chargement, une barre de progression remplace le compteur de fichiers.
 
-La mention **Nouveau** signale un NOTAM dont la date de début est le jour du briefing (UTC), ou apparu en journée. La mention **En journée** signale un NOTAM apparu
+La mention **Nouveau** signale un NOTAM dont la date de début est le jour du briefing (UTC), ou apparu dans la journée. La mention **Apparu dans la journée** signale un NOTAM apparu
 dans une mise à jour de la journée et absent de la préparation du matin (la dernière avant 6 h, heure de Paris) : le job le calcule
 (`en-journee.cjs`, clé `ajouts` de `index.json`), elle est donc la même sur tous les appareils. `matin.json` retient les numéros du matin.
 Une FIR ou un terrain qui manquait le matin complète cette référence sans être signalé.
 Dans la barre de recherche, une icône ouvre un menu qui trie la liste (choix retenu sur l'appareil) ou n'affiche que les nouveaux, ceux apparus
-en cours de journée, ou ceux des 7 derniers jours (date de début). Un seul filtre à la fois, sur la liste et la carte, levé à chaque ouverture
+dans la journée, ou ceux des 7 derniers jours (date de début). Un seul filtre à la fois, sur la liste et la carte, levé à chaque ouverture
 pour ne rien cacher par oubli.
 
 L'heure de la dernière mise à jour est affichée dans la carte du briefing et au-dessus de la liste. Au retour sur l'appli, et toutes les 10 min si

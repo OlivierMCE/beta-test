@@ -766,7 +766,7 @@ html.fullmap .toMap { display: none; }
         <hr>
         <p>Afficher seulement</p>
         <button type="button" role="menuitemcheckbox" data-filtre="neufs">Nouveaux du jour<span class="neuf"></span></button>
-        <button type="button" role="menuitemcheckbox" data-filtre="ajouts">En cours de journée<span class="neuf ajout"></span></button>
+        <button type="button" role="menuitemcheckbox" data-filtre="ajouts">Apparus dans la journée<span class="neuf ajout"></span></button>
         <button type="button" role="menuitemcheckbox" data-filtre="sept">7 derniers jours<span class="neuf nb"></span></button>
       </div>
     </div>
@@ -808,7 +808,7 @@ html.fullmap .toMap { display: none; }
 
 
   <p class="legal">Mentions légales : outil d’aide à la lecture, non officiel. Seul le briefing du site officiel (SOFIA-Briefing, SIA) fait foi. L’auteur décline toute responsabilité en cas d’erreur, d’omission ou de bug, notamment sur un vol réel ; le commandant de bord reste seul responsable de la préparation de son vol.</p>
-  <p class="ver" id="ver">EasyBrief · version 129 · 28 déc. 2026<span id="verMotion"></span></p>
+  <p class="ver" id="ver">EasyBrief · version 130 · 28 déc. 2026<span id="verMotion"></span></p>
 </div>
 
 <button type="button" class="toMap" id="toMap" aria-hidden="true" tabindex="-1">↑ Carte</button>
@@ -840,13 +840,13 @@ html.fullmap .toMap { display: none; }
   state.tri = store.get(KEY_TRI) || '';
   if (state.tri !== 'neufs' && !TRIS[state.tri]) state.tri = '';
   function trier(l) { return TRIS[state.tri] ? l.slice().sort(TRIS[state.tri]) : l; }
-  /* Mentions et filtres. « Nouveau » : début le jour du briefing (UTC), ou apparu en journée. « En journée » : apparu dans une mise à jour de la journée,
+  /* Mentions et filtres. « Nouveau » : début le jour du briefing (UTC), ou apparu en journée. « Apparu dans la journée » : apparu dans une mise à jour de la journée,
      absent de la préparation du matin (en-journee.cjs, sur le serveur). « 7 derniers jours » : début du jour ou des 7 jours précédents. */
   function debutJour(r) { return r.item.start ? r.item.start.toISOString().slice(0, 10) : ''; }
   function estNeuf(r) { return state.jours.indexOf(debutJour(r)) >= 0 || estAjout(r); }
   function estAjout(r) { return state.ajouts.has(keyOf(r.item)); }
   function estRecent(r) { var j = state.jours[0], d = debutJour(r); return estNeuf(r) || !!j && d >= new Date(Date.parse(j) - 7 * 864e5).toISOString().slice(0, 10) && d <= state.jours[state.jours.length - 1]; }
-  var FILTRES = { neufs: { f: estNeuf, t: 'nouveaux du jour' }, ajouts: { f: estAjout, t: 'en cours de journée' }, sept: { f: estRecent, t: '7 derniers jours' } };
+  var FILTRES = { neufs: { f: estNeuf, t: 'nouveaux du jour' }, ajouts: { f: estAjout, t: 'apparus dans la journée' }, sept: { f: estRecent, t: '7 derniers jours' } };
   function saveCats() { store.set(KEY, JSON.stringify(Array.from(state.off))); }
 
   function matchSearch(r, q) {
@@ -968,7 +968,7 @@ html.fullmap .toMap { display: none; }
     var end = it.perm ? 'PERM' : C.fmtDate(it.end) + (it.est ? ' EST' : '');
     var note = state.notes.get(key) || '';
     var noteHtml = '<div class="noterow">' + (note ? '<textarea class="notebox" data-note="' + esc(key) + '" rows="2" placeholder="Note…" aria-label="Note sur ce NOTAM">' + esc(note) + '</textarea>' : '<button type="button" class="btn small addnote" data-note-add="' + esc(key) + '">＋ Note</button>') + '</div>';
-    var nid = '<span class="nid">' + esc(key) + (estNeuf(r) ? ' <span class="neuf">Nouveau</span>' : '') + (estAjout(r) ? ' <span class="neuf ajout">En journée</span>' : '') + '</span>';
+    var nid = '<span class="nid">' + esc(key) + (estNeuf(r) ? ' <span class="neuf">Nouveau</span>' : '') + (estAjout(r) ? ' <span class="neuf ajout">Apparu dans la journée</span>' : '') + '</span>';
     var snip = (it.text || it.raw || '').replace(/\s+/g, ' ').slice(0, 160);
     var why = [];
     var h = it.text ? horaires(it) : null;
@@ -1368,7 +1368,7 @@ html.fullmap .toMap { display: none; }
       '<div class="mp-head"><span class="mp-dot" aria-hidden="true"></span><div class="mp-t"><b>' + esc(e.key) + '</b><span>' + esc(sub) + '</span></div>' +
       (n > 1 ? '<div class="mp-nav"><button type="button" data-pp="-1" aria-label="NOTAM précédent">‹</button><span>' + (POP.i + 1) + '/' + n + '</span><button type="button" data-pp="1" aria-label="NOTAM suivant">›</button></div>' : '') +
       '<button type="button" class="mp-x" data-pp="x" aria-label="Fermer">✕</button></div>' +
-      '<div class="mp-tags">' + (estNeuf(e.r) ? '<span class="mp-neuf">Nouveau</span>' : '') + (estAjout(e.r) ? '<span class="mp-ajout">En journée</span>' : '') + (cat.label ? '<span class="mp-cat">' + esc(cat.label) + '</span>' : '') + '<span>' + esc(C.fmtDate(it.start)) + ' → ' + esc(end) + '</span>' + (e.done ? '<span class="mp-nf">✓ non facteur</span>' : '') + '</div>' +
+      '<div class="mp-tags">' + (estNeuf(e.r) ? '<span class="mp-neuf">Nouveau</span>' : '') + (estAjout(e.r) ? '<span class="mp-ajout">Apparu dans la journée</span>' : '') + (cat.label ? '<span class="mp-cat">' + esc(cat.label) + '</span>' : '') + '<span>' + esc(C.fmtDate(it.start)) + ' → ' + esc(end) + '</span>' + (e.done ? '<span class="mp-nf">✓ non facteur</span>' : '') + '</div>' +
       '<div class="mp-body"><pre class="etext">' + (it.text ? texteHoraires(it, h, kw) : esc(it.raw || '(texte vide)')) + '</pre>' + notes.join('') + '</div>' +
       '<div class="mp-foot">' + (n > 1 ? '<span class="mp-dots" aria-hidden="true">' + POP.list.map(function (x, i) { return '<i' + (i === POP.i ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '') +
       '<button type="button" class="mp-go" data-pp="go">Voir dans la liste ›</button></div></div>';
@@ -2473,7 +2473,7 @@ html.fullmap .toMap { display: none; }
         return e === 0 ? 'aujourd’hui' : e === 1 ? 'demain' : 'le ' + J.d.slice(8, 10) + '/' + J.d.slice(5, 7);
       }).join(' et ');
       notes.push([(nn ? nn + (nn > 1 ? ' nouveaux' : ' nouveau') : 'Aucun nouveau') + ' NOTAM ' + quand
-        + (na ? ', ' + (nn > 1 ? 'dont ' + na + ' ' : '') + (na > 1 ? 'apparus' : 'apparu') + ' en cours de journée' : '') + '.', '']);
+        + (na ? ', ' + (nn > 1 ? 'dont ' + na + ' ' : '') + (na > 1 ? 'apparus' : 'apparu') + ' dans la journée' : '') + '.', '']);
       if (manqueSuivant) notes.push(['Le créneau passe minuit et le briefing du ' + manqueSuivant + ' n’est pas encore disponible.', 'att']);
       if (horsListe.length) notes.push(['Non couverts par le briefing du jour : ' + horsListe.join(' ') + '. Importe le PDF SOFIA pour eux (Réglages).', 'att']);
       if (jours.length > 1) notes.push(['Créneau après minuit : briefing du ' + jours[1].d.split('-').reverse().join('/') + ' ajouté.', '']);
