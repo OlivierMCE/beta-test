@@ -1,4 +1,4 @@
-/* « En journée » : NOTAM apparu dans une mise à jour de la journée, absent de la préparation du matin (la dernière avant 6 h, heure de Paris).
+/* « Apparu dans la journée » : NOTAM apparu dans une mise à jour de la journée, absent de la préparation du matin (la dernière avant 6 h, heure de Paris).
    Calculé ici, sur le serveur : tous les appareils affichent la même chose.
    notam/AAAA-MM-JJ/matin.json retient cette préparation { produit, z: FIR et aérodromes obtenus, n: numéros des NOTAM }. */
 const HEURE_MATIN = 6;
