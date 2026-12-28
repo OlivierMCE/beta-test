@@ -721,8 +721,6 @@ body.peeking .roue, html.fullmap .roue { display: none; }
 .mapfilters .mchip[aria-pressed="false"], .mapfilters .mchip.nf { background: var(--surface); }
 .mapfilters .mchip.nf[aria-pressed="true"] { background: var(--accent); }
 .mapcard:not(.peek) .mapzoom { top: 54px; }
-.mapcard:not(.full):not(.peek) .mapzoom { grid-template-columns: repeat(2, 38px); }
-.mapcard:not(.full):not(.peek) .mapzoom .mfull { grid-column: 2; }
 @media (min-width: 1100px) {
   .mapcard:not(.full):not(.peek) { --l: min(100vw - 48px, 1400px); width: var(--l); margin-left: calc((100% - var(--l)) / 2); }
   .mapcard:not(.full):not(.peek) .mapview { height: clamp(380px, 68vh, 860px); }
