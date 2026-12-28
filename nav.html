@@ -519,11 +519,11 @@ const ecran = p => map.project(ll(p));
 const BD = 'eb_cartes', OPFS = k => 'carte-' + k + '.mbtiles';
 const idb = () => new Promise((ok, ko) => { const r = indexedDB.open(BD, 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
 const idbFaire = (mode, f) => idb().then(db => new Promise((ok, ko) => { const t = db.transaction('f', mode), s = t.objectStore('f'), r = f(s); t.oncomplete = () => ok(r && r.result); t.onerror = () => ko(t.error); t.onabort = () => ko(t.error); }));
-/* copie de la carte dans le stockage de l'appli : createWritable (Chrome, Firefox), sinon un worker (Safari iPad / iPhone),
-   sinon IndexedDB. avance(x) reçoit la progression (0..1) quand elle est connue. */
+/* copie de la carte dans le stockage de l'appli : par morceaux dans un worker (tous les navigateurs récents), sinon createWritable,
+   sinon IndexedDB. Jamais fichier.stream() : Safari y charge tout le fichier en mémoire, ce qui fermait l'appli sur iPad. avance(x) reçoit la progression (0..1) quand elle est connue. */
 const ecrireParWorker = (k, fichier, avance) => new Promise((ok, ko) => {
   let w; try { w = new Worker('lib/opfs-ecrire.js'); } catch (e) { return ko(e); }
-  w.onmessage = e => { const m = e.data || {}; if (m.avance != null) avance && avance(m.avance); else { w.terminate(); m.ok ? ok() : ko(new Error(m.err)); } };
+  w.onmessage = e => { const m = e.data || {}; if (m.avance != null) avance && avance(m.avance); else { w.terminate(); m.ok ? ok() : ko(Object.assign(new Error(m.err), { lecture: m.lecture })); } };
   w.onerror = e => { w.terminate(); ko(new Error(e.message || 'worker indisponible')); };
   w.postMessage({ nom: OPFS(k), fichier });
 });
@@ -531,12 +531,18 @@ async function stocker(k, fichier, avance) {
   try { navigator.storage && navigator.storage.persist && await navigator.storage.persist(); } catch (e) {}
   const raisons = [];
   if (navigator.storage && navigator.storage.getDirectory) {
+    try { await ecrireParWorker(k, fichier, avance); await idbFaire('readwrite', s => s.delete(k)).catch(() => {}); return; }
+    catch (e) { if (e.lecture) { await oublier(k); throw e; } raisons.push(e.message); console.warn('Navigation : copie par worker impossible', e); }
     try {
       const d = await navigator.storage.getDirectory(), fh = await d.getFileHandle(OPFS(k), { create: true });
-      if (fh.createWritable) { const w = await fh.createWritable(); await fichier.stream().pipeTo(w); await idbFaire('readwrite', s => s.delete(k)).catch(() => {}); return; }
+      if (fh.createWritable) {
+        const w = await fh.createWritable(), N = 2 << 20;
+        try { for (let p = 0; p < fichier.size; p += N) { await w.write(await fichier.slice(p, p + N).arrayBuffer()); if (p % (16 * N) === 0) avance && avance(p / fichier.size); } await w.close(); }
+        catch (e) { await w.abort().catch(() => {}); throw e; }
+        await idbFaire('readwrite', s => s.delete(k)).catch(() => {}); return;
+      }
     } catch (e) { raisons.push(e.message || e.name); console.warn('Navigation : createWritable impossible', e); }
-    try { await ecrireParWorker(k, fichier, avance); await idbFaire('readwrite', s => s.delete(k)).catch(() => {}); return; }
-    catch (e) { raisons.push(e.message); console.warn('Navigation : copie par worker impossible', e); try { await (await navigator.storage.getDirectory()).removeEntry(OPFS(k)); } catch (x) {} }
+    try { await (await navigator.storage.getDirectory()).removeEntry(OPFS(k)); } catch (x) {}
   }
   try { await idbFaire('readwrite', s => s.put(fichier, k)); }
   catch (e) { raisons.push((e && (e.message || e.name)) || 'IndexedDB'); throw new Error(raisons.filter(Boolean).join(' · ') || 'stockage refusé'); }
@@ -549,7 +555,7 @@ async function relire(k) {
 }
 async function oublier(k) {
   try { const d = await navigator.storage.getDirectory(); await d.removeEntry(OPFS(k)); } catch (e) {}
-  try { await idbFaire('readwrite', s => s.delete(k)); } catch (e) {}
+  try { await idbFaire('readwrite', s => { s.delete('index-' + k); return s.delete(k); }); } catch (e) {}
 }
 
 const NOMS = { '1000': 'Carte 1:1 000 000', '500': 'Carte 1:500 000', '100': 'Carte 1:100 000' };
@@ -562,8 +568,8 @@ maplibregl.addProtocol('mbt', async p => {
   const b = c && await c.tuile(+m[2], +m[3], +m[4]);
   return { data: b ? await b.arrayBuffer() : VIDE.slice(0) };
 });
-async function ouvrirCarte(k, f) {
-  const m = await new MBTiles(f).ouvrir();
+async function ouvrirCarte(k, f, table) {               // table : liste des tuiles, pour une carte sans index
+  const m = await new MBTiles(f).ouvrir(table);
   mb[k] = m; await pret; majFonds();
   return m;
 }
@@ -1143,16 +1149,24 @@ $('cartes').addEventListener('change', async e => {
   let refus = null;
   try {
     const est = navigator.storage && navigator.storage.estimate && await navigator.storage.estimate();
-    if (est && est.quota && f.size > est.quota - (est.usage || 0)) refus = 'pas assez de place : ' + taille(f.size) + ' pour ' + taille(Math.max(0, est.quota - (est.usage || 0))) + ' libres';
+    const libre = est && est.quota ? est.quota - (est.usage || 0) + ((infosCartes[k] && !infosCartes[k].session && infosCartes[k].o) || 0) : Infinity;   // la carte remplacée rend sa place
+    if (f.size > libre) refus = 'pas assez de place : ' + taille(f.size) + ' pour ' + taille(Math.max(0, libre)) + ' libres';
   } catch (x) {}
   if (!refus) {
     etat[k] = { msg: 'Copie sur l\'appareil (' + taille(f.size) + ')… garde la page ouverte.' }; dessinerCartes();
     const avance = x => { etat[k] = { msg: 'Copie sur l\'appareil : ' + Math.round(x * 100) + ' % de ' + taille(f.size) + '… garde la page ouverte.' }; dessinerCartes(); };
-    try { await stocker(k, f, avance); } catch (x) { refus = (x && x.message) || 'stockage refusé'; }
+    /* l'ancienne carte est oubliée avant la copie : si l'appli se ferme au milieu, une moitié de fichier ne sera pas prise pour une carte */
+    delete mb[k]; delete infosCartes[k]; ecrire('eb_nav_cartes', infosCartes); majFonds(); await oublier(k);
+    try { await stocker(k, f, avance); }
+    catch (x) {
+      if (x && x.lecture) { etat[k] = { err: 'Le fichier choisi n’est plus lisible (' + x.message + '). S’il est sur un cloud ou une carte SD, copie-le d’abord dans la mémoire de l’appareil.' }; dessinerCartes(); return; }
+      refus = (x && x.message) || 'stockage refusé';
+    }
   }
   try {
     const g = refus ? f : await relire(k) || f;
-    m = await ouvrirCarte(k, g);
+    m = await ouvrirCarte(k, g, m.table);
+    if (m.table && !refus) await idbFaire('readwrite', s => s.put(m.table, 'index-' + k)).catch(() => {});
     infosCartes[k] = { nom: f.name, o: f.size, z: [m.minzoom, m.maxzoom] };
     if (refus) infosCartes[k].session = true;                       // ouverte depuis le fichier choisi : perdue au prochain lancement
     ecrire('eb_nav_cartes', infosCartes);
@@ -2241,11 +2255,14 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if
 (lire('eb_nav_route', []) || []).forEach(x => x && x.p && pts.push(Object.assign(nouveau(x.p, x.nom), x)));
 dessinerMenu(); boutonsFonds(); tracer();
 CARTES.forEach(async k => {
-  if (!infosCartes[k]) return;
-  if (infosCartes[k].session) { delete infosCartes[k]; ecrire('eb_nav_cartes', infosCartes); etat[k] = { err: "Carte de la dernière fois non gardée par l'appareil : choisis-la à nouveau." }; return; }
+  if (!infosCartes[k]) return oublier(k);              // reste d'une copie interrompue : on rend la place
+  if (infosCartes[k].session) { oublier(k); delete infosCartes[k]; ecrire('eb_nav_cartes', infosCartes); etat[k] = { err: "Carte de la dernière fois non gardée par l'appareil : choisis-la à nouveau." }; return; }
   const f = await relire(k);
   if (!f) { etat[k] = { err: "Carte introuvable sur l'appareil (effacée par le système ?) : importe-la à nouveau." }; return; }
-  try { await ouvrirCarte(k, f); }
+  try {
+    const table = await idbFaire('readonly', s => s.get('index-' + k)).catch(() => null), m = await ouvrirCarte(k, f, table);
+    if (m.table && !table) await idbFaire('readwrite', s => s.put(m.table, 'index-' + k)).catch(() => {});
+  }
   catch (e) { etat[k] = { err: e.message }; }
 });
 }
