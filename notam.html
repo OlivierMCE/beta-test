@@ -669,6 +669,61 @@ html.fullmap .toMap { display: none; }
   .mfull .c, .mp-dots i { transition: none !important; }
 }
 </style>
+<style id="categories">
+/* Barre collante : raccourcis vers chaque catégorie, et panneau pour choisir celles affichées */
+.catnav { flex: 1 1 100%; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.catnav[hidden] { display: none; }
+.cat-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 13px 0 10px; border: 0; border-radius: 980px; background: var(--ink); color: var(--bg); font: 600 13.5px/1 var(--font); white-space: nowrap; cursor: pointer; }
+.cat-btn svg { width: 19px; height: 19px; }
+.cat-go { flex: 1 1 0; min-width: 0; display: flex; gap: 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); padding-right: 20px; }
+.cat-go::-webkit-scrollbar { display: none; }
+.cat-go button { --c: var(--t-grey); flex: none; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 11px; border: 0; border-radius: 980px; background: none; color: var(--ink); font: 500 13.5px/1 var(--font); white-space: nowrap; cursor: pointer; }
+.cat-go i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; }
+.cat-go b { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.cat-go button[aria-current="true"] { background: var(--fill-2); font-weight: 600; }
+.cat-btn:focus-visible, .cat-go button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.group { scroll-margin-top: calc(var(--encoche) + 124px); }
+.strip { scroll-margin-top: calc(var(--encoche) + 124px); }
+.cat-fond { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 90; display: flex; align-items: flex-end; justify-content: center; background: rgba(5,10,20,.42); animation: catFond .2s both; }
+.cat-fond[hidden] { display: none; }
+.cat-pan { width: 100%; max-width: 480px; max-height: calc(100% - var(--encoche) - 16px); overflow-y: auto; overscroll-behavior: contain; padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px)); border-radius: 24px 24px 0 0; background: var(--bg); animation: catPan .34s var(--ease) both; }
+.cat-pan header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0 8px 4px; background: var(--bg); }
+.cat-pan h2 { margin: 0; font-size: 21px; line-height: 1.2; }
+.cat-x { height: 44px; padding: 0 6px; border: 0; background: none; color: var(--accent); font: 600 16px/1 var(--font); cursor: pointer; }
+.cat-tout { display: flex; gap: 8px; margin-bottom: 12px; }
+.cat-tout .btn { flex: 1; min-height: 40px; background: var(--fill-2); }
+.cat-pan .cats { display: block; overflow: hidden; border-radius: 16px; background: var(--surface); }
+.cat-pan .cbtn { position: relative; display: flex; align-items: center; gap: 11px; width: 100%; min-height: 46px; padding: 6px 14px; border-radius: 0; background: var(--surface); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; opacity: 1; transform: none; }
+.cat-pan .cbtn + .cbtn::after { content: ""; position: absolute; left: 34px; right: 0; top: 0; height: 1px; background: var(--line); }
+.cat-pan .cats .cbtn::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--tone); }
+.cat-pan .cbtn .l { flex: 1; color: var(--ink); font-size: 15px; line-height: 1.25; }
+.cat-pan .cbtn .n { color: var(--muted); font-size: 15px; font-weight: 500; letter-spacing: 0; text-decoration: none !important; transform: none !important; }
+.cat-pan .cbtn[aria-checked="false"] .l { color: var(--muted); }
+.cat-pan .seul { margin-top: 12px; border-radius: 16px; }
+.sw { flex: none; position: relative; width: 46px; height: 28px; border-radius: 14px; background: var(--line-strong); transition: background-color .2s; }
+.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .22s var(--ease); }
+[aria-checked="true"] > .sw { background: var(--accent); }
+[aria-checked="true"] > .sw::after { transform: translateX(18px); }
+@media (min-width: 700px) { .cat-fond { align-items: center; } .cat-pan { border-radius: 24px; } }
+@keyframes catFond { from { opacity: 0; } }
+@keyframes catPan { from { transform: translateY(60px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cat-fond, .cat-pan, .sw, .sw::after { animation: none; transition: none; } }
+
+/* Carte agrandie : d'un bord à l'autre sur téléphone, plus large que la liste sur ordinateur ; ses filtres sont posés dessus */
+.mapcard:not(.full):not(.peek) .mapview { height: 72vh; height: clamp(380px, 72svh, 860px); margin: 0; border-radius: 0; }
+.mapfoldin { position: relative; }
+.mapfilters { position: absolute; top: 0; left: 0; right: 0; z-index: 3; padding: 10px 16px 14px; scroll-padding-inline: 16px; }
+.mapcard.full .mapfilters { left: 8px; right: 8px; }
+.mapfilters .mchip { height: 34px; background: var(--surface); background: color-mix(in srgb, var(--c, var(--t-grey)) 13%, var(--surface)); }
+.mapfilters .mchip[aria-pressed="false"], .mapfilters .mchip.nf { background: var(--surface); }
+.mapfilters .mchip.nf[aria-pressed="true"] { background: var(--accent); }
+.mapcard:not(.peek) .mapzoom { top: 56px; }
+.maplegend { padding-top: 10px; }
+@media (max-width: 720px) {
+  .mapcard:not(.full):not(.peek) { margin-left: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); margin-right: calc(-1 * max(16px, env(safe-area-inset-right, 0px))); border-radius: 0; }
+}
+@media (min-width: 1100px) { .mapcard:not(.full):not(.peek) { --l: min(100vw - 48px, 1400px); width: var(--l); margin-left: calc((100% - var(--l)) / 2); } }
+</style>
 
 
 <div class="shell">
@@ -739,18 +794,6 @@ html.fullmap .toMap { display: none; }
     <button class="btn small" type="button" id="rtOnly" aria-pressed="false">Seulement ma route</button>
   </section>
 
-  <section class="catbar" aria-label="Catégories">
-    <div class="catbar-head">
-      <span class="label">Catégories affichées</span>
-      <div class="btnrow">
-        <button class="btn small" type="button" id="bHideDone" aria-pressed="false">Masquer les NOTAM grisés</button>
-        <button class="btn small" type="button" id="bAll">Tout afficher</button>
-        <button class="btn small" type="button" id="bNone">Tout masquer</button>
-      </div>
-    </div>
-    <div class="cats" id="cats" role="group" aria-label="Afficher ou masquer une catégorie"></div>
-  </section>
-
   <div class="controls">
     <div class="field">
       <input id="search" type="search" placeholder="Rechercher" aria-label="Rechercher" autocomplete="off">
@@ -771,6 +814,10 @@ html.fullmap .toMap { display: none; }
       </div>
     </div>
     <button class="btn primary" type="button" id="bCopy">Copier la liste</button>
+    <div class="catnav" id="catnav" hidden>
+      <button class="cat-btn" type="button" id="catBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="catPan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="2.6"/><circle cx="9" cy="16" r="2.6"/></svg><span id="catBtnT">Choisir</span></button>
+      <nav class="cat-go" id="catGo" aria-label="Aller à une catégorie"></nav>
+    </div>
   </div>
   <p class="status" id="status" role="status"></p>
   <textarea id="copyfb" readonly hidden aria-label="Liste à copier"></textarea>
@@ -811,6 +858,14 @@ html.fullmap .toMap { display: none; }
   <p class="ver" id="ver">EasyBrief · version 130 · 28 déc. 2026<span id="verMotion"></span></p>
 </div>
 
+<div class="cat-fond" id="catFond" hidden>
+  <section class="cat-pan" id="catPan" role="dialog" aria-modal="true" aria-labelledby="catTitre">
+    <header><h2 id="catTitre">Catégories affichées</h2><button type="button" class="cat-x" id="catX">Terminé</button></header>
+    <div class="cat-tout"><button class="btn small" type="button" id="bAll">Tout afficher</button><button class="btn small" type="button" id="bNone">Tout masquer</button></div>
+    <div class="cats" id="cats" role="group" aria-label="Afficher ou masquer une catégorie"></div>
+    <button class="cbtn seul" type="button" id="bHideDone" role="switch" aria-checked="true"><span class="l">NOTAM grisés</span><span class="n"></span><i class="sw" aria-hidden="true"></i></button>
+  </section>
+</div>
 <button type="button" class="toMap" id="toMap" aria-hidden="true" tabindex="-1">↑ Carte</button>
 <script src="notam-core.js"></script>
 <script src="notam-horaires.js"></script>
@@ -1010,20 +1065,57 @@ html.fullmap .toMap { display: none; }
     var box = $('#cats');
     if (box.children.length !== C.CATEGORIES.length) {
       box.innerHTML = C.CATEGORIES.map(function (c) {
-        return '<button type="button" class="cbtn ' + c.tone + '" data-cat="' + c.id + '"><span class="n"></span><span class="l">' + esc(c.label) + '</span></button>';
+        return '<button type="button" role="switch" class="cbtn ' + c.tone + '" data-cat="' + c.id + '"><span class="l">' + esc(c.label) + '</span><span class="n"></span><i class="sw" aria-hidden="true"></i></button>';
       }).join('');
     }
     C.CATEGORIES.forEach(function (c, k) {
       var b = box.children[k];
-      b.setAttribute('aria-pressed', state.off.has(c.id) ? 'false' : 'true');
-      var n = b.firstChild; if (n.textContent !== String(counts[c.id])) n.textContent = counts[c.id];
+      b.setAttribute('aria-checked', state.off.has(c.id) ? 'false' : 'true');
+      var n = b.querySelector('.n'); if (n.textContent !== String(counts[c.id])) n.textContent = counts[c.id];
     });
+    var m = C.CATEGORIES.filter(function (c) { return state.off.has(c.id) && counts[c.id]; }).length;      // catégories masquées qui contiennent des NOTAM
+    $('#catBtnT').textContent = m ? m + (m > 1 ? ' masquées' : ' masquée') : 'Choisir';
+    $('#catBtn').setAttribute('aria-label', 'Choisir les catégories affichées' + (m ? ', ' + $('#catBtnT').textContent : ''));
+  }
+
+  /* ---------- Raccourcis : un par groupe de la liste, dans le même ordre ---------- */
+  function hautBarre() { return Math.round($('.controls').offsetHeight + (parseFloat(getComputedStyle($('.controls')).top) || 0) + 12); }   // bas de la barre collante
+  function groupes() { return Array.prototype.slice.call(document.querySelectorAll('#results > .group')); }
+  function renderCatGo() {
+    var g = groupes();
+    $('#catGo').innerHTML = g.map(function (s) {
+      var h = s.querySelector('h2'), n = h.querySelector('span').textContent, ton = s.classList.contains('neufs') ? 'var(--neuf)' : 'var(--t-' + s.classList[1] + ')';
+      return '<button type="button" style="--c:' + ton + '"><i></i><span>' + esc(h.firstChild.textContent) + '</span><b>' + esc(n) + '</b></button>';
+    }).join('');
+    catGoSuivi();
+  }
+  /* le raccourci de la catégorie à l'écran est mis en avant et reste visible dans la barre */
+  function catGoSuivi() {
+    var b = $('#catGo').children, lim = hautBarre() + 24, k = -1;
+    groupes().forEach(function (s, i) { if (s.getBoundingClientRect().top <= lim) k = i; });
+    if (catGoSuivi.k === k && (k < 0 || !b[k] || b[k].hasAttribute('aria-current'))) return;
+    catGoSuivi.k = k;
+    Array.prototype.forEach.call(b, function (x, i) { if (i === k) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); });
+    $('#catGo').scrollTo({ left: b[k] ? b[k].offsetLeft - $('#catGo').offsetLeft - 8 : 0, behavior: fsCalm() ? 'auto' : 'smooth' });
+  }
+  function catAller(i) {
+    var s = groupes()[i]; if (!s) return;
+    if (mapGo.fin) mapGo.fin();
+    $('#results').classList.add('mesure');                                  // vraies hauteurs des fiches, voir mapGo
+    window.scrollBy({ top: s.getBoundingClientRect().top - hautBarre(), behavior: 'instant' });
+    catGoSuivi();
+  }
+  function catPan(on) {
+    var f = $('#catFond'); if (f.hidden === !on) return;
+    f.hidden = !on; document.documentElement.style.overflow = on ? 'hidden' : '';
+    $('#catBtn').setAttribute('aria-expanded', String(on));
+    (on ? $('#catX') : $('#catBtn')).focus({ preventScroll: true });
   }
 
   function updateHideBtn() {
     var b = $('#bHideDone'), n = state.done.size;
-    b.setAttribute('aria-pressed', state.hideDone ? 'true' : 'false');
-    b.textContent = (state.hideDone ? 'Afficher les NOTAM grisés' : 'Masquer les NOTAM grisés') + (n ? ' (' + n + ')' : '');
+    b.setAttribute('aria-checked', state.hideDone ? 'false' : 'true');
+    b.querySelector('.n').textContent = n;
   }
   function majTri() {
     var l = eff();
@@ -1263,13 +1355,13 @@ html.fullmap .toMap { display: none; }
     card.hidden = false;
     var svg = $('#msvg'); svg.innerHTML = ''; mp.shapes = []; mp.lastR = null; mp.texts = []; mp.byKey = {};
     buildBase(svg); bmInit(svg);
-    var nfN = 0, counts = {}, order = [];
+    var nfN = 0, counts = {}, order;
     vis.forEach(function (r) {
       if (r.cat.id === 'aerodrome' && !zoneRelated(r.item)) return;
       if (state.done.has(keyOf(r.item))) nfN++;
-      if (!counts[r.cat.id]) { counts[r.cat.id] = 0; order.push(r.cat); }
-      counts[r.cat.id] += 1;
+      counts[r.cat.id] = (counts[r.cat.id] || 0) + 1;
     });
+    order = C.CATEGORIES.filter(function (c) { return counts[c.id]; });      // même ordre que la liste
     mapFilters(order, counts, nfN);
     vis = vis.filter(function (r) { return !mp.off.has(r.cat.id); });
     // NOTAM non facteurs : retirés de la carte, sauf celui demandé par « Voir sur la carte » (mp.force)
@@ -1470,7 +1562,7 @@ html.fullmap .toMap { display: none; }
     var haut = s.offsetHeight > innerHeight - 160 ? 'start' : 'center';
     s.scrollIntoView({ behavior: fsCalm() ? 'auto' : 'smooth', block: haut });
     function ecart() {   // distance qui reste jusqu'à la bonne place, limitée par le haut et le bas de la page
-      var r = s.getBoundingClientRect(), d = r.top - (haut === 'start' ? 80 : (innerHeight - r.height) / 2), y = window.pageYOffset;
+      var r = s.getBoundingClientRect(), d = r.top - (haut === 'start' ? hautBarre() : (innerHeight - r.height) / 2), y = window.pageYOffset;
       return Math.max(-y, Math.min(document.documentElement.scrollHeight - innerHeight - y, d));
     }
     var y0 = window.pageYOffset, immobile = 0, main = false, essais = 0;
@@ -1522,7 +1614,7 @@ html.fullmap .toMap { display: none; }
     // carte déjà à l'écran : on ne fait pas défiler la page (sinon la carte sort de l'écran) ; carte flottante : le NOTAM remonte au-dessus
     if (st && !visible && window.innerWidth < 1100) {
       var sr = st.getBoundingClientRect();
-      if (sr.top > 90 || sr.top < 0) setTimeout(function () { window.scrollBy({ top: sr.top - 80, behavior: 'smooth' }); }, 60);
+      if (sr.top > hautBarre() + 10 || sr.top < 0) setTimeout(function () { window.scrollBy({ top: sr.top - hautBarre(), behavior: 'smooth' }); }, 60);
     }
     mp.sel = list[0]; popShow(popEntries(list[0]).filter(function (x) { return x.key === key; }));
     var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
@@ -1944,10 +2036,10 @@ html.fullmap .toMap { display: none; }
     if (!a || !a.total) {
       res.innerHTML = '<div class="empty"><strong>Rien à trier pour l’instant.</strong>Le briefing s’affiche ici dès qu’il est chargé : automatiquement chaque jour, ou en important le PDF SOFIA-Briefing (Réglages).</div>';
       $('#status').textContent = '';
-      $('#mapcard').hidden = true; $('#tri').hidden = true;
+      $('#mapcard').hidden = true; $('#tri').hidden = true; $('#catnav').hidden = true; catPan(false);
       return;
     }
-    $('#tri').hidden = false;
+    $('#tri').hidden = false; $('#catnav').hidden = false;
     supProbe();
     var vis = visible(), kw = $('#search').value.trim() ? [$('#search').value.trim()] : [];
     var html = '', reste = vis;
@@ -1965,7 +2057,8 @@ html.fullmap .toMap { display: none; }
       if (!list.length) return;
       html += '<section class="group ' + c.tone + '"><h2>' + esc(c.label) + '<span>' + list.length + '</span></h2>' + trier(list).map(function (r) { return strip(r, kw); }).join('') + '</section>';
     });
-    res.innerHTML = html || '<div class="empty"><strong>Aucun NOTAM à afficher.</strong>Réactive une catégorie ci-dessus' + ($('#search').value.trim() ? ' ou vide la recherche' : '') + '.</div>';
+    res.innerHTML = html || '<div class="empty"><strong>Aucun NOTAM à afficher.</strong>Réactive une catégorie avec le bouton Choisir' + ($('#search').value.trim() ? ' ou vide la recherche' : '') + '.</div>';
+    renderCatGo();
     updateStatus();
     renderMap(vis);
   }
@@ -2562,9 +2655,20 @@ html.fullmap .toMap { display: none; }
     if (!b) return;
     var id = b.getAttribute('data-cat');
     if (state.off.has(id)) state.off.delete(id); else state.off.add(id);
-    b.setAttribute('aria-pressed', state.off.has(id) ? 'false' : 'true');
+    b.setAttribute('aria-checked', state.off.has(id) ? 'false' : 'true');
     saveCats();
     requestAnimationFrame(function () { requestAnimationFrame(render); });
+  });
+  $('#catGo').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) catAller(Array.prototype.indexOf.call(this.children, b)); });
+  $('#catBtn').addEventListener('click', function () { catPan(true); });
+  $('#catX').addEventListener('click', function () { catPan(false); });
+  $('#catFond').addEventListener('click', function (e) { if (e.target === this) catPan(false); });
+  $('#catFond').addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { catPan(false); return; }
+    if (e.key !== 'Tab') return;                                            // la tabulation reste dans le panneau
+    var l = this.querySelectorAll('button'), a = document.activeElement;
+    if (e.shiftKey && a === l[0]) { e.preventDefault(); l[l.length - 1].focus(); }
+    else if (!e.shiftKey && a === l[l.length - 1]) { e.preventDefault(); l[0].focus(); }
   });
   $('#triBtn').addEventListener('click', function () { triMenu($('#triMenu').hidden); });
   $('#triMenu').addEventListener('click', function (e) {
@@ -2575,7 +2679,7 @@ html.fullmap .toMap { display: none; }
     triMenu(false); $('#triBtn').focus({ preventScroll: true });
     render();
     var y = $('#results').getBoundingClientRect().top;             // déjà dans la liste : on revient à son début, l'ordre a changé
-    if (y < 0) window.scrollBy({ top: y - 80, behavior: 'instant' });
+    if (y < 0) window.scrollBy({ top: y - hautBarre(), behavior: 'instant' });
   });
   document.addEventListener('pointerdown', function (e) { if (!$('#triMenu').hidden && !e.target.closest('#tri')) triMenu(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('#triMenu').hidden) { triMenu(false); $('#triBtn').focus(); } });
@@ -2646,7 +2750,7 @@ html.fullmap .toMap { display: none; }
       var r = mc.getBoundingClientRect(), on = !mc.hidden && !mc.classList.contains('peek') && r.bottom < 0;
       b.classList.toggle('on', on); b.setAttribute('aria-hidden', on ? 'false' : 'true'); b.tabIndex = on ? 0 : -1;
     }
-    window.addEventListener('scroll', function () { if (!tick) tick = requestAnimationFrame(upd); }, { passive: true });
+    window.addEventListener('scroll', function () { if (!tick) tick = requestAnimationFrame(function () { upd(); catGoSuivi(); }); }, { passive: true });
     window.addEventListener('resize', upd);
     b.addEventListener('click', function () { mc.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   })();
