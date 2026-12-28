@@ -130,7 +130,6 @@ button, input, textarea { font: inherit; color: inherit; letter-spacing: inherit
 .msg.err { background: var(--err-bg); color: var(--err); }
 .msg.busy { background: var(--accent-soft); }
 
-.catbar { display: grid; gap: 12px; }
 /* Route envoyée par la carte Navigation */
 .rtbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
 .rtbar .rt-ico { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: color-mix(in srgb, var(--rt, #d0109a) 14%, transparent); color: var(--rt, #d0109a); }
@@ -140,23 +139,6 @@ button, input, textarea { font: inherit; color: inherit; letter-spacing: inherit
 .rtbar .rt-t small { font-size: 12.5px; color: var(--muted); }
 .mroute { fill: none; stroke: var(--rt, #d0109a); stroke-width: 3px; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; opacity: .9; pointer-events: none; }
 .mroute.halo { stroke: var(--surface); stroke-width: 6px; opacity: .8; }
-.catbar-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; }
-.cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; }
-.cbtn {
-  --tone: var(--t-grey); display: grid; gap: 2px; align-content: start; padding: 14px 16px; text-align: left; cursor: pointer; min-width: 0;
-  background: var(--surface); border: 0; border-radius: 18px; box-shadow: var(--shadow); transition: transform .15s, box-shadow .2s, opacity .2s;
-}
-.cbtn:hover { box-shadow: var(--shadow-hover); }
-.cbtn:active { transform: scale(.98); }
-.cbtn.red { --tone: var(--t-red); } .cbtn.amber { --tone: var(--t-amber); } .cbtn.slate { --tone: var(--t-slate); }
-.cbtn.ink { --tone: var(--t-ink); } .cbtn.violet { --tone: var(--t-violet); } .cbtn.brown { --tone: var(--t-brown); }
-.cbtn.blue { --tone: var(--t-blue); } .cbtn.green { --tone: var(--t-green); } .cbtn.grey { --tone: var(--t-grey); }
-.cbtn .n { font-size: 30px; line-height: 1.05; font-weight: 700; letter-spacing: -.03em; color: var(--tone); font-variant-numeric: tabular-nums; }
-.cbtn .l { font-size: 13px; font-weight: 500; color: var(--muted); line-height: 1.25; overflow-wrap: break-word; hyphens: manual; }
-.cbtn[aria-pressed="false"] { opacity: .5; }
-.cbtn .n { transition: transform .35s var(--spring); }
-.cbtn[aria-pressed="false"] .n { text-decoration: line-through; text-decoration-thickness: 2px; transform: scale(.88); }
-
 .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
 .controls .field { flex: 1 1 240px; display: grid; gap: 6px; min-width: 0; }
 input[type="search"] {
@@ -293,7 +275,7 @@ body { background-color: var(--bg); background-image: radial-gradient(60% 45% at
 :root { --encoche: env(safe-area-inset-top, 0px); }
 :root.encadre { --encoche: 0px; }
 body::before { content: ""; position: fixed; top:0;right:0;bottom:auto;left:0; height: var(--encoche); z-index: 10; background: var(--bg); }
-.drop, .nfbar, .empty, .cbtn, .controls {
+.drop, .nfbar, .empty, .controls {
   background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px);
   box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 1px var(--glass-edge), var(--shadow);
 }
@@ -317,9 +299,7 @@ input[type="search"]:focus { outline: none; box-shadow: inset 0 0 0 1px var(--ac
 
 /* Animations au toucher : ressort au relâchement, léger enfoncement à l'appui */
 .btn, .strip { transition: transform .5s var(--spring), background-color .2s, box-shadow .25s, opacity .3s, filter .2s; }
-.cbtn { transition: transform .45s var(--spring), opacity .35s var(--ease), box-shadow .25s; will-change: transform; }
 .btn:active { transform: scale(.93); transition: transform .12s var(--ease), background-color .2s; }
-.cbtn:active { transform: scale(.94); transition: transform .12s var(--ease); }
 .strip:active { transform: scale(.992); transition: transform .12s var(--ease), background-color .3s, opacity .3s; }
 @keyframes pop { 0% { transform: scale(1); } 35% { transform: scale(.92); } 70% { transform: scale(1.05); } 100% { transform: scale(1); } }
 @keyframes checkpop { 0% { transform: scale(.5); opacity: 0; } 60% { transform: scale(1.18); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
@@ -341,7 +321,7 @@ input[type="search"]:focus { outline: none; box-shadow: inset 0 0 0 1px var(--ac
 .mapcard.peek .mapfold { flex: 1 1 auto; min-height: 0; }
 .mapcard.peek .mapfoldin { display: flex; flex-direction: column; height: 100%; }
 .mapcard.peek .mapview { flex: 1 1 auto; height: auto; min-height: 0; }
-.mapcard.peek .mapfilters, .mapcard.peek .maplegend, .mapcard.peek #mapToggle { display: none; }
+.mapcard.peek .mapfilters, .mapcard.peek #mapToggle { display: none; }
 .mapcard.peek .maphead { padding: 10px 12px 6px; }
 .mapcard.peek .maphead h2 { font-size: 16px; }
 body { transition: padding .42s var(--ease); }
@@ -383,9 +363,6 @@ body.peeking { padding-bottom: calc(46vh + 16px); }
 .mapzoom { position: absolute; right: 10px; top: 10px; display: grid; gap: 6px; }
 .mapzoom button { width: 38px; height: 38px; border: 0; border-radius: 12px; font: 600 20px/1 var(--font); color: var(--ink); background: var(--glass-card); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: inset 0 0 0 1px var(--glass-edge), 0 1px 3px rgba(0,0,0,.10), 0 4px 14px rgba(0,0,0,.10); cursor: pointer; transition: transform .4s var(--spring); }
 .mapzoom button:active { transform: scale(.88); transition: transform .12s var(--ease); }
-.maplegend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0 16px 12px; color: var(--muted); font-size: 12.5px; }
-.maplegend span { display: inline-flex; align-items: center; gap: 6px; }
-.maplegend svg { width: 22px; height: 14px; }
 .msea { fill: var(--fill); }
 .mland { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .mcoast { fill: none; stroke: var(--line-strong); stroke-width: 1px; vector-effect: non-scaling-stroke; stroke-dasharray: 2px 3px; }
@@ -438,12 +415,11 @@ body.peeking { padding-bottom: calc(46vh + 16px); }
   .cols > .body { padding-inline: 16px; }
   .cols > .when { padding-top: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
   .cols > .when .k:nth-of-type(2) { margin-top: 0; }
-  .cats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sumc { padding-inline: 14px; }
   .sumc .snip { display: none; }
 }
-@media (max-width: 340px) { .controls .btn { padding: 0 12px; } .controls .field { flex-basis: 80px; } .cbtn .l { font-size: 12px; letter-spacing: -.02em; } }
-@media (prefers-reduced-motion: reduce) { .fold, .sumrow, .strip, .btn, .cbtn { transition: none; } }
+@media (max-width: 340px) { .controls .btn { padding: 0 12px; } .controls .field { flex-basis: 80px; } }
+@media (prefers-reduced-motion: reduce) { .fold, .sumrow, .strip, .btn { transition: none; } }
 </style>
 <style id="charte">
 /* Charte « instrument » (voir index.html) */
@@ -593,7 +569,7 @@ h1,h2{font-family:var(--font-display);letter-spacing:-.025em}
 .mapcard.full .mapfold { flex: 1 1 auto; min-height: 0; grid-template-rows: 1fr; }
 .mapcard.full .mapfoldin { display: flex; flex-direction: column; height: 100%; }
 .mapcard.full .mapview { flex: 1 1 auto; height: auto; min-height: 0; margin: 0 8px 8px; border-radius: 20px; }
-.mapcard.full .maplegend, .mapcard.full #mapToggle, .mapcard.full .peekbtns { display: none !important; }
+.mapcard.full #mapToggle, .mapcard.full .peekbtns { display: none !important; }
 .mapcard.full .maphead { padding: 12px 16px 8px; }
 .mapcard.full .maphead h2::after { content: " · plein écran"; color: var(--muted); font-weight: 500; font-size: 14px; letter-spacing: 0; }
 .mapcard.full .mapzoom button { animation: fsBtn .5s var(--spring) both; }
@@ -640,10 +616,10 @@ html.fullmap .toMap { display: none; }
 .mp-body .mp-note { margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
 .mp-body .mp-warn { color: var(--t-red); }
 .mp-foot { display: flex; align-items: center; gap: 8px; padding: 8px 12px 12px 18px; border-top: 1px solid var(--line); }
-.mp-dots { display: inline-flex; gap: 5px; margin-right: auto; }
-.mp-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--fill-2); transition: width .35s var(--spring), background .25s; }
+.mp-dots { display: inline-flex; gap: 5px; margin-right: auto; min-width: 0; overflow: hidden; }
+.mp-dots i { flex: none; width: 6px; height: 6px; border-radius: 3px; background: var(--fill-2); transition: width .35s var(--spring), background .25s; }
 .mp-dots i.on { width: 16px; background: var(--c, var(--accent)); }
-.mp-go { margin-left: auto; border: 0; padding: 7px 14px; border-radius: 999px; font: 600 13px/1 var(--font); color: var(--accent); background: var(--accent-soft); cursor: pointer; transition: transform .4s var(--spring), filter .2s; }
+.mp-go { flex: none; margin-left: auto; white-space: nowrap; border: 0; padding: 7px 14px; border-radius: 999px; font: 600 13px/1 var(--font); color: var(--accent); background: var(--accent-soft); cursor: pointer; transition: transform .4s var(--spring), filter .2s; }
 .mp-go:hover { filter: brightness(.96); }
 .mp-go:active { transform: scale(.94); transition: transform .1s var(--ease); }
 .mpop.red { --c: var(--t-red); } .mpop.amber { --c: var(--t-amber); } .mpop.slate { --c: var(--t-slate); } .mpop.ink { --c: var(--t-ink); }
@@ -670,59 +646,49 @@ html.fullmap .toMap { display: none; }
 }
 </style>
 <style id="categories">
-/* Barre collante : raccourcis vers chaque catégorie, et panneau pour choisir celles affichées */
-.catnav { flex: 1 1 100%; min-width: 0; display: flex; align-items: center; gap: 8px; }
-.catnav[hidden] { display: none; }
-.cat-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 13px 0 10px; border: 0; border-radius: 980px; background: var(--ink); color: var(--bg); font: 600 13.5px/1 var(--font); white-space: nowrap; cursor: pointer; }
-.cat-btn svg { width: 19px; height: 19px; }
-.cat-go { flex: 1 1 0; min-width: 0; display: flex; gap: 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); padding-right: 20px; }
-.cat-go::-webkit-scrollbar { display: none; }
-.cat-go button { --c: var(--t-grey); flex: none; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 11px; border: 0; border-radius: 980px; background: none; color: var(--ink); font: 500 13.5px/1 var(--font); white-space: nowrap; cursor: pointer; }
-.cat-go i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; }
-.cat-go b { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
-.cat-go button[aria-current="true"] { background: var(--fill-2); font-weight: 600; }
-.cat-btn:focus-visible, .cat-go button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.group { scroll-margin-top: calc(var(--encoche) + 124px); }
-.strip { scroll-margin-top: calc(var(--encoche) + 124px); }
-.cat-fond { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 90; display: flex; align-items: flex-end; justify-content: center; background: rgba(5,10,20,.42); animation: catFond .2s both; }
-.cat-fond[hidden] { display: none; }
-.cat-pan { width: 100%; max-width: 480px; max-height: calc(100% - var(--encoche) - 16px); overflow-y: auto; overscroll-behavior: contain; padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px)); border-radius: 24px 24px 0 0; background: var(--bg); animation: catPan .34s var(--ease) both; }
-.cat-pan header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0 8px 4px; background: var(--bg); }
-.cat-pan h2 { margin: 0; font-size: 21px; line-height: 1.2; }
-.cat-x { height: 44px; padding: 0 6px; border: 0; background: none; color: var(--accent); font: 600 16px/1 var(--font); cursor: pointer; }
-.cat-tout { display: flex; gap: 8px; margin-bottom: 12px; }
-.cat-tout .btn { flex: 1; min-height: 40px; background: var(--fill-2); }
-.cat-pan .cats { display: block; overflow: hidden; border-radius: 16px; background: var(--surface); }
-.cat-pan .cbtn { position: relative; display: flex; align-items: center; gap: 11px; width: 100%; min-height: 46px; padding: 6px 14px; border-radius: 0; background: var(--surface); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; opacity: 1; transform: none; }
-.cat-pan .cbtn + .cbtn::after { content: ""; position: absolute; left: 34px; right: 0; top: 0; height: 1px; background: var(--line); }
-.cat-pan .cats .cbtn::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--tone); }
-.cat-pan .cbtn .l { flex: 1; color: var(--ink); font-size: 15px; line-height: 1.25; }
-.cat-pan .cbtn .n { color: var(--muted); font-size: 15px; font-weight: 500; letter-spacing: 0; text-decoration: none !important; transform: none !important; }
-.cat-pan .cbtn[aria-checked="false"] .l { color: var(--muted); }
-.cat-pan .seul { margin-top: 12px; border-radius: 16px; }
-.sw { flex: none; position: relative; width: 46px; height: 28px; border-radius: 14px; background: var(--line-strong); transition: background-color .2s; }
-.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .22s var(--ease); }
-[aria-checked="true"] > .sw { background: var(--accent); }
-[aria-checked="true"] > .sw::after { transform: translateX(18px); }
-@media (min-width: 700px) { .cat-fond { align-items: center; } .cat-pan { border-radius: 24px; } }
-@keyframes catFond { from { opacity: 0; } }
-@keyframes catPan { from { transform: translateY(60px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .cat-fond, .cat-pan, .sw, .sw::after { animation: none; transition: none; } }
+/* Catégories : une ligne par catégorie dans la liste elle-même, qui s'ouvre sur place. La ligne de la catégorie lue reste sous la barre de recherche. */
+.cat-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: -12px; }
+.cat-tete[hidden] { display: none; }
+.cat-tete h2 { margin: 0; font-size: 24px; line-height: 1.2; }
+.cat-tout { min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font: 500 15px/1 var(--font); cursor: pointer; }
+.group { scroll-margin-top: calc(var(--encoche) + 72px); }
+.group + .group { margin-top: 0; border-top: 1px solid var(--line); }
+.group > h2 { position: sticky; top: calc(var(--encoche) + 72px); z-index: 4; display: block; margin: 0; font-size: inherit; letter-spacing: 0; }
+.group > h2::before { display: none; }
+.group > h2 span { margin: 0; padding: 0; border-radius: 0; background: none; color: inherit; font: inherit; }
+.cat-l { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 52px; padding: 8px 14px 8px 16px; border: 0; background: var(--surface); color: var(--ink); font: 600 16px/1.25 var(--font); letter-spacing: -.011em; text-align: left; cursor: pointer; }
+.group:first-child .cat-l { border-radius: 18px 18px 0 0; }
+.group:last-child:not(.ouvert) .cat-l { border-radius: 0 0 18px 18px; }
+.group:only-child:not(.ouvert) .cat-l { border-radius: 18px; }
+.cat-l i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--tone); }
+.group > h2 .cat-n { flex: 1; min-width: 0; }
+.group > h2 .cat-neuf { flex: none; padding: 3px 9px; border-radius: 980px; background: var(--neuf-bg); color: var(--neuf); font-size: 12.5px; white-space: nowrap; }
+.group > h2 .cat-nb { flex: none; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.cat-l svg { flex: none; width: 18px; height: 18px; color: var(--muted); transition: transform .25s var(--ease); }
+.ouvert .cat-l svg { transform: rotate(180deg); }
+.ouvert .cat-l { border-bottom: 1px solid var(--line); }
+.cat-l:disabled { color: var(--muted); font-weight: 500; cursor: default; }
+.cat-l:disabled svg { visibility: hidden; }
+.cat-l:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.cat-c { padding: 14px 0 6px; }
+.strip { scroll-margin-top: calc(var(--encoche) + 136px); }
+@media (prefers-reduced-motion: reduce) { .cat-l svg { transition: none; } }
 
-/* Carte agrandie : d'un bord à l'autre sur téléphone, plus large que la liste sur ordinateur ; ses filtres sont posés dessus */
-.mapcard:not(.full):not(.peek) .mapview { height: 72vh; height: clamp(380px, 72svh, 860px); margin: 0; border-radius: 0; }
+/* Carte : ses filtres sont posés dessus. Encadré assez court sur téléphone pour garder de quoi faire défiler la page ; plus large que la liste sur ordinateur */
+.mapcard:not(.full):not(.peek) .mapview { height: 48vh; height: clamp(260px, 48svh, 420px); margin: 0; border-radius: 0; }
 .mapfoldin { position: relative; }
-.mapfilters { position: absolute; top: 0; left: 0; right: 0; z-index: 3; padding: 10px 16px 14px; scroll-padding-inline: 16px; }
+.mapfilters { position: absolute; top: 0; left: 0; right: 0; z-index: 3; padding: 10px 12px 14px; scroll-padding-inline: 12px; }
 .mapcard.full .mapfilters { left: 8px; right: 8px; }
 .mapfilters .mchip { height: 34px; background: var(--surface); background: color-mix(in srgb, var(--c, var(--t-grey)) 13%, var(--surface)); }
 .mapfilters .mchip[aria-pressed="false"], .mapfilters .mchip.nf { background: var(--surface); }
 .mapfilters .mchip.nf[aria-pressed="true"] { background: var(--accent); }
-.mapcard:not(.peek) .mapzoom { top: 56px; }
-.maplegend { padding-top: 10px; }
-@media (max-width: 720px) {
-  .mapcard:not(.full):not(.peek) { margin-left: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); margin-right: calc(-1 * max(16px, env(safe-area-inset-right, 0px))); border-radius: 0; }
+.mapcard:not(.peek) .mapzoom { top: 54px; }
+.mapcard:not(.full):not(.peek) .mapzoom { grid-template-columns: repeat(2, 38px); }
+.mapcard:not(.full):not(.peek) .mapzoom .mfull { grid-column: 2; }
+@media (min-width: 1100px) {
+  .mapcard:not(.full):not(.peek) { --l: min(100vw - 48px, 1400px); width: var(--l); margin-left: calc((100% - var(--l)) / 2); }
+  .mapcard:not(.full):not(.peek) .mapview { height: clamp(380px, 68vh, 860px); }
 }
-@media (min-width: 1100px) { .mapcard:not(.full):not(.peek) { --l: min(100vw - 48px, 1400px); width: var(--l); margin-left: calc((100% - var(--l)) / 2); } }
 </style>
 
 
@@ -811,13 +777,11 @@ html.fullmap .toMap { display: none; }
         <button type="button" role="menuitemcheckbox" data-filtre="neufs">Nouveaux du jour<span class="neuf"></span></button>
         <button type="button" role="menuitemcheckbox" data-filtre="ajouts">Apparus dans la journée<span class="neuf ajout"></span></button>
         <button type="button" role="menuitemcheckbox" data-filtre="sept">7 derniers jours<span class="neuf nb"></span></button>
+        <hr>
+        <button type="button" role="menuitemcheckbox" id="bHideDone">Masquer les NOTAM grisés<span class="neuf nb"></span></button>
       </div>
     </div>
     <button class="btn primary" type="button" id="bCopy">Copier la liste</button>
-    <div class="catnav" id="catnav" hidden>
-      <button class="cat-btn" type="button" id="catBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="catPan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="2.6"/><circle cx="9" cy="16" r="2.6"/></svg><span id="catBtnT">Choisir</span></button>
-      <nav class="cat-go" id="catGo" aria-label="Aller à une catégorie"></nav>
-    </div>
   </div>
   <p class="status" id="status" role="status"></p>
   <textarea id="copyfb" readonly hidden aria-label="Liste à copier"></textarea>
@@ -843,14 +807,10 @@ html.fullmap .toMap { display: none; }
       </div>
         <div class="mpop" id="mpop" role="dialog" aria-label="NOTAM sur la carte" hidden></div>
       </div>
-      <div class="maplegend">
-        <span><svg viewBox="0 0 22 14"><path d="M3 11L8 3L19 5L16 12Z" fill="var(--t-amber)" fill-opacity=".25" stroke="var(--t-amber)" stroke-width="2"/></svg>Contour exact du NOTAM</span>
-        <span><svg viewBox="0 0 22 14"><ellipse cx="11" cy="7" rx="8" ry="5.5" fill="var(--t-violet)" fill-opacity=".25" stroke="var(--t-violet)" stroke-width="2"/></svg>Cercle (centre et rayon du NOTAM)</span>
-        <span><svg viewBox="0 0 22 14"><circle cx="11" cy="7" r="5.5" fill="var(--surface)" stroke="var(--t-grey)" stroke-width="1.8"/><circle cx="11" cy="7" r="2" fill="var(--t-grey)"/></svg>Position seule (sans contour)</span>
-      </div>
     </div></div>
   </section>
 
+  <div class="cat-tete" id="catTete" hidden><h2>Catégories</h2><button class="cat-tout" type="button" id="catTout"></button></div>
   <div id="results"></div>
 
 
@@ -858,14 +818,6 @@ html.fullmap .toMap { display: none; }
   <p class="ver" id="ver">EasyBrief · version 130 · 28 déc. 2026<span id="verMotion"></span></p>
 </div>
 
-<div class="cat-fond" id="catFond" hidden>
-  <section class="cat-pan" id="catPan" role="dialog" aria-modal="true" aria-labelledby="catTitre">
-    <header><h2 id="catTitre">Catégories affichées</h2><button type="button" class="cat-x" id="catX">Terminé</button></header>
-    <div class="cat-tout"><button class="btn small" type="button" id="bAll">Tout afficher</button><button class="btn small" type="button" id="bNone">Tout masquer</button></div>
-    <div class="cats" id="cats" role="group" aria-label="Afficher ou masquer une catégorie"></div>
-    <button class="cbtn seul" type="button" id="bHideDone" role="switch" aria-checked="true"><span class="l">NOTAM grisés</span><span class="n"></span><i class="sw" aria-hidden="true"></i></button>
-  </section>
-</div>
 <button type="button" class="toMap" id="toMap" aria-hidden="true" tabindex="-1">↑ Carte</button>
 <script src="notam-core.js"></script>
 <script src="notam-horaires.js"></script>
@@ -879,13 +831,13 @@ html.fullmap .toMap { display: none; }
     get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* stockage indisponible */ } }
   };
-  var KEY = 'tri-notam-cats-v3';
-  var state = { off: new Set(), done: new Set(), pinned: new Set(), changed: new Set(), jours: [], ajouts: new Set(), filtre: '', tri: '', known: new Map(), notes: new Map(), hideDone: false, last: null, fileName: '', pages: 0 };
+  var KEY = 'eb_notam_ouvertes', KEY_CARTE = 'eb_notam_carte_off';
+  var state = { ouv: new Set(), done: new Set(), pinned: new Set(), changed: new Set(), jours: [], ajouts: new Set(), filtre: '', tri: '', known: new Map(), notes: new Map(), hideDone: false, last: null, fileName: '', pages: 0 };
   var keyOf = C.keyOf, hashOf = function (it) { return it._h || (it._h = C.fingerprint(it)); };
   (function () {
     var raw = store.get(KEY);
     if (!raw) return;
-    try { var arr = JSON.parse(raw); if (Array.isArray(arr)) arr.forEach(function (id) { state.off.add(id); }); } catch (e) { /* ignoré */ }
+    try { var arr = JSON.parse(raw); if (Array.isArray(arr)) arr.forEach(function (id) { state.ouv.add(id); }); } catch (e) { /* ignoré */ }
   })();
   /* Tri de la liste, retenu sur l'appareil. Le filtre ne l'est pas : à l'ouverture, tous les NOTAM sont là. */
   var KEY_TRI = 'eb_notam_tri', TRIS = {
@@ -902,7 +854,7 @@ html.fullmap .toMap { display: none; }
   function estAjout(r) { return state.ajouts.has(keyOf(r.item)); }
   function estRecent(r) { var j = state.jours[0], d = debutJour(r); return estNeuf(r) || !!j && d >= new Date(Date.parse(j) - 7 * 864e5).toISOString().slice(0, 10) && d <= state.jours[state.jours.length - 1]; }
   var FILTRES = { neufs: { f: estNeuf, t: 'nouveaux du jour' }, ajouts: { f: estAjout, t: 'apparus dans la journée' }, sept: { f: estRecent, t: '7 derniers jours' } };
-  function saveCats() { store.set(KEY, JSON.stringify(Array.from(state.off))); }
+  function saveCats() { store.set(KEY, JSON.stringify(Array.from(state.ouv))); }
 
   function matchSearch(r, q) {
     if (!q) return true;
@@ -980,7 +932,7 @@ html.fullmap .toMap { display: none; }
   }
   function visible() {
     var q = $('#search').value.trim().toLowerCase();
-    return eff().filter(function (r) { return !(state.filtre && !FILTRES[state.filtre].f(r)) && !state.off.has(r.cat.id) && !(state.hideDone && state.done.has(keyOf(r.item))) && matchSearch(r, q); });
+    return eff().filter(function (r) { return !(state.filtre && !FILTRES[state.filtre].f(r)) && !(state.hideDone && state.done.has(keyOf(r.item))) && matchSearch(r, q); });
   }
   function placeName(it) {
     var m = /^[A-Z]{2}[A-Z0-9]{2}\s+(.+)$/.exec(it.place || '');
@@ -1043,14 +995,11 @@ html.fullmap .toMap { display: none; }
       '</div></div></div></article>';
   }
 
-  function adHtml(vis, kw, c) {
-    var list = vis.filter(function (r) { return r.cat.id === 'aerodrome'; });
-    if (!list.length) return '';
-    return '<section class="group ' + c.tone + '"><h2>' + esc(c.label) + '<span>' + list.length + '</span></h2>' +
-      C.adGroups(list).map(function (g) {
-        return '<div class="adblock"><h3>' + esc(g.place) + (g.role ? '<small>' + esc(g.role.charAt(0) + g.role.slice(1).toLowerCase()) + '</small>' : '') + '</h3>' +
-          trier(g.items).map(function (r) { return strip(r, kw); }).join('') + '</div>';
-      }).join('') + '</section>';
+  function adHtml(list, kw) {
+    return C.adGroups(list).map(function (g) {
+      return '<div class="adblock"><h3>' + esc(g.place) + (g.role ? '<small>' + esc(g.role.charAt(0) + g.role.slice(1).toLowerCase()) + '</small>' : '') + '</h3>' +
+        trier(g.items).map(function (r) { return strip(r, kw); }).join('') + '</div>';
+    }).join('');
   }
   function renderLoaded(a) {
     var items = [];
@@ -1058,64 +1007,44 @@ html.fullmap .toMap { display: none; }
     if (state.known.size) items.push('<li>Liste non facteurs : ' + state.known.size + ' entrée' + (state.known.size > 1 ? 's' : '') + '</li>');
     $('#loaded').innerHTML = items.join('');
   }
-  function renderCats() {
-    var counts = {};
-    C.CATEGORIES.forEach(function (c) { counts[c.id] = 0; });
-    eff().forEach(function (r) { counts[r.cat.id] += 1; });
-    var box = $('#cats');
-    if (box.children.length !== C.CATEGORIES.length) {
-      box.innerHTML = C.CATEGORIES.map(function (c) {
-        return '<button type="button" role="switch" class="cbtn ' + c.tone + '" data-cat="' + c.id + '"><span class="l">' + esc(c.label) + '</span><span class="n"></span><i class="sw" aria-hidden="true"></i></button>';
-      }).join('');
-    }
-    C.CATEGORIES.forEach(function (c, k) {
-      var b = box.children[k];
-      b.setAttribute('aria-checked', state.off.has(c.id) ? 'false' : 'true');
-      var n = b.querySelector('.n'); if (n.textContent !== String(counts[c.id])) n.textContent = counts[c.id];
-    });
-    var m = C.CATEGORIES.filter(function (c) { return state.off.has(c.id) && counts[c.id]; }).length;      // catégories masquées qui contiennent des NOTAM
-    $('#catBtnT').textContent = m ? m + (m > 1 ? ' masquées' : ' masquée') : 'Choisir';
-    $('#catBtn').setAttribute('aria-label', 'Choisir les catégories affichées' + (m ? ', ' + $('#catBtnT').textContent : ''));
+  /* ---------- Catégories : une ligne chacune, ouverte ou fermée (retenu sur l'appareil). Recherche ou filtre : tout ce qui correspond est ouvert. ---------- */
+  function filtree() { return !!(state.filtre || $('#search').value.trim()); }
+  function catOuverte(id) { return state.ouv.has(id) || filtree(); }
+  function groupeHtml(id, ton, nom, list, corps) {
+    var o = list.length > 0 && catOuverte(id), nv = list.filter(estNeuf).length;
+    return '<section class="group ' + ton + (o ? ' ouvert' : '') + '" data-cat="' + id + '"><h2><button type="button" class="cat-l" aria-expanded="' + o + '"' + (list.length ? '' : ' disabled') + '><i></i><span class="cat-n">' + esc(nom) + '</span>' +
+      (nv && id !== 'neufs' && id !== 'nonfact' ? '<span class="cat-neuf">' + nv + (nv > 1 ? ' nouveaux' : ' nouveau') + '</span>' : '') + '<span class="cat-nb">' + list.length + '</span>' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button></h2>' +
+      (o ? '<div class="cat-c">' + corps() + '</div>' : '') + '</section>';
   }
-
-  /* ---------- Raccourcis : un par groupe de la liste, dans le même ordre ---------- */
-  function hautBarre() { return Math.round($('.controls').offsetHeight + (parseFloat(getComputedStyle($('.controls')).top) || 0) + 12); }   // bas de la barre collante
   function groupes() { return Array.prototype.slice.call(document.querySelectorAll('#results > .group')); }
-  function renderCatGo() {
-    var g = groupes();
-    $('#catGo').innerHTML = g.map(function (s) {
-      var h = s.querySelector('h2'), n = h.querySelector('span').textContent, ton = s.classList.contains('neufs') ? 'var(--neuf)' : 'var(--t-' + s.classList[1] + ')';
-      return '<button type="button" style="--c:' + ton + '"><i></i><span>' + esc(h.firstChild.textContent) + '</span><b>' + esc(n) + '</b></button>';
-    }).join('');
-    catGoSuivi();
+  function groupe(id) { return groupes().filter(function (g) { return g.getAttribute('data-cat') === id; })[0]; }
+  function hautBarre() { return Math.round($('.controls').offsetHeight + (parseFloat(getComputedStyle($('.controls')).top) || 0) + 8); }   // bas de la barre de recherche
+  function hautListe() { var h = document.querySelector('#results .cat-l'); return hautBarre() + (h ? h.offsetHeight : 0) + 10; }              // bas de la ligne de catégorie collée dessous
+  function majTout() {
+    var l = groupes().filter(function (g) { return !g.querySelector('.cat-l').disabled; });
+    $('#catTete').hidden = !l.length; $('#catTout').hidden = filtree();
+    $('#catTout').textContent = l.some(function (g) { return g.classList.contains('ouvert'); }) ? 'Tout fermer' : 'Tout ouvrir';
   }
-  /* le raccourci de la catégorie à l'écran est mis en avant et reste visible dans la barre */
-  function catGoSuivi() {
-    var b = $('#catGo').children, lim = hautBarre() + 24, k = -1;
-    groupes().forEach(function (s, i) { if (s.getBoundingClientRect().top <= lim) k = i; });
-    if (catGoSuivi.k === k && (k < 0 || !b[k] || b[k].hasAttribute('aria-current'))) return;
-    catGoSuivi.k = k;
-    Array.prototype.forEach.call(b, function (x, i) { if (i === k) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); });
-    $('#catGo').scrollTo({ left: b[k] ? b[k].offsetLeft - $('#catGo').offsetLeft - 8 : 0, behavior: fsCalm() ? 'auto' : 'smooth' });
+  /* la ligne touchée reste au même endroit de l'écran, que la catégorie s'ouvre ou se ferme */
+  function catBascule(id) {
+    var y = groupe(id).querySelector('h2').getBoundingClientRect().top;
+    if (state.ouv.has(id)) state.ouv.delete(id); else state.ouv.add(id);
+    saveCats(); renderListe();
+    var g = groupe(id); if (!g) return;
+    window.scrollBy({ top: g.getBoundingClientRect().top - y, behavior: 'instant' });
+    g.querySelector('.cat-l').focus({ preventScroll: true });
   }
-  function catAller(i) {
-    var s = groupes()[i]; if (!s) return;
-    if (mapGo.fin) mapGo.fin();
-    $('#results').classList.add('mesure');                                  // vraies hauteurs des fiches, voir mapGo
-    window.scrollBy({ top: s.getBoundingClientRect().top - hautBarre(), behavior: 'instant' });
-    catGoSuivi();
-  }
-  function catPan(on) {
-    var f = $('#catFond'); if (f.hidden === !on) return;
-    f.hidden = !on; document.documentElement.style.overflow = on ? 'hidden' : '';
-    $('#catBtn').setAttribute('aria-expanded', String(on));
-    (on ? $('#catX') : $('#catBtn')).focus({ preventScroll: true });
+  function ouvrirPour(key) {                                                // NOTAM demandé depuis la carte : on ouvre sa catégorie
+    var r = visible().filter(function (x) { return keyOf(x.item) === key; })[0]; if (!r) return;
+    var id = state.tri === 'neufs' && estNeuf(r) && r.cat.id !== 'nonfact' ? 'neufs' : r.cat.id;
+    if (!catOuverte(id)) { state.ouv.add(id); saveCats(); renderListe(); }
   }
 
   function updateHideBtn() {
     var b = $('#bHideDone'), n = state.done.size;
-    b.setAttribute('aria-checked', state.hideDone ? 'false' : 'true');
-    b.querySelector('.n').textContent = n;
+    b.setAttribute('aria-checked', state.hideDone ? 'true' : 'false');
+    b.disabled = !n && !state.hideDone; b.querySelector('.neuf').textContent = n;
   }
   function majTri() {
     var l = eff();
@@ -1553,16 +1482,17 @@ html.fullmap .toMap { display: none; }
     }
   }
   function mapGo(key) {
+    ouvrirPour(key);
     var s = document.querySelector('.strip[data-key="' + (window.CSS && CSS.escape ? CSS.escape(key) : key) + '"]');
     if (!s) return;
     // les fiches hors écran n'ont qu'une hauteur estimée (content-visibility) : sans leur vraie hauteur, le défilement s'arrête sur un autre NOTAM.
     // On garde ces vraies hauteurs jusqu'au prochain affichage de la liste (render) : les retirer ici ferait bouger la page.
     if (mapGo.fin) mapGo.fin();
     $('#results').classList.add('mesure'); s.classList.remove('flash');
-    var haut = s.offsetHeight > innerHeight - 160 ? 'start' : 'center';
+    var haut = s.offsetHeight > innerHeight - 2 * hautListe() ? 'start' : 'center';
     s.scrollIntoView({ behavior: fsCalm() ? 'auto' : 'smooth', block: haut });
     function ecart() {   // distance qui reste jusqu'à la bonne place, limitée par le haut et le bas de la page
-      var r = s.getBoundingClientRect(), d = r.top - (haut === 'start' ? hautBarre() : (innerHeight - r.height) / 2), y = window.pageYOffset;
+      var r = s.getBoundingClientRect(), d = r.top - (haut === 'start' ? hautListe() : (innerHeight - r.height) / 2), y = window.pageYOffset;
       return Math.max(-y, Math.min(document.documentElement.scrollHeight - innerHeight - y, d));
     }
     var y0 = window.pageYOffset, immobile = 0, main = false, essais = 0;
@@ -1614,7 +1544,7 @@ html.fullmap .toMap { display: none; }
     // carte déjà à l'écran : on ne fait pas défiler la page (sinon la carte sort de l'écran) ; carte flottante : le NOTAM remonte au-dessus
     if (st && !visible && window.innerWidth < 1100) {
       var sr = st.getBoundingClientRect();
-      if (sr.top > hautBarre() + 10 || sr.top < 0) setTimeout(function () { window.scrollBy({ top: sr.top - hautBarre(), behavior: 'smooth' }); }, 60);
+      if (sr.top > hautListe() + 10 || sr.top < 0) setTimeout(function () { window.scrollBy({ top: sr.top - hautListe(), behavior: 'smooth' }); }, 60);
     }
     mp.sel = list[0]; popShow(popEntries(list[0]).filter(function (x) { return x.key === key; }));
     var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
@@ -1631,6 +1561,7 @@ html.fullmap .toMap { display: none; }
     };
     requestAnimationFrame(function () { requestAnimationFrame(go); });
   }
+  try { (JSON.parse(store.get(KEY_CARTE) || store.get('tri-notam-cats-v3')) || []).forEach(function (id) { mp.off.add(id); }); } catch (e) { /* ignoré */ }
   function mapRefresh() { if (!$('#mapcard').hidden) renderMap(visible()); }
   /* ---------- Fond de carte : lecteur MBTiles (SQLite lu par morceaux, sans tout charger en mémoire) ---------- */
   function MBReader(blob) { this.b = blob; this.chunks = new Map(); this.ps = 4096; this.U = 4096; this.per = 16; }
@@ -1960,7 +1891,7 @@ html.fullmap .toMap { display: none; }
     $('#mapfilters').addEventListener('click', function (e) {
       var b = e.target.closest('[data-mf]'); if (!b) return;
       var id = b.getAttribute('data-mf');
-      if (id === '__done') mp.hideDone = !mp.hideDone; else if (mp.off.has(id)) mp.off.delete(id); else mp.off.add(id);
+      if (id === '__done') mp.hideDone = !mp.hideDone; else { if (mp.off.has(id)) mp.off.delete(id); else mp.off.add(id); store.set(KEY_CARTE, JSON.stringify(Array.from(mp.off))); }
       b.setAttribute('aria-pressed', id === '__done' ? (mp.hideDone ? 'false' : 'true') : (mp.off.has(id) ? 'false' : 'true'));
       mapRefresh();
     });
@@ -2030,37 +1961,40 @@ html.fullmap .toMap { display: none; }
     rtBar();
     renderLoaded(a);
     updateHideBtn();
-    renderCats();
     majTri();
     var res = $('#results'); res.classList.remove('mesure');
     if (!a || !a.total) {
       res.innerHTML = '<div class="empty"><strong>Rien à trier pour l’instant.</strong>Le briefing s’affiche ici dès qu’il est chargé : automatiquement chaque jour, ou en important le PDF SOFIA-Briefing (Réglages).</div>';
       $('#status').textContent = '';
-      $('#mapcard').hidden = true; $('#tri').hidden = true; $('#catnav').hidden = true; catPan(false);
+      $('#mapcard').hidden = true; $('#tri').hidden = true; $('#catTete').hidden = true;
       return;
     }
-    $('#tri').hidden = false; $('#catnav').hidden = false;
+    $('#tri').hidden = false;
     supProbe();
-    var vis = visible(), kw = $('#search').value.trim() ? [$('#search').value.trim()] : [];
+    var vis = visible();
+    renderListe(vis);
+    updateStatus();
+    renderMap(vis);
+  }
+  function renderListe(vis) {
+    vis = vis || visible();
+    var res = $('#results'), kw = $('#search').value.trim() ? [$('#search').value.trim()] : [];
     var html = '', reste = vis;
     if (state.tri === 'neufs') {                                   // les nouveaux dans leur propre groupe, puis le reste par catégorie
       var enTete = function (r) { return estNeuf(r) && r.cat.id !== 'nonfact'; }, rangCat = {};
       C.CATEGORIES.forEach(function (c, i) { rangCat[c.id] = i; });
       var nv = vis.filter(enTete).map(function (r, i) { return { r: r, i: i }; })
         .sort(function (x, y) { return rangCat[x.r.cat.id] - rangCat[y.r.cat.id] || x.i - y.i; });
-      if (nv.length) html += '<section class="group neufs"><h2>Nouveaux<span>' + nv.length + '</span></h2>' + nv.map(function (x) { return strip(x.r, kw, true); }).join('') + '</section>';
+      if (nv.length) html += groupeHtml('neufs', 'neufs', 'Nouveaux', nv.map(function (x) { return x.r; }), function () { return nv.map(function (x) { return strip(x.r, kw, true); }).join(''); });
       reste = vis.filter(function (r) { return !enTete(r); });
     }
     C.CATEGORIES.forEach(function (c) {
-      if (c.id === 'aerodrome') { html += adHtml(reste, kw, c); return; }
       var list = reste.filter(function (r) { return r.cat.id === c.id; });
-      if (!list.length) return;
-      html += '<section class="group ' + c.tone + '"><h2>' + esc(c.label) + '<span>' + list.length + '</span></h2>' + trier(list).map(function (r) { return strip(r, kw); }).join('') + '</section>';
+      if (!list.length && (filtree() || c.id === 'nonfact' || !vis.length)) return;        // sans filtre, une catégorie vide reste visible, avec 0
+      html += groupeHtml(c.id, c.tone, c.label, list, function () { return c.id === 'aerodrome' ? adHtml(list, kw) : trier(list).map(function (r) { return strip(r, kw); }).join(''); });
     });
-    res.innerHTML = html || '<div class="empty"><strong>Aucun NOTAM à afficher.</strong>Réactive une catégorie avec le bouton Choisir' + ($('#search').value.trim() ? ' ou vide la recherche' : '') + '.</div>';
-    renderCatGo();
-    updateStatus();
-    renderMap(vis);
+    res.innerHTML = html || '<div class="empty"><strong>Aucun NOTAM à afficher.</strong>' + ($('#search').value.trim() ? 'Vide la recherche pour retrouver la liste.' : state.filtre || state.hideDone ? 'Change le filtre pour retrouver la liste.' : '') + '</div>';
+    majTout(); markOnMap();
   }
   function updateStatus() {
     var st = $('#status');
@@ -2128,7 +2062,7 @@ html.fullmap .toMap { display: none; }
     else { state.done.delete(k); state.pinned.delete(k); state.known.delete(k); }
     s.classList.toggle('done', d);
     s.setAttribute('aria-expanded', d ? 'false' : 'true');
-    requestAnimationFrame(function () { renderCats(); updateStatus(); updateHideBtn(); });
+    requestAnimationFrame(function () { updateStatus(); updateHideBtn(); });
     clearTimeout(toggleStrip.t);
     if (state.hideDone) toggleStrip.t = setTimeout(function () {
       var y = window.pageYOffset, h = document.documentElement.style.scrollBehavior;
@@ -2650,31 +2584,21 @@ html.fullmap .toMap { display: none; }
   window.addEventListener('dragover', function (e) { e.preventDefault(); });
   window.addEventListener('drop', function (e) { if (!drop.contains(e.target)) e.preventDefault(); });
 
-  $('#cats').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-cat]');
-    if (!b) return;
-    var id = b.getAttribute('data-cat');
-    if (state.off.has(id)) state.off.delete(id); else state.off.add(id);
-    b.setAttribute('aria-checked', state.off.has(id) ? 'false' : 'true');
-    saveCats();
-    requestAnimationFrame(function () { requestAnimationFrame(render); });
+  $('#results').addEventListener('click', function (e) {
+    var b = e.target.closest('.cat-l'); if (!b) return;
+    if (!filtree()) catBascule(b.closest('.group').getAttribute('data-cat'));
   });
-  $('#catGo').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) catAller(Array.prototype.indexOf.call(this.children, b)); });
-  $('#catBtn').addEventListener('click', function () { catPan(true); });
-  $('#catX').addEventListener('click', function () { catPan(false); });
-  $('#catFond').addEventListener('click', function (e) { if (e.target === this) catPan(false); });
-  $('#catFond').addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { catPan(false); return; }
-    if (e.key !== 'Tab') return;                                            // la tabulation reste dans le panneau
-    var l = this.querySelectorAll('button'), a = document.activeElement;
-    if (e.shiftKey && a === l[0]) { e.preventDefault(); l[l.length - 1].focus(); }
-    else if (!e.shiftKey && a === l[l.length - 1]) { e.preventDefault(); l[0].focus(); }
+  $('#catTout').addEventListener('click', function () {
+    var l = groupes(), o = l.some(function (g) { return g.classList.contains('ouvert'); });
+    state.ouv.clear(); if (!o) l.forEach(function (g) { state.ouv.add(g.getAttribute('data-cat')); });
+    saveCats(); renderListe();
   });
   $('#triBtn').addEventListener('click', function () { triMenu($('#triMenu').hidden); });
   $('#triMenu').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     var f = b.getAttribute('data-filtre');
-    if (f) state.filtre = state.filtre === f ? '' : f;
+    if (b.id === 'bHideDone') state.hideDone = !state.hideDone;
+    else if (f) state.filtre = state.filtre === f ? '' : f;
     else { state.tri = b.getAttribute('data-tri'); store.set(KEY_TRI, state.tri); }
     triMenu(false); $('#triBtn').focus({ preventScroll: true });
     render();
@@ -2683,9 +2607,6 @@ html.fullmap .toMap { display: none; }
   });
   document.addEventListener('pointerdown', function (e) { if (!$('#triMenu').hidden && !e.target.closest('#tri')) triMenu(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('#triMenu').hidden) { triMenu(false); $('#triBtn').focus(); } });
-  $('#bHideDone').addEventListener('click', function () { state.hideDone = !state.hideDone; render(); });
-  $('#bAll').addEventListener('click', function () { state.off.clear(); saveCats(); render(); });
-  $('#bNone').addEventListener('click', function () { C.CATEGORIES.forEach(function (c) { state.off.add(c.id); }); saveCats(); render(); });
   $('#results').addEventListener('click', function (e) {
     var s = e.target.closest('.strip');
     if (!s || e.target.closest('a, button, input, textarea, .noterow')) return;
@@ -2750,7 +2671,7 @@ html.fullmap .toMap { display: none; }
       var r = mc.getBoundingClientRect(), on = !mc.hidden && !mc.classList.contains('peek') && r.bottom < 0;
       b.classList.toggle('on', on); b.setAttribute('aria-hidden', on ? 'false' : 'true'); b.tabIndex = on ? 0 : -1;
     }
-    window.addEventListener('scroll', function () { if (!tick) tick = requestAnimationFrame(function () { upd(); catGoSuivi(); }); }, { passive: true });
+    window.addEventListener('scroll', function () { if (!tick) tick = requestAnimationFrame(function () { upd(); }); }, { passive: true });
     window.addEventListener('resize', upd);
     b.addEventListener('click', function () { mc.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   })();
