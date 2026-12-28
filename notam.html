@@ -181,7 +181,7 @@ input[type="search"]::placeholder { color: var(--muted); opacity: .8; }
 .group > h2 span { margin-left: auto; padding: 1px 10px; border-radius: 980px; background: var(--fill); color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .group + .group { margin-top: 18px; }
 
-.strip { contain: layout style; content-visibility: auto; contain-intrinsic-size: auto 150px; background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); margin-bottom: 12px; cursor: pointer; overflow: hidden; transition: background .3s, opacity .3s, box-shadow .2s; }
+.strip { contain: layout style; content-visibility: auto; contain-intrinsic-size: auto var(--haut, 150px); background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); margin-bottom: 12px; cursor: pointer; overflow: hidden; transition: background .3s, opacity .3s, box-shadow .2s; }
 #results.mesure .strip { content-visibility: visible; }
 .strip { scroll-margin-top: 80px; }
 .strip:hover { box-shadow: var(--shadow-hover); }
@@ -846,7 +846,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
 
 
   <p class="legal">Mentions légales : outil d’aide à la lecture, non officiel. Seul le briefing du site officiel (SOFIA-Briefing, SIA) fait foi. L’auteur décline toute responsabilité en cas d’erreur, d’omission ou de bug, notamment sur un vol réel ; le commandant de bord reste seul responsable de la préparation de son vol.</p>
-  <p class="ver" id="ver">EasyBrief · version 132 · 28 déc. 2026<span id="verMotion"></span></p>
+  <p class="ver" id="ver">EasyBrief · version 133 · 28 déc. 2026<span id="verMotion"></span></p>
 </div>
 
 <nav class="roue" id="roue" aria-label="Changer de catégorie" hidden>
@@ -1071,12 +1071,27 @@ body.peeking .roue, html.fullmap .roue { display: none; }
       var h = g.firstElementChild, on = g.classList.contains('ouvert') && g.getBoundingClientRect().top < top - 2;
       if (on === h.classList.contains('colle')) return;
       if (on) {
-        h.style.height = h.offsetHeight + 'px';
+        h.style.height = h.style.height || h.offsetHeight + 'px';
         var m = h.firstElementChild.cloneNode(true); m.classList.add('mesure'); m.disabled = true;
         h.classList.add('colle'); h.appendChild(m);
         h.style.setProperty('--large', Math.min(m.offsetWidth + 6, h.offsetWidth) + 'px'); m.remove();
-      } else { h.classList.remove('colle'); h.style.height = ''; }
+      } else {                                                                // la ligne garde sa hauteur le temps de reprendre sa forme, sinon la liste bougerait dessous
+        h.classList.remove('colle');
+        setTimeout(function () { if (!h.classList.contains('colle')) h.style.height = ''; }, 700);
+      }
     });
+  }
+  /* Une fiche hors écran n'est pas dessinée (content-visibility) et n'a qu'une hauteur estimée. En remontant la liste, l'écart avec la vraie hauteur
+     ferait reculer la page : Safari ne le compense pas. On note donc la vraie hauteur de chaque fiche dès que sa catégorie s'ouvre. */
+  function mesurer(zone) {
+    var res = $('#results'), l = Array.prototype.slice.call((zone || res).querySelectorAll('.strip')), deja = res.classList.contains('mesure');
+    if (!l.length || !l[0].offsetWidth) return;                              // page NOTAM pas encore affichée : mesurée quand elle prendra sa taille (resize)
+    mesurer.large = innerWidth;
+    res.classList.add('mesure');
+    var cs = getComputedStyle(l[0]), bord = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'].reduce(function (t, k) { return t + (parseFloat(cs[k]) || 0); }, 0);
+    var h = l.map(function (s) { return s.getBoundingClientRect().height - bord; });
+    l.forEach(function (s, i) { s.style.setProperty('--haut', h[i].toFixed(2) + 'px'); });
+    if (!deja) res.classList.remove('mesure');
   }
   /* ouvre ou ferme une catégorie sur place ; seule la partie visible à l'écran est animée */
   function plier(g, corps, vif) {
@@ -1085,7 +1100,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
     h.firstElementChild.setAttribute('aria-expanded', ouvre ? 'true' : 'false');
     if (ouvre) {
       if (c) c.remove();
-      c = corps; g.appendChild(c); g.classList.add('ouvert');
+      c = corps; g.appendChild(c); g.classList.add('ouvert'); markOnMap(); mesurer(c);
       de = 0; a = Math.min(c.offsetHeight, Math.max(0, innerHeight - c.getBoundingClientRect().top));
       if (!doux || a < 1) return;
     } else {
@@ -1579,7 +1594,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
       svgEl('path', { d: polyD(RT.r.pts, false), class: 'mroute' }, svg);
     }
     mp.items = items;
-    markOnMap();
+    if (markOnMap()) mesurer();
     $('#mapcount').textContent = Object.keys(nKeys).length + ' NOTAM sur la carte';
     if (mp.lastA !== a || !mp.view || mp.lastRt !== RT.on) {
       mp.lastRt = RT.on;
@@ -1755,7 +1770,12 @@ body.peeking .roue, html.fullmap .roue { display: none; }
     };
   }
   function markOnMap() {
-    document.querySelectorAll('.strip').forEach(function (s) { s.classList.toggle('onmap', !!(mp.able && mp.able[s.getAttribute('data-key')])); });
+    var change = false;
+    document.querySelectorAll('.strip').forEach(function (s) {
+      var on = !!(mp.able && mp.able[s.getAttribute('data-key')]);
+      if (on !== s.classList.contains('onmap')) { s.classList.toggle('onmap', on); change = true; }
+    });
+    return change;
   }
   function peekOpen() {
     var c = $('#mapcard'); if (c.classList.contains('peek')) return;
@@ -2219,7 +2239,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
   }
   function renderListe(vis) {
     $('#results').innerHTML = listeHtml(vis || visible());
-    majTout(); markOnMap(); catColle(); roueListe();
+    majTout(); markOnMap(); mesurer(); catColle(); roueListe();
   }
   function listeHtml(vis) {
     var kw = $('#search').value.trim() ? [$('#search').value.trim()] : [];
@@ -2897,6 +2917,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
     window.addEventListener('scroll', function () { if (!tick) tick = requestAnimationFrame(function () { upd(); catColle(); roueSuit(); }); }, { passive: true });
     window.addEventListener('resize', function () {
       document.querySelectorAll('#results .colle').forEach(function (h) { h.classList.remove('colle'); h.style.height = ''; });
+      if (innerWidth !== mesurer.large) mesurer();
       upd(); catColle(); roueSuit();
     });
     b.addEventListener('click', function () { mc.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
