@@ -169,7 +169,8 @@ si le vent est variable (VRB) ou calme ; deux flèches pour un vent variable ent
 Troisième onglet de l'appli (`nav.html`, chargé dans un cadre comme la page NOTAM). Carte MapLibre GL JS 5 (`lib/maplibre/`), dessinée en WebGL par la puce graphique : zoom continu et fluide. Les noms des aérodromes utilisent la police Open Sans Bold (`lib/fonts/`, licence Apache 2.0) :
 
 - **Fonds** : la carte 1:500 000 et la carte 1:100 000 sont des fichiers **MBTiles** que l'on importe dans les réglages de la carte
-  (roue dentée, dans l'onglet Navigation). Ils sont copiés sur l'appareil (stockage privé du navigateur, OPFS, sinon IndexedDB) et
+  (roue dentée, dans l'onglet Navigation). Ils sont copiés sur l'appareil, par morceaux de 2 Mo dans un worker (`lib/opfs-ecrire.js`,
+  stockage privé du navigateur, OPFS, sinon IndexedDB), et
   ne sont jamais envoyés en ligne. `lib/mbtiles.js` lit la base SQLite page par page, sans la charger en mémoire, d'où des fichiers de plusieurs Go possibles.
   Choix automatique : la 500k jusqu'à son zoom maximal, la 100k ensuite jusqu'au sien, puis la photo satellite (ortho IGN, en ligne, `data.geopf.fr`).
   Les boutons sur le côté retirent ou remettent chaque fond. Une carte non importée est remplacée par le plan IGN (en ligne).
