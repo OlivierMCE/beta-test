@@ -409,8 +409,8 @@ body.peeking { padding-bottom: calc(46vh + 16px); }
   .cols > div { padding: 14px 16px; }
   .cols > .idc { padding-bottom: 0; }
   .cols > .body { padding-inline: 16px; }
-  .cols > .when { padding-top: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
-  .cols > .when .k:nth-of-type(2) { margin-top: 0; }
+  .cols > .when { padding-top: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; align-items: baseline; }
+  .cols > .when .k { margin-top: 0; }
   .sumc { padding-inline: 14px; }
   .sumc .snip { display: none; }
 }
@@ -852,7 +852,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
 
 
   <p class="legal">Mentions légales : outil d’aide à la lecture, non officiel. Seul le briefing du site officiel (SOFIA-Briefing, SIA) fait foi. L’auteur décline toute responsabilité en cas d’erreur, d’omission ou de bug, notamment sur un vol réel ; le commandant de bord reste seul responsable de la préparation de son vol.</p>
-  <p class="ver" id="ver">EasyBrief · version 134 · 28 déc. 2026<span id="verMotion"></span></p>
+  <p class="ver" id="ver">EasyBrief · version 135 · 28 déc. 2026<span id="verMotion"></span></p>
 </div>
 
 <nav class="roue" id="roue" aria-label="Changer de catégorie" hidden>
@@ -1081,6 +1081,8 @@ body.peeking .roue, html.fullmap .roue { display: none; }
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button></h2>' +
       (o && (!groupeHtml.pour || groupeHtml.pour.has(id)) ? '<div class="cat-c"><div class="cat-f"><div class="cat-i">' + corps() + '</div></div></div>' : '') + '</section>';
   }
+  /* À donner à un ResizeObserver : le travail attend l'image suivante. Fait tout de suite, il peut changer la taille des fiches pendant que le navigateur les mesure, et Safari signale une erreur. */
+  function auCalme(f) { var n = 0; return function () { if (!n) n = requestAnimationFrame(function () { n = 0; f(); }); }; }
   function groupes() { return Array.prototype.slice.call(document.querySelectorAll('#results > .group')); }
   function groupe(id) { return groupes().filter(function (g) { return g.getAttribute('data-cat') === id; })[0]; }
   function hautBarre() { var h = document.querySelector('#results h2'); return h && parseFloat(getComputedStyle(h).top) || 8; }   // où se colle la ligne de la catégorie lue
@@ -1314,7 +1316,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
   function roueInit() {
     var z = $('#roue'), d = null;
     roue.arc = $('#roueArc'); roue.bord = $('#roueBord');
-    if (window.ResizeObserver) new ResizeObserver(roueSuit).observe($('#results'));                        // liste ouverte ou fiches mesurées : sa place à l'écran a changé
+    if (window.ResizeObserver) new ResizeObserver(auCalme(roueSuit)).observe($('#results'));                        // liste ouverte ou fiches mesurées : sa place à l'écran a changé
     function touche(e) {                                                                                 // rang du nom touché, ou -1 à côté
       var y = e.clientY - z.clientHeight / 2, m = -1, min = ROUE.pas * .6;
       if (e.clientX < innerWidth - Math.max.apply(null, roue.w) - 90) return -1;
@@ -2254,7 +2256,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
       if (e.key !== 'Escape') return;
       if (!$('#mpop').hidden) popClose(); else if (FS.on) fullSet(false);
     });
-    if (window.ResizeObserver) new ResizeObserver(function () { if (mp.view && !$('#mapcard').hidden) applyView(); }).observe(v);
+    if (window.ResizeObserver) new ResizeObserver(auCalme(function () { if (mp.view && !$('#mapcard').hidden) applyView(); })).observe(v);
   }
 
   /* ---------- Dossier SUP AIP : fichiers gardés dans l'appareil (IndexedDB), liens cliquables dans les NOTAM ---------- */
