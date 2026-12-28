@@ -679,23 +679,24 @@ html.fullmap .toMap { display: none; }
 @media (prefers-reduced-motion: reduce) { .cat-l, .cat-l::before, .cat-l svg, .group > h2 .cat-neuf { transition: none; } }
 
 #status:empty { position: absolute; }
-/* Roue des catégories, au bord droit pendant la lecture : seul son bord dépasse, avec un point par catégorie. Sous le doigt, elle sort, la page se floute et les noms tournent avec elle ; celui du milieu est le plus gros. --e : 0 rangée, 1 sortie. Les positions sont posées par le script (roueTrace). */
-.roue { --e: 0; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 45; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .3s; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* Roue des catégories, au bord droit pendant la lecture : seul son bord dépasse, avec un point par catégorie. Sous le doigt, elle sort, la page se floute et les noms tournent avec elle ; celui du milieu est le plus gros. Le script (roueTrace) ne change que transform et opacity, sur des calques à part : rien n'est redessiné pendant le mouvement. */
+.roue { contain: strict; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 45; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .3s; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .roue.la { opacity: 1; }
 body.peeking .roue, html.fullmap .roue { display: none; }
-.roue-fond { position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: var(--e); background: linear-gradient(to left, color-mix(in srgb, var(--bg) 62%, transparent), color-mix(in srgb, var(--bg) 46%, transparent) 220px, color-mix(in srgb, var(--bg) 16%, transparent) 440px); -webkit-backdrop-filter: blur(7px) saturate(130%); backdrop-filter: blur(7px) saturate(130%); touch-action: none; }
-.roue-arc { position: absolute; top: 50%; left: 100%; width: 640px; height: 640px; margin-top: -320px; border-radius: 50%; transform: translateX(calc(-15px - 19px * var(--e))); box-shadow: inset 0 0 0 1px var(--line-strong); -webkit-mask-image: linear-gradient(transparent 20%, #000 42%, #000 58%, transparent 80%); mask-image: linear-gradient(transparent 20%, #000 42%, #000 58%, transparent 80%); }
-.roue-arc::before { content: ""; position: absolute; top: 1px; right: 1px; bottom: 1px; left: 1px; border-radius: 50%; background: var(--surface); opacity: calc(1 - var(--e)); }
-.roue-l i { position: absolute; top: 50%; left: 100%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--ton); }
-.roue-l button { position: absolute; top: 50%; right: 0; height: 60px; margin-top: -30px; padding: 0; border: 0; background: none; outline: none; color: var(--ink); font: 600 28px/1.2 var(--font); letter-spacing: -.012em; white-space: nowrap; transform-origin: 100% 50%; pointer-events: none; }
+.roue-fond { position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: 0; will-change: opacity; transition: opacity .34s cubic-bezier(.3, 0, .2, 1); background: linear-gradient(to left, color-mix(in srgb, var(--bg) 62%, transparent), color-mix(in srgb, var(--bg) 46%, transparent) 220px, color-mix(in srgb, var(--bg) 16%, transparent) 440px); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); touch-action: none; }
+.roue-arc, .roue-bord { position: absolute; top: 50%; left: 100%; width: 640px; height: 640px; margin-top: -320px; border-radius: 50%; will-change: transform, opacity; }
+.roue-arc { opacity: 0; box-shadow: inset 0 0 0 1px var(--line-strong); -webkit-mask-image: linear-gradient(transparent 20%, #000 42%, #000 58%, transparent 80%); mask-image: linear-gradient(transparent 20%, #000 42%, #000 58%, transparent 80%); }
+.roue-bord { background: var(--surface); box-shadow: 0 0 0 1px var(--line-strong); }
+.roue-l i { position: absolute; top: 50%; left: 100%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--ton); will-change: transform, opacity; }
+.roue-l button { position: absolute; top: 50%; right: 0; height: 60px; margin-top: -30px; padding: 0; border: 0; background: none; outline: none; color: var(--ink); font: 600 28px/1.2 var(--font); letter-spacing: -.012em; white-space: nowrap; transform-origin: 100% 50%; pointer-events: none; will-change: transform, opacity; }
 .roue-l button span { margin-left: .5em; color: var(--muted); font-size: .8em; font-weight: 500; font-variant-numeric: tabular-nums; }
 .roue-prise { position: absolute; top: 50%; right: 0; width: 28px; height: 190px; padding: 0; border: 0; background: none; transform: translateY(-50%); cursor: grab; touch-action: none; pointer-events: none; }
 .roue.la .roue-prise { pointer-events: auto; }
 .roue-prise:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 14px; }
-.roue.sortie .roue-fond { pointer-events: auto; cursor: grab; }
+.roue.sortie .roue-fond { opacity: 1; pointer-events: auto; cursor: grab; }
 .roue.sortie .roue-prise { display: none; }
 .roue.sortie ~ .toMap { opacity: 0; visibility: hidden; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .roue { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .roue, .roue-fond { transition: none; } }
 
 /* Carte : ses filtres sont posés dessus. Sur téléphone, il reste au moins 150 px autour d'elle, plus la barre de la flèche, pour faire défiler la page ; plus large que la liste sur ordinateur */
 .mapcard:not(.full):not(.peek) .mapview { height: 66vh; height: clamp(280px, min(70svh, 100svh - 190px), 620px); margin: 0; border-radius: 0; }
@@ -850,7 +851,8 @@ body.peeking .roue, html.fullmap .roue { display: none; }
 
 <nav class="roue" id="roue" aria-label="Changer de catégorie" hidden>
   <div class="roue-fond"></div>
-  <div class="roue-arc" aria-hidden="true"></div>
+  <div class="roue-arc" id="roueArc" aria-hidden="true"></div>
+  <div class="roue-bord" id="roueBord" aria-hidden="true"></div>
   <div class="roue-l" id="roueL" aria-hidden="true"></div>
   <button type="button" class="roue-prise" id="rouePrise" aria-expanded="false" aria-label="Changer de catégorie"></button>
 </nav>
@@ -1141,7 +1143,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
   }
   /* ---------- Roue des catégories : elle tourne sous le doigt, au lâcher on va à la catégorie du milieu. Un simple appui la sort, puis on choisit. ---------- */
   var ROUE = { r: 320, pas: 47, points: 14 };                              // rayon, écart entre deux noms, écart entre deux points quand elle est rangée (px)
-  var roue = { l: [], b: [], i: [], w: [], e: 0, but: 0, pos: 0, vers: 0, k: 0, n: 0, id: '', y: -1 };   // pos : rang au milieu, vers : rang visé
+  var roue = { l: [], b: [], i: [], w: [], e: 0, ve: 0, but: 0, pos: 0, v: 0, vers: 0, n: 0, id: '', y: -1 };   // pos : rang au milieu, v : sa vitesse, vers : rang visé ; e : 0 rangée, 1 sortie
   function roueRang(p) { return Math.max(0, Math.min(roue.l.length - 1, Math.round(p))); }
   function roueLue() {                                                     // rang de la catégorie en cours de lecture
     var h = hautBarre() + 60, k = 0;
@@ -1166,33 +1168,43 @@ body.peeking .roue, html.fullmap .roue { display: none; }
     if (!roue.but && la) { var k = roueLue(); if (k !== roue.vers) { roue.vers = k; roueVa(); } }
   }
   function roueVa() { if (!roue.n) { roue.t = 0; roue.n = requestAnimationFrame(rouePas); } }
+  /* ressort sans rebond : il part de la vitesse en cours, donc le mouvement ne se casse jamais, même au lâcher du doigt */
+  function ressort(x, v, w, dt) { var b = v + w * x, k = Math.exp(-w * dt); return [(x + b * dt) * k, (v - w * dt * b) * k]; }
   function rouePas(t) {
-    var f = fsCalm() ? 1 : 1 - Math.exp(-Math.min(40, roue.t ? t - roue.t : 16) / 70);
+    var dt = Math.min(.034, roue.t ? (t - roue.t) / 1000 : .016), s;
     roue.t = t; roue.n = 0;
-    roue.e += (roue.but - roue.e) * f; if (Math.abs(roue.but - roue.e) < .004) roue.e = roue.but;
-    if (!roue.doigt) { roue.pos += (roue.vers - roue.pos) * f; if (Math.abs(roue.vers - roue.pos) < .004) roue.pos = roue.vers; }
+    if (fsCalm()) { roue.e = roue.but; roue.pos = roue.vers; roue.v = roue.ve = 0; }
+    else {
+      s = ressort(roue.e - roue.but, roue.ve, 15, dt); roue.e = roue.but + s[0]; roue.ve = s[1];
+      if (roue.doigt) {                                                    // suit le doigt en gommant les à-coups des événements tactiles
+        var p = roue.pos; roue.pos += (roue.vers - p) * (1 - Math.exp(-dt / .022)); roue.v += ((roue.pos - p) / dt - roue.v) * .45;
+      } else { s = ressort(roue.pos - roue.vers, roue.v, 13, dt); roue.pos = roue.vers + s[0]; roue.v = s[1]; }
+    }
+    if (Math.abs(roue.e - roue.but) < .002 && Math.abs(roue.ve) < .02) { roue.e = roue.but; roue.ve = 0; }
+    var pose = !roue.doigt && Math.abs(roue.pos - roue.vers) < .002 && Math.abs(roue.v) < .02;
+    if (pose) { roue.pos = roue.vers; roue.v = 0; }
     roueTrace();
-    if (roue.e !== roue.but || (!roue.doigt && roue.pos !== roue.vers)) roue.n = requestAnimationFrame(rouePas);
+    if (roue.apres && !roue.doigt && Math.abs(roue.pos - roue.vers) < .03 && Math.abs(roue.v) < .5) { var f = roue.apres; roue.apres = null; f(); }
+    if (roue.doigt || roue.e !== roue.but || !pose) { if (!roue.n) roue.n = requestAnimationFrame(rouePas); }
   }
   function roueTrace() {
-    var e = roue.e, R = ROUE.r, bord = 15 + 19 * e, pas = (ROUE.points + (ROUE.pas - ROUE.points) * e) / R, k = roueRang(roue.pos);
-    if (k !== roue.k && roue.but && navigator.vibrate) navigator.vibrate(6);
-    roue.k = k; $('#roue').style.setProperty('--e', e.toFixed(3));
+    var e = roue.e, R = ROUE.r, bord = 15 + 19 * e, pas = (ROUE.points + (ROUE.pas - ROUE.points) * e) / R;
+    roue.arc.style.transform = roue.bord.style.transform = 'translate3d(' + (-bord).toFixed(2) + 'px,0,0)'; roue.arc.style.opacity = e.toFixed(3); roue.bord.style.opacity = (1 - e).toFixed(3);
     roue.b.forEach(function (b, i) {
-      var d = i - roue.pos, a = d * pas, q = Math.exp(-d * d / .8), pt = roue.i[i], loin = Math.max(0, Math.min(1, (e > .5 ? 4.6 : 7) - Math.abs(d)));
+      var d = i - roue.pos, a = d * pas, q = Math.exp(-d * d / .8), pt = roue.i[i], loin = Math.max(0, Math.min(1, 7 - 2.4 * e - Math.abs(d)));
       var x = R * (1 - Math.cos(a)) - bord, y = R * Math.sin(a), rp = 8 * (1 - e);                       // point sur le cercle ; rangée, les points sont juste à l'intérieur
-      pt.style.opacity = loin * (.45 + .55 * q); pt.style.transform = 'translate(' + (x + rp).toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + (.8 + (.25 + .6 * e) * q).toFixed(3) + ')';
+      pt.style.opacity = loin * (.45 + .55 * q); pt.style.transform = 'translate3d(' + (x + rp).toFixed(2) + 'px,' + y.toFixed(2) + 'px,0) scale(' + (.8 + (.25 + .6 * e) * q).toFixed(3) + ')';
       b.style.visibility = e < .02 || !loin ? 'hidden' : '';
       if (e < .02 || !loin) return;
       var z = Math.min(1 + .85 * q, Math.max(1, (innerWidth - 66) / (roue.w[i] || 1)));                  // le plus gros au milieu, sans sortir à gauche
       b.style.opacity = (e * loin * (.28 + .72 * Math.pow(q, 1.2))).toFixed(3);
-      b.style.transform = 'translate(' + (x - 17 + 30 * (1 - e)).toFixed(1) + 'px,' + y.toFixed(1) + 'px) rotate(' + (-a * 40).toFixed(2) + 'deg) scale(' + (z * 15 / 28).toFixed(3) + ')';
+      b.style.transform = 'translate3d(' + (x - 17 + 30 * (1 - e)).toFixed(2) + 'px,' + y.toFixed(2) + 'px,0) rotate(' + (-a * 40).toFixed(2) + 'deg) scale(' + (z * 15 / 28).toFixed(4) + ')';
     });
   }
   function roueSort(on) {
     if (on && !roue.but) {
-      roue.w = roue.b.map(function (b) { return b.offsetWidth * 15 / 28; });                             // écrits en 28 px puis réduits : toujours nets une fois grossis
-      roue.vers = roue.pos = roueLue();
+      if (!roue.w.length) roue.w = roue.b.map(function (b) { return b.offsetWidth * 15 / 28; });                             // écrits en 28 px puis réduits : toujours nets une fois grossis
+      roue.vers = roueLue(); roue.pos = roue.vers; roue.v = 0;
     }
     roue.but = on ? 1 : 0; $('#roue').classList.toggle('sortie', on); $('#rouePrise').setAttribute('aria-expanded', on ? 'true' : 'false'); $('#roueL').setAttribute('aria-hidden', on ? 'false' : 'true');
     roue.b.forEach(function (b) { b.tabIndex = on ? 0 : -1; });
@@ -1200,11 +1212,16 @@ body.peeking .roue, html.fullmap .roue { display: none; }
   }
   function roueChoisit(k) {
     var id = roue.l[k]; if (!id) return;
-    clearTimeout(roue.fin); var loin = Math.abs(k - roue.pos); roue.vers = k; roueVa();
-    roue.fin = setTimeout(function () { catAller(id); roueSort(false); }, fsCalm() ? 0 : Math.min(340, 170 + 60 * loin));   // le temps que la roue se cale sur le nom
+    roue.vers = k; roueVa();
+    // roue arrivée : la page change derrière le flou, et seulement ensuite la roue se range, pour que l'affichage des NOTAM ne hache pas le mouvement
+    roue.apres = function () {
+      catAller(id);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { if (!roue.doigt && !roue.apres) roueSort(false); }); });
+    };
   }
   function roueInit() {
     var z = $('#roue'), d = null;
+    roue.arc = $('#roueArc'); roue.bord = $('#roueBord');
     if (window.ResizeObserver) new ResizeObserver(roueSuit).observe($('#results'));                        // liste ouverte ou fiches mesurées : sa place à l'écran a changé
     function touche(e) {                                                                                 // rang du nom touché, ou -1 à côté
       var y = e.clientY - z.clientHeight / 2, m = -1, min = ROUE.pas * .6;
@@ -1214,25 +1231,24 @@ body.peeking .roue, html.fullmap .roue { display: none; }
     }
     z.addEventListener('pointerdown', function (e) {
       if (e.button) return;
-      clearTimeout(roue.fin);
-      d = { id: e.pointerId, y: e.clientY, sortie: !!roue.but, my: e.clientY, mt: e.timeStamp, v: 0 };
+      roue.apres = null;
+      d = { id: e.pointerId, y: e.clientY, sortie: !!roue.but };
       try { z.setPointerCapture(e.pointerId); } catch (x) { /* ignoré */ }
       if (!d.sortie) roueSort(true);
-      roue.vers = roue.pos; d.p = roue.pos;
+      roue.vers = d.p = roue.pos; roue.v = 0;                                                             // un doigt posé arrête la roue
     });
     z.addEventListener('pointermove', function (e) {
       if (!d || e.pointerId !== d.id) return;
       if (!roue.doigt) { if (Math.abs(e.clientY - d.y) < 6) return; roue.doigt = true; d.y = e.clientY; }
-      if (e.timeStamp > d.mt) { d.v = .6 * d.v + .4 * (e.clientY - d.my) / (e.timeStamp - d.mt); d.my = e.clientY; d.mt = e.timeStamp; }
       var p = d.p - (e.clientY - d.y) / 40, m = roue.l.length - 1;
-      roue.pos = p < 0 ? p * .3 : p > m ? m + (p - m) * .3 : p;                                          // résiste au-delà des bouts
+      roue.vers = p < 0 ? p * .3 : p > m ? m + (p - m) * .3 : p;                                         // résiste au-delà des bouts
       roueVa();
     });
     function lache(e) {
       if (!d || e.pointerId !== d.id) return;
       var q = d, tourne = roue.doigt; d = null; roue.doigt = false;
       if (e.type === 'pointercancel') { roueSort(false); return; }
-      if (tourne) { var v = e.timeStamp - q.mt > 80 ? 0 : q.v; roueChoisit(roueRang(roue.pos - Math.max(-2.5, Math.min(2.5, v * 1.6)))); return; }   // élan du doigt
+      if (tourne) { roue.v = Math.max(-28, Math.min(28, roue.v)); roueChoisit(roueRang(roue.vers + (Math.abs(roue.v) < 1.5 ? 0 : roue.v * .11))); return; }   // élan du doigt
       if (!q.sortie) { roue.vers = roueRang(roue.pos); return; }
       var k = touche(e); if (k < 0) roueSort(false); else roueChoisit(k);
     }
