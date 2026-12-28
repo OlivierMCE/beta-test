@@ -652,7 +652,7 @@ html.fullmap .toMap { display: none; }
 .cat-tete h2 { margin: 0; font-size: 24px; line-height: 1.2; }
 .cat-tout { min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font: 500 15px/1 var(--font); cursor: pointer; }
 #results.anime { overflow-anchor: none; }
-.group { --rh: 0px; --rb: 0px; scroll-margin-top: calc(var(--encoche) + 8px); }
+.group { grid-template-columns: minmax(0, 1fr); --rh: 0px; --rb: 0px; scroll-margin-top: calc(var(--encoche) + 8px); }
 .group:first-child, .group.ouvert + .group { --rh: 18px; }
 .group:last-child, .group.ouvert { --rb: 18px; }
 .group + .group { margin-top: 0; }
@@ -681,6 +681,25 @@ html.fullmap .toMap { display: none; }
 .cat-c.bouge { clip-path: inset(0 -24px); pointer-events: none; }
 .strip { scroll-margin-top: calc(var(--encoche) + 72px); }
 @media (prefers-reduced-motion: reduce) { .cat-l, .cat-l::before, .cat-l svg, .group > h2 .cat-neuf { transition: none; } }
+
+/* Roue des catégories, au bord droit pendant la lecture. --e : 0 rangée (seul le bord dépasse), 1 sortie ; les positions sont posées par le script. */
+#status:empty { min-height: 0; margin-top: -22px; }
+.roue { --e: 0; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 45; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .3s; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.roue.la { opacity: 1; }
+body.peeking .roue, html.fullmap .roue { display: none; }
+.roue-fond { position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: var(--e); background: linear-gradient(to left, var(--bg) 45%, transparent 170%); touch-action: none; }
+.roue-disque { position: absolute; top: 50%; right: -320px; width: 380px; height: 380px; margin-top: -190px; border-radius: 50%; transform: translateX(calc((1 - var(--e)) * 42px)); background: var(--surface); background: color-mix(in srgb, var(--surface) 82%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: inset 1px 0 0 var(--glass-hi), 0 0 0 1px var(--line), 0 8px 30px rgba(0,0,0,.18); }
+.roue-prise { position: absolute; top: 50%; right: 0; width: 34px; height: 170px; margin-top: -85px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; pointer-events: none; }
+.roue.la .roue-prise { pointer-events: auto; }
+.roue-prise:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 16px 0 0 16px; }
+.roue.sortie .roue-fond, .roue.sortie .roue-l button { pointer-events: auto; }
+.roue.sortie .roue-prise { width: 70px; height: 340px; margin-top: -170px; }
+.roue-l i { position: absolute; top: 50%; right: 0; width: 8px; height: 8px; margin: -4px -4px 0 0; border-radius: 50%; background: var(--ton); }
+.roue-l button { position: absolute; top: 50%; right: 0; height: 40px; margin-top: -20px; padding: 0 14px; border: 0; border-radius: 20px; transform-origin: 100% 50%; background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 4px 16px rgba(0,0,0,.12); font: 600 15px/1 var(--font); letter-spacing: -.01em; white-space: nowrap; cursor: pointer; touch-action: none; transition: background-color .15s, color .15s; }
+.roue-l button span { margin-left: 9px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; transition: color .15s; }
+.roue-l button.vise { background: var(--accent); color: #fff; }
+.roue-l button.vise span { color: inherit; opacity: .8; }
+@media (prefers-reduced-motion: reduce) { .roue { transition: none; } }
 
 /* Carte : ses filtres sont posés dessus. Encadré assez court sur téléphone pour garder de quoi faire défiler la page ; plus large que la liste sur ordinateur */
 .mapcard:not(.full):not(.peek) .mapview { height: 48vh; height: clamp(260px, 48svh, 420px); margin: 0; border-radius: 0; }
@@ -837,6 +856,12 @@ html.fullmap .toMap { display: none; }
   <p class="ver" id="ver">EasyBrief · version 130 · 28 déc. 2026<span id="verMotion"></span></p>
 </div>
 
+<nav class="roue" id="roue" aria-label="Changer de catégorie" hidden>
+  <div class="roue-fond" id="roueFond"></div>
+  <div class="roue-disque" aria-hidden="true"></div>
+  <div class="roue-l" id="roueL" aria-hidden="true"></div>
+  <button type="button" class="roue-prise" id="rouePrise" aria-expanded="false" aria-label="Changer de catégorie"></button>
+</nav>
 <button type="button" class="toMap" id="toMap" aria-hidden="true" tabindex="-1">↑ Carte</button>
 <script src="notam-core.js"></script>
 <script src="notam-horaires.js"></script>
@@ -1060,9 +1085,9 @@ html.fullmap .toMap { display: none; }
     });
   }
   /* ouvre ou ferme une catégorie sur place ; seule la partie visible à l'écran est animée */
-  function plier(g, corps) {
+  function plier(g, corps, vif) {
     if (g.fin) g.fin();
-    var h = g.firstElementChild, c = g.querySelector('.cat-c'), res = $('#results'), ouvre = !!corps, doux = !fsCalm() && !!g.animate, de, a;
+    var h = g.firstElementChild, c = g.querySelector('.cat-c'), res = $('#results'), ouvre = !!corps, doux = !vif && !fsCalm() && !!g.animate, de, a;
     h.firstElementChild.setAttribute('aria-expanded', ouvre ? 'true' : 'false');
     if (ouvre) {
       if (c) c.remove();
@@ -1092,16 +1117,129 @@ html.fullmap .toMap { display: none; }
     an[0].onfinish = g.fin;
   }
   /* applique state.ouv à la liste affichée */
-  function catPlier() {
+  function catPlier(vif) {
     saveCats();
     var t = document.createElement('template'); t.innerHTML = listeHtml(visible());
     Array.prototype.forEach.call(t.content.children, function (n) {
       var g = groupe(n.getAttribute('data-cat')), c = n.querySelector('.cat-c');
-      if (g && !!c !== g.classList.contains('ouvert')) plier(g, c);
+      if (g && !!c !== g.classList.contains('ouvert')) plier(g, c, vif);
     });
     majTout(); markOnMap(); catColle();
   }
   function catBascule(id) { if (state.ouv.has(id)) state.ouv.delete(id); else state.ouv.add(id); catPlier(); }
+  /* va au début d'une catégorie, en l'ouvrant au besoin */
+  function catAller(id) {
+    var g = groupe(id); if (!g) return;
+    var sens = g.getBoundingClientRect().top > hautBarre() ? 1 : -1;
+    if (!g.classList.contains('ouvert')) { state.ouv.add(id); catPlier(true); }
+    function caler() { window.scrollBy({ top: g.getBoundingClientRect().top - hautBarre() + 4, behavior: 'instant' }); roue.y = window.pageYOffset; }
+    roue.id = id; caler(); catColle();
+    requestAnimationFrame(function () { requestAnimationFrame(function () { if (Math.abs(window.pageYOffset - roue.y) < 2) caler(); }); });   // vraies hauteurs des fiches connues
+    var c = g.querySelector('.cat-c');
+    if (c && c.animate && !fsCalm()) c.animate([{ opacity: 0, transform: 'translateY(' + 28 * sens + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
+  }
+  /* ---------- Roue des catégories : on la fait tourner au doigt, au lâcher on va à la catégorie visée. Un simple appui la sort, puis on choisit. ---------- */
+  var roue = { e: 0, but: 0, pos: 0, vers: 0, l: [], n: 0, id: '', y: -1 };
+  function roueLue() {                                                     // rang de la catégorie en cours de lecture
+    var h = hautBarre() + 60, k = 0;
+    if (roue.id && Math.abs(window.pageYOffset - roue.y) < 4) { for (var i = 0; i < roue.l.length; i++) if (roue.l[i].id === roue.id) return i; }
+    roue.l.forEach(function (x, i) { var g = groupe(x.id); if (g && g.getBoundingClientRect().top <= h) k = i; });
+    return k;
+  }
+  function roueListe() {
+    roue.l = groupes().filter(function (g) { return !g.querySelector('.cat-l').disabled; }).map(function (g) {
+      return { id: g.getAttribute('data-cat'), nom: g.querySelector('.cat-n').textContent, nb: g.querySelector('.cat-nb').textContent, ton: getComputedStyle(g).getPropertyValue('--tone') };
+    });
+    $('#roueL').innerHTML = roue.l.map(function (x) { return '<i style="--ton:' + esc(x.ton) + '"></i><button type="button" tabindex="-1" data-va="' + x.id + '">' + esc(x.nom) + '<span>' + x.nb + '</span></button>'; }).join('');
+    roue.i = $('#roueL').querySelectorAll('i'); roue.b = $('#roueL').querySelectorAll('button');
+    roueSuit();
+  }
+  /* la roue rangée suit la lecture ; elle n'est là que lorsque la liste occupe l'écran */
+  function roueSuit() {
+    var r = $('#results').getBoundingClientRect(), la = roue.l.length > 1 && !$('#results').hidden && r.top < innerHeight * .3 && r.bottom > innerHeight * .5;
+    $('#roue').hidden = !roue.l.length; $('#roue').classList.toggle('la', la || roue.but === 1); $('#rouePrise').tabIndex = la ? 0 : -1;
+    if (roue.but === 0 && (la || roue.e)) { roue.vers = roueLue(); roueVa(); }
+  }
+  function roueVa() { if (!roue.n) { roue.t = 0; roue.n = requestAnimationFrame(rouePas); } }
+  function rouePas(t) {
+    var dt = Math.min(40, roue.t ? t - roue.t : 16), f = fsCalm() ? 1 : 1 - Math.exp(-dt / 65), encore;
+    roue.t = t; roue.n = 0;
+    roue.e += (roue.but - roue.e) * f; if (Math.abs(roue.but - roue.e) < .004) roue.e = roue.but;
+    if (!roue.doigt) { roue.pos += (roue.vers - roue.pos) * f; if (Math.abs(roue.vers - roue.pos) < .004) roue.pos = roue.vers; }
+    roueTrace();
+    encore = roue.e !== roue.but || (!roue.doigt && roue.pos !== roue.vers);
+    if (encore) roue.n = requestAnimationFrame(rouePas);
+  }
+  function roueTrace() {
+    var e = roue.e, R = 190, pas = (6 + 9.5 * e) * Math.PI / 180, vu = roueRang(roue.pos);
+    $('#roue').style.setProperty('--e', e.toFixed(3));
+    roue.l.forEach(function (x, i) {
+      var a = (i - roue.pos) * pas, c = Math.cos(a), s = Math.sin(a), loin = Math.abs(a) > 1.05, b = roue.b[i], d = roue.i[i], centre = -130 - 42 * (1 - e);   // centre du disque, depuis le bord droit
+      d.style.display = loin ? 'none' : ''; b.style.display = loin || e < .02 ? 'none' : '';
+      if (loin) return;
+      var rp = R - 10 - 8 * e, k = Math.max(0, 1 - Math.abs(i - roue.pos));
+      d.style.transform = 'translate(' + -(centre + rp * c) + 'px,' + rp * s + 'px) scale(' + (.75 + .5 * k) + ')'; d.style.opacity = .55 + .45 * k;
+      if (e < .02) return;
+      b.style.transform = 'translate(' + (-Math.max(8, centre + (R + 12) * c) + 40 * (1 - e)) + 'px,' + (R + 12) * s + 'px) rotate(' + -a * 14 + 'deg) scale(' + (.9 + .14 * k) + ')';
+      b.style.opacity = e * Math.max(0, Math.min(1, 1.9 - Math.abs(a) * 1.9)); b.style.zIndex = Math.round(9 - Math.abs(i - roue.pos));
+      b.classList.toggle('vise', i === vu);
+    });
+  }
+  function roueRang(p) { return Math.max(0, Math.min(roue.l.length - 1, Math.round(p))); }
+  function roueSort(on) {
+    if (on && roue.but === 0) { roue.vers = roue.pos = roueLue(); }
+    roue.but = on ? 1 : 0; $('#roue').classList.toggle('sortie', on); $('#rouePrise').setAttribute('aria-expanded', on ? 'true' : 'false'); $('#roueL').setAttribute('aria-hidden', on ? 'false' : 'true');
+    if (roue.b) roue.b.forEach(function (b) { b.tabIndex = on ? 0 : -1; });
+    roueSuit(); roueVa();
+  }
+  function roueChoisit(k) {
+    var x = roue.l[k]; if (!x) return;
+    clearTimeout(roue.fin); roue.vers = k; roueVa();
+    roue.fin = setTimeout(function () { catAller(x.id); roueSort(false); }, fsCalm() ? 0 : 190);          // le temps que la roue se cale sur le nom
+  }
+  function roueInit() {
+    var z = $('#roue'), d = null;
+    if (window.ResizeObserver) new ResizeObserver(roueSuit).observe($('#results'));                    // liste ouverte ou fiches mesurées : sa place à l'écran a changé
+    z.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      clearTimeout(roue.fin);
+      d = { id: e.pointerId, x: e.clientX, y: e.clientY, p: roue.pos, sortie: roue.but === 1, b: e.target.closest('button[data-va]'), fond: e.target === $('#roueFond'), my: e.clientY, mt: e.timeStamp, v: 0 };
+      try { z.setPointerCapture(e.pointerId); } catch (x) { /* ignoré */ }
+      if (!d.sortie) { roueSort(true); d.p = roue.pos; }
+    });
+    z.addEventListener('pointermove', function (e) {
+      if (!d || e.pointerId !== d.id) return;
+      var dy = e.clientY - d.y;
+      if (!roue.doigt) { if (Math.abs(dy) < 6) return; roue.doigt = true; d.y = e.clientY; dy = 0; }
+      if (e.timeStamp > d.mt) { d.v = .6 * d.v + .4 * (e.clientY - d.my) / (e.timeStamp - d.mt); d.my = e.clientY; d.mt = e.timeStamp; }
+      var p = d.p - dy / 38, m = roue.l.length - 1, av = roueRang(roue.pos);
+      roue.pos = p < 0 ? p * .3 : p > m ? m + (p - m) * .3 : p;                                          // résiste au-delà des bouts
+      if (roueRang(roue.pos) !== av && navigator.vibrate) navigator.vibrate(6);
+      roueVa();
+    });
+    function lache(e) {
+      if (!d || e.pointerId !== d.id) return;
+      var q = d, tourne = roue.doigt; d = null; roue.doigt = false;
+      if (e.type === 'pointercancel') { roueSort(false); return; }
+      if (tourne) { var v = e.timeStamp - q.mt > 80 ? 0 : q.v; roueChoisit(roueRang(roue.pos - Math.max(-2.5, Math.min(2.5, v * 1.6)))); return; }   // élan du doigt
+      if (q.b) roueChoisit(Array.prototype.indexOf.call(roue.b, q.b));
+      else if (q.sortie) roueSort(false);
+    }
+    z.addEventListener('pointerup', lache); z.addEventListener('pointercancel', lache);
+    z.addEventListener('wheel', function (e) { e.preventDefault(); if (roue.but === 0) roueSort(true); roue.vers = Math.max(0, Math.min(roue.l.length - 1, roue.vers + e.deltaY / 100)); clearTimeout(roue.cran); roue.cran = setTimeout(function () { roue.vers = roueRang(roue.vers); roueVa(); }, 120); roueVa(); }, { passive: false });
+    z.addEventListener('click', function (e) {                                                          // clavier et lecteur d'écran (le doigt et la souris passent par pointerup)
+      if (e.detail) return;
+      var b = e.target.closest('button[data-va]');
+      if (b) { roueChoisit(Array.prototype.indexOf.call(roue.b, b)); $('#rouePrise').focus({ preventScroll: true }); }
+      else { roueSort(roue.but === 0); if (roue.but) { roueTrace(); roue.b[roueLue()].style.display = ''; roue.b[roueLue()].focus({ preventScroll: true }); } }
+    });
+    z.addEventListener('keydown', function (e) {
+      if (!roue.but) return;
+      if (e.key === 'Escape') { roueSort(false); $('#rouePrise').focus({ preventScroll: true }); return; }
+      var k = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!k) return;
+      e.preventDefault(); roue.vers = roueRang(roue.vers + k); var b = roue.b[roue.vers]; b.style.display = ''; b.focus({ preventScroll: true }); roueVa();
+    });
+  }
   function ouvrirPour(key) {                                                // NOTAM demandé depuis la carte : on ouvre sa catégorie
     var r = visible().filter(function (x) { return keyOf(x.item) === key; })[0]; if (!r) return;
     var id = state.tri === 'neufs' && estNeuf(r) && r.cat.id !== 'nonfact' ? 'neufs' : r.cat.id;
@@ -2033,7 +2171,7 @@ html.fullmap .toMap { display: none; }
     if (!a || !a.total) {
       res.innerHTML = '<div class="empty"><strong>Rien à trier pour l’instant.</strong>Le briefing s’affiche ici dès qu’il est chargé : automatiquement chaque jour, ou en important le PDF SOFIA-Briefing (Réglages).</div>';
       $('#status').textContent = '';
-      $('#mapcard').hidden = true; $('#tri').hidden = true; $('#catTete').hidden = true;
+      $('#mapcard').hidden = true; $('#tri').hidden = true; $('#catTete').hidden = true; roue.l = []; $('#roue').hidden = true;
       return;
     }
     $('#tri').hidden = false;
@@ -2045,7 +2183,7 @@ html.fullmap .toMap { display: none; }
   }
   function renderListe(vis) {
     $('#results').innerHTML = listeHtml(vis || visible());
-    majTout(); markOnMap(); catColle();
+    majTout(); markOnMap(); catColle(); roueListe();
   }
   function listeHtml(vis) {
     var kw = $('#search').value.trim() ? [$('#search').value.trim()] : [];
@@ -2068,9 +2206,8 @@ html.fullmap .toMap { display: none; }
   function updateStatus() {
     var st = $('#status');
     if (st.dataset.flash) return;
-    if (!state.last || !state.last.total) { st.textContent = ''; return; }
-    var n = state.done.size;
-    st.textContent = visible().length + ' NOTAM affiché' + (visible().length > 1 ? 's' : '') + ' sur ' + state.last.total + (state.filtre ? ' · ' + FILTRES[state.filtre].t : '') + ' · ' + n + ' non facteur' + (n > 1 ? 's' : '') + (state.prod ? ' · mis à jour ' + heureMaj() + ' (' + age(state.prod) + ')' : '') + '.';
+    // rien à dire en temps normal ; on rappelle seulement que la liste est réduite
+    st.textContent = state.last && state.last.total ? [state.filtre && 'Filtre : ' + FILTRES[state.filtre].t, state.hideDone && 'NOTAM grisés masqués'].filter(Boolean).join(' · ') : '';
   }
   function flash(msg) {
     var st = $('#status');
@@ -2740,13 +2877,14 @@ html.fullmap .toMap { display: none; }
       var r = mc.getBoundingClientRect(), on = !mc.hidden && !mc.classList.contains('peek') && r.bottom < 0;
       b.classList.toggle('on', on); b.setAttribute('aria-hidden', on ? 'false' : 'true'); b.tabIndex = on ? 0 : -1;
     }
-    window.addEventListener('scroll', function () { if (!tick) tick = requestAnimationFrame(function () { upd(); catColle(); }); }, { passive: true });
+    window.addEventListener('scroll', function () { if (!tick) tick = requestAnimationFrame(function () { upd(); catColle(); roueSuit(); }); }, { passive: true });
     window.addEventListener('resize', function () {
       document.querySelectorAll('#results .colle').forEach(function (h) { h.classList.remove('colle'); h.style.height = ''; });
-      upd(); catColle();
+      upd(); catColle(); roueSuit();
     });
     b.addEventListener('click', function () { mc.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   })();
+  roueInit();
   initMap(); bmUiInit();
   znInit();
   rtLoad();
