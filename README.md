@@ -14,6 +14,7 @@ Horaires (heure de Paris), lancés par **cron-job.org** via l'API GitHub. Les pr
 | --- | --- | --- |
 | NOTAM du jour | 3 h, 3 h 30, 4 h, 4 h 30 | du jour même (chaque passage remplace le précédent) |
 | NOTAM du lendemain | 15 h, 15 h 30, 16 h, 16 h 30 | du lendemain |
+| NOTAM en journée | 7 h, 10 h, 13 h, 16 h, 19 h, 22 h | du jour même, et du lendemain s'il est déjà publié (`jour` = `journee`) |
 
 Si aucun passage du matin n'aboutit, le briefing préparé la veille à 16 h reste celui du jour.
 
@@ -25,7 +26,8 @@ elle ne contient que le jour même et le lendemain, dans `notam/AAAA-MM-JJ/` :
 | `FIR_LFBB.pdf` … | PIB FIR imprimé, tel que SOFIA le produit |
 | `AD_01.pdf` … | PIB aérodromes, 40 terrains par fichier |
 | `FIR_LFBB.txt` … | texte de chaque PDF, déjà lu par le job (même lecteur que l'appli, `notam-core.js`) |
-| `index.json` | FIR, lots, pour chaque aérodrome le fichier qui le contient, `texte` (PDF → .txt) et `nouveaux` (NOTAM absents du briefing précédent) |
+| `index.json` | FIR, lots, pour chaque aérodrome le fichier qui le contient, `texte` (PDF → .txt) et `ajouts` (NOTAM apparus depuis la préparation du matin) |
+| `matin.json` | numéros des NOTAM de la préparation du matin, pour repérer ceux apparus en journée |
 
 `notam/dernier.json` désigne le briefing du jour avant 14 h (heure de Paris en hiver), puis celui du lendemain dès qu'il est prêt (vers 16 h).
 Adresse : `https://raw.githubusercontent.com/OlivierMCE/EasyNotam/notam/notam/dernier.json`.
@@ -43,11 +45,16 @@ En haut de la page NOTAM, la carte du briefing indique la source (automatique, m
 **contrôle** (chaque NOTAM annoncé par SOFIA a bien été lu et affiché), la date de **création** et la période de
 **validité**. Pendant le chargement, une barre de progression remplace le compteur de fichiers.
 
-La mention **Nouveau** signale un NOTAM absent du briefing précédent. Le job fait la comparaison (`nouveaux.cjs`) sur toutes les FIR et
-tous les aérodromes, et l'écrit dans `index.json` (clé `nouveaux`) : elle est donc la même sur tous les appareils. `notam/listes.json`
-retient les numéros des 6 derniers briefings. La date du briefing comparé est indiquée dans la carte du briefing. Pas de mention sur un PDF importé.
-Dans la barre de recherche, une icône ouvre un menu qui trie la liste (par catégorie, nouveaux en premier, début le plus récent, fin la plus proche ; choix retenu
-sur l'appareil) et « Nouveaux seulement » filtre la liste et la carte (filtre levé à chaque ouverture, pour ne rien cacher par oubli).
+La mention **Nouveau** signale un NOTAM dont la date de début est le jour du briefing (UTC), ou apparu en journée. La mention **En journée** signale un NOTAM apparu
+dans une mise à jour de la journée et absent de la préparation du matin (la dernière avant 6 h, heure de Paris) : le job le calcule
+(`en-journee.cjs`, clé `ajouts` de `index.json`), elle est donc la même sur tous les appareils. `matin.json` retient les numéros du matin.
+Une FIR ou un terrain qui manquait le matin complète cette référence sans être signalé.
+Dans la barre de recherche, une icône ouvre un menu qui trie la liste (choix retenu sur l'appareil) ou n'affiche que les nouveaux, ceux apparus
+en cours de journée, ou ceux des 7 derniers jours (date de début). Un seul filtre à la fois, sur la liste et la carte, levé à chaque ouverture
+pour ne rien cacher par oubli.
+
+L'heure de la dernière mise à jour est affichée dans la carte du briefing et au-dessus de la liste. Au retour sur l'appli, et toutes les 10 min si
+elle reste ouverte, une version plus récente se charge toute seule.
 
 Dans les Réglages, la rubrique **Briefing NOTAM** regroupe l'import manuel : le switch **Mode manuel** coupe le
 chargement automatique (on importe soi-même le PDF SOFIA), et le bouton « Choisir un PDF » reste disponible en mode
