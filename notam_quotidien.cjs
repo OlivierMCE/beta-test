@@ -13,7 +13,7 @@ const pause = ms => new Promise(r => setTimeout(r, ms));
 // texte de chaque PDF, lu ici une fois pour toutes avec le même lecteur que l'appli (notam-core.js) :
 // le téléphone télécharge ce texte au lieu du PDF et n'a plus à lancer le lecteur PDF
 const NotamCore = require('./notam-core.js');
-const Nouveaux = require('./nouveaux.cjs');
+const EnJournee = require('./en-journee.cjs');
 let lecteurPdf = null;
 async function texteDuPdf(buf) {
   if (!lecteurPdf) lecteurPdf = await import('pdfjs-dist/legacy/build/pdf.mjs');
@@ -147,15 +147,22 @@ function idsNotam(o, acc = new Set()) {
 
   index.fichiers = [...Object.values(index.fir).map(f => f.fichier), ...index.lots.map(l => l.fichier)].filter(Boolean);
   index.texte = textes;                     // PDF → texte déjà lu (FIR_LFBB.pdf → FIR_LFBB.txt)
-  const listes = Nouveaux.lireListes('notam');
-  index.nouveaux = Nouveaux.comparer(index, controle, listes);
-  console.log(index.nouveaux ? `Nouveaux depuis le ${index.nouveaux.depuis} : ${index.nouveaux.n.length}` : 'Pas de briefing précédent : nouveaux NOTAM non signalés');
+  const lireAvant = f => { try { return JSON.parse(fs.readFileSync(path.join(DOSSIER, f), 'utf8')); } catch (e) { return null; } };
+  const avant = { index: lireAvant('index.json'), controle: lireAvant('controle.json'), matin: lireAvant('matin.json') };
+  const publie = avant.index && avant.controle;
+  // mise à jour en journée : une réponse partielle de SOFIA ne remplace pas un briefing complet
+  if (process.env.COMPLET && publie && (Object.values(index.fir).some((f, k) => f.erreur && !Object.values(avant.index.fir)[k].erreur) || index.absents.some(a => !avant.index.absents.includes(a)))) {
+    console.log('Réponse incomplète de SOFIA : on garde le briefing précédent.'); fs.rmSync(tmp, { recursive: true, force: true }); process.exit(1);
+  }
+  const { matin, ajouts } = EnJournee.comparer(index, controle, publie ? avant : null, maintenant);
+  index.ajouts = ajouts;
+  console.log(ajouts ? `Apparus depuis la préparation de ${ajouts.depuis} : ${ajouts.n.length}` : 'Préparation du matin');
   fs.writeFileSync(path.join(tmp, 'index.json'), JSON.stringify(index, null, 1));
   fs.writeFileSync(path.join(tmp, 'controle.json'), JSON.stringify(controle));
+  fs.writeFileSync(path.join(tmp, 'matin.json'), JSON.stringify(matin));
   fs.rmSync(DOSSIER, { recursive: true, force: true });
   fs.renameSync(tmp, DOSSIER);
-  listes[jour] = Nouveaux.listeDuJour(index, controle);
-  Nouveaux.ecrireListes('notam', listes);
+  ['vus.json', 'listes.json'].forEach(f => fs.rmSync(path.join('notam', f), { force: true }));   // anciennes mémoires des « nouveaux »
   // on ne garde que le jour même et le lendemain : les briefings passés sont déjà dans iCloud
   fs.readdirSync('notam').filter(d => /^\d{4}-\d{2}-\d{2}(\.tmp)?$/.test(d) && d.slice(0, 10) < aujourdhui)
     .forEach(d => { fs.rmSync(path.join('notam', d), { recursive: true, force: true }); console.log('Retiré :', d); });

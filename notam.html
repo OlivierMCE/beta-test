@@ -34,7 +34,7 @@
   --t-amber: #B25000; --t-amber-bg: rgba(255,149,0,.14);
   --t-slate: #3E566F; --t-slate-bg: rgba(62,86,111,.12);
   --t-blue: #0058B0; --t-blue-bg: rgba(0,113,227,.12);
-  --neuf: #B0126A; --neuf-bg: rgba(233,30,140,.13);
+  --neuf: #B0126A; --neuf-bg: rgba(233,30,140,.13); --ajout: #00697A; --ajout-bg: rgba(0,165,185,.15);
   --t-green: #1D7A38; --t-green-bg: rgba(52,199,89,.16);
   --t-grey: #6E6E73; --t-grey-bg: rgba(120,120,128,.12);
   --t-ink: #1D1D1F; --t-ink-bg: rgba(0,0,0,.07);
@@ -55,7 +55,7 @@
     --ok: #4CD964; --ok-bg: rgba(52,199,89,.16); --err: #FF6961; --err-bg: rgba(255,69,58,.16);
     --shadow: 0 0 0 rgba(0,0,0,0); --shadow-hover: 0 0 0 rgba(0,0,0,0);
     --t-red: #FF6961; --t-red-bg: rgba(255,69,58,.18); --t-amber: #FFB340; --t-amber-bg: rgba(255,159,10,.18);
-    --t-slate: #A9BED4; --t-slate-bg: rgba(140,170,200,.16); --t-blue: #64A8FF; --t-blue-bg: rgba(10,132,255,.20); --neuf: #FF85BE; --neuf-bg: rgba(255,60,150,.22);
+    --t-slate: #A9BED4; --t-slate-bg: rgba(140,170,200,.16); --t-blue: #64A8FF; --t-blue-bg: rgba(10,132,255,.20); --neuf: #FF85BE; --neuf-bg: rgba(255,60,150,.22); --ajout: #5FD6E6; --ajout-bg: rgba(40,190,215,.20);
     --t-green: #5FDB7E; --t-green-bg: rgba(48,209,88,.18); --t-grey: #A1A1A6; --t-grey-bg: rgba(160,160,170,.16);
     --t-ink: #F5F5F7; --t-ink-bg: rgba(255,255,255,.12); --t-violet: #C7A6F0; --t-violet-bg: rgba(190,130,255,.18);
     --t-brown: #E0B88F; --t-brown-bg: rgba(210,160,100,.18);
@@ -74,7 +74,7 @@
   --ok: #4CD964; --ok-bg: rgba(52,199,89,.16); --err: #FF6961; --err-bg: rgba(255,69,58,.16);
   --shadow: 0 0 0 rgba(0,0,0,0); --shadow-hover: 0 0 0 rgba(0,0,0,0);
   --t-red: #FF6961; --t-red-bg: rgba(255,69,58,.18); --t-amber: #FFB340; --t-amber-bg: rgba(255,159,10,.18);
-  --t-slate: #A9BED4; --t-slate-bg: rgba(140,170,200,.16); --t-blue: #64A8FF; --t-blue-bg: rgba(10,132,255,.20); --neuf: #FF85BE; --neuf-bg: rgba(255,60,150,.22);
+  --t-slate: #A9BED4; --t-slate-bg: rgba(140,170,200,.16); --t-blue: #64A8FF; --t-blue-bg: rgba(10,132,255,.20); --neuf: #FF85BE; --neuf-bg: rgba(255,60,150,.22); --ajout: #5FD6E6; --ajout-bg: rgba(40,190,215,.20);
   --t-green: #5FDB7E; --t-green-bg: rgba(48,209,88,.18); --t-grey: #A1A1A6; --t-grey-bg: rgba(160,160,170,.16);
   --t-ink: #F5F5F7; --t-ink-bg: rgba(255,255,255,.12); --t-violet: #C7A6F0; --t-violet-bg: rgba(190,130,255,.18);
   --t-brown: #E0B88F; --t-brown-bg: rgba(210,160,100,.18);
@@ -178,9 +178,11 @@ input[type="search"]::placeholder { color: var(--muted); opacity: .8; }
 .tri-menu button:disabled { opacity: .45; cursor: default; background: none; }
 .tri-menu button::before { content: ""; flex: none; width: 6px; height: 11px; margin: -3px 6px 0 4px; border: solid transparent; border-width: 0 2.2px 2.2px 0; transform: rotate(42deg); }
 .tri-menu button[aria-checked="true"]::before { border-color: var(--accent); }
-.tri-menu #bNeufs[aria-checked="true"]::before { border-color: var(--neuf); }
+.tri-menu [data-filtre][aria-checked="true"]::before { border-color: var(--neuf); }
+.tri-menu p { margin: 8px 14px 2px; color: var(--muted); font-size: 12.5px; font-weight: 600; }
 .tri-menu hr { height: 1px; margin: 6px 12px; border: 0; background: var(--line); }
 .tri-menu .neuf { margin-left: auto; font-size: 12px; }
+.tri-menu .nb { background: var(--fill); color: var(--muted); }
 @keyframes triIn { from { opacity: 0; transform: scale(.94) translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .tri-menu { animation: none; } }
 .status { font-size: 13.5px; color: var(--muted); min-height: 1.4em; margin: 0; }
@@ -211,6 +213,7 @@ input[type="search"]::placeholder { color: var(--muted); opacity: .8; }
 .nid { font-family: var(--font-mono); font-weight: 600; font-size: 12.5px; overflow-wrap: anywhere; }
 .strip:not(.ad) .cols > .idc .nid::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--tone); margin-right: 7px; vertical-align: 1px; }
 .neuf { display: inline-block; padding: 1px 8px; border-radius: 980px; background: var(--neuf-bg); color: var(--neuf); font: 650 11px/1.5 var(--font); letter-spacing: 0; white-space: nowrap; vertical-align: 1px; }
+.neuf.ajout { background: var(--ajout-bg); color: var(--ajout); }
 .icao { font-size: 19px; font-weight: 650; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .plc { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; line-height: 1.35; }
 .etext { margin: 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -628,6 +631,7 @@ html.fullmap .toMap { display: none; }
 .mp-tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 8px 18px; }
 .mp-tags span { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; background: var(--fill); color: var(--muted); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
 .mp-tags .mp-cat { background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c); }
+.mp-tags .mp-ajout { background: var(--ajout-bg); color: var(--ajout); }
 .mp-tags .mp-neuf { background: var(--neuf-bg); color: var(--neuf); }
 .mp-tags .mp-nf { background: var(--ok-bg); color: var(--ok); }
 .mp-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 2px 16px 10px 18px; display: grid; gap: 8px; align-content: start;
@@ -700,7 +704,7 @@ html.fullmap .toMap { display: none; }
       </div>
       <div class="tuile" id="tProd" data-etat="na">
         <span class="t-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>
-        <span class="t-lab">Créé le</span>
+        <span class="t-lab">Mis à jour</span>
         <b class="t-val" id="tProdVal">—</b>
         <small id="tProdSous">&nbsp;</small>
       </div>
@@ -754,12 +758,16 @@ html.fullmap .toMap { display: none; }
     <div class="tri" id="tri" hidden>
       <button class="tri-btn" type="button" id="triBtn" aria-label="Trier et filtrer" aria-haspopup="menu" aria-expanded="false" aria-controls="triMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg></button>
       <div class="tri-menu" id="triMenu" role="menu" aria-label="Trier et filtrer" hidden>
+        <p>Trier</p>
         <button type="button" role="menuitemradio" data-tri="">Par catégorie</button>
         <button type="button" role="menuitemradio" data-tri="neufs">Nouveaux en premier</button>
         <button type="button" role="menuitemradio" data-tri="debut">Début le plus récent</button>
         <button type="button" role="menuitemradio" data-tri="fin">Fin la plus proche</button>
         <hr>
-        <button type="button" role="menuitemcheckbox" id="bNeufs">Nouveaux seulement<span class="neuf"></span></button>
+        <p>Afficher seulement</p>
+        <button type="button" role="menuitemcheckbox" data-filtre="neufs">Nouveaux du jour<span class="neuf"></span></button>
+        <button type="button" role="menuitemcheckbox" data-filtre="ajouts">En cours de journée<span class="neuf ajout"></span></button>
+        <button type="button" role="menuitemcheckbox" data-filtre="sept">7 derniers jours<span class="neuf nb"></span></button>
       </div>
     </div>
     <button class="btn primary" type="button" id="bCopy">Copier la liste</button>
@@ -800,7 +808,7 @@ html.fullmap .toMap { display: none; }
 
 
   <p class="legal">Mentions légales : outil d’aide à la lecture, non officiel. Seul le briefing du site officiel (SOFIA-Briefing, SIA) fait foi. L’auteur décline toute responsabilité en cas d’erreur, d’omission ou de bug, notamment sur un vol réel ; le commandant de bord reste seul responsable de la préparation de son vol.</p>
-  <p class="ver" id="ver">EasyBrief · version 128 · 27 déc. 2026<span id="verMotion"></span></p>
+  <p class="ver" id="ver">EasyBrief · version 129 · 28 déc. 2026<span id="verMotion"></span></p>
 </div>
 
 <button type="button" class="toMap" id="toMap" aria-hidden="true" tabindex="-1">↑ Carte</button>
@@ -817,14 +825,14 @@ html.fullmap .toMap { display: none; }
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* stockage indisponible */ } }
   };
   var KEY = 'tri-notam-cats-v3';
-  var state = { off: new Set(), done: new Set(), pinned: new Set(), changed: new Set(), neufs: new Set(), neufsSeuls: false, tri: '', known: new Map(), notes: new Map(), hideDone: false, last: null, fileName: '', pages: 0 };
+  var state = { off: new Set(), done: new Set(), pinned: new Set(), changed: new Set(), jours: [], ajouts: new Set(), filtre: '', tri: '', known: new Map(), notes: new Map(), hideDone: false, last: null, fileName: '', pages: 0 };
   var keyOf = C.keyOf, hashOf = function (it) { return it._h || (it._h = C.fingerprint(it)); };
   (function () {
     var raw = store.get(KEY);
     if (!raw) return;
     try { var arr = JSON.parse(raw); if (Array.isArray(arr)) arr.forEach(function (id) { state.off.add(id); }); } catch (e) { /* ignoré */ }
   })();
-  /* Tri de la liste, retenu sur l'appareil. Le filtre « Nouveaux seulement » ne l'est pas : à l'ouverture, tous les NOTAM sont là. */
+  /* Tri de la liste, retenu sur l'appareil. Le filtre ne l'est pas : à l'ouverture, tous les NOTAM sont là. */
   var KEY_TRI = 'eb_notam_tri', TRIS = {
     debut: function (a, b) { return (b.item.start ? +b.item.start : 0) - (a.item.start ? +a.item.start : 0); },
     fin: function (a, b) { var f = function (it) { return it.perm || !it.end ? 9e15 : +it.end; }; return f(a.item) - f(b.item); }
@@ -832,7 +840,13 @@ html.fullmap .toMap { display: none; }
   state.tri = store.get(KEY_TRI) || '';
   if (state.tri !== 'neufs' && !TRIS[state.tri]) state.tri = '';
   function trier(l) { return TRIS[state.tri] ? l.slice().sort(TRIS[state.tri]) : l; }
-  function estNeuf(r) { return state.neufs.has(keyOf(r.item)); }
+  /* Mentions et filtres. « Nouveau » : début le jour du briefing (UTC), ou apparu en journée. « En journée » : apparu dans une mise à jour de la journée,
+     absent de la préparation du matin (en-journee.cjs, sur le serveur). « 7 derniers jours » : début du jour ou des 7 jours précédents. */
+  function debutJour(r) { return r.item.start ? r.item.start.toISOString().slice(0, 10) : ''; }
+  function estNeuf(r) { return state.jours.indexOf(debutJour(r)) >= 0 || estAjout(r); }
+  function estAjout(r) { return state.ajouts.has(keyOf(r.item)); }
+  function estRecent(r) { var j = state.jours[0], d = debutJour(r); return estNeuf(r) || !!j && d >= new Date(Date.parse(j) - 7 * 864e5).toISOString().slice(0, 10) && d <= state.jours[state.jours.length - 1]; }
+  var FILTRES = { neufs: { f: estNeuf, t: 'nouveaux du jour' }, ajouts: { f: estAjout, t: 'en cours de journée' }, sept: { f: estRecent, t: '7 derniers jours' } };
   function saveCats() { store.set(KEY, JSON.stringify(Array.from(state.off))); }
 
   function matchSearch(r, q) {
@@ -911,7 +925,7 @@ html.fullmap .toMap { display: none; }
   }
   function visible() {
     var q = $('#search').value.trim().toLowerCase();
-    return eff().filter(function (r) { return !(state.neufsSeuls && !estNeuf(r)) && !state.off.has(r.cat.id) && !(state.hideDone && state.done.has(keyOf(r.item))) && matchSearch(r, q); });
+    return eff().filter(function (r) { return !(state.filtre && !FILTRES[state.filtre].f(r)) && !state.off.has(r.cat.id) && !(state.hideDone && state.done.has(keyOf(r.item))) && matchSearch(r, q); });
   }
   function placeName(it) {
     var m = /^[A-Z]{2}[A-Z0-9]{2}\s+(.+)$/.exec(it.place || '');
@@ -954,7 +968,7 @@ html.fullmap .toMap { display: none; }
     var end = it.perm ? 'PERM' : C.fmtDate(it.end) + (it.est ? ' EST' : '');
     var note = state.notes.get(key) || '';
     var noteHtml = '<div class="noterow">' + (note ? '<textarea class="notebox" data-note="' + esc(key) + '" rows="2" placeholder="Note…" aria-label="Note sur ce NOTAM">' + esc(note) + '</textarea>' : '<button type="button" class="btn small addnote" data-note-add="' + esc(key) + '">＋ Note</button>') + '</div>';
-    var nid = '<span class="nid">' + esc(key) + (state.neufs.has(key) ? ' <span class="neuf">Nouveau</span>' : '') + '</span>';
+    var nid = '<span class="nid">' + esc(key) + (estNeuf(r) ? ' <span class="neuf">Nouveau</span>' : '') + (estAjout(r) ? ' <span class="neuf ajout">En journée</span>' : '') + '</span>';
     var snip = (it.text || it.raw || '').replace(/\s+/g, ' ').slice(0, 160);
     var why = [];
     var h = it.text ? horaires(it) : null;
@@ -1012,13 +1026,15 @@ html.fullmap .toMap { display: none; }
     b.textContent = (state.hideDone ? 'Afficher les NOTAM grisés' : 'Masquer les NOTAM grisés') + (n ? ' (' + n + ')' : '');
   }
   function majTri() {
-    var n = eff().filter(estNeuf).length, b = $('#bNeufs');
-    if (!n) state.neufsSeuls = false;
-    b.disabled = !n;
-    b.setAttribute('aria-checked', state.neufsSeuls ? 'true' : 'false');
-    b.querySelector('.neuf').textContent = n;
+    var l = eff();
+    document.querySelectorAll('#triMenu [data-filtre]').forEach(function (b) {
+      var f = b.getAttribute('data-filtre'), n = l.filter(FILTRES[f].f).length;
+      if (!n && state.filtre === f) state.filtre = '';
+      b.disabled = !n; b.querySelector('.neuf').textContent = n;
+      b.setAttribute('aria-checked', state.filtre === f ? 'true' : 'false');
+    });
     document.querySelectorAll('#triMenu [data-tri]').forEach(function (x) { x.setAttribute('aria-checked', x.getAttribute('data-tri') === state.tri ? 'true' : 'false'); });
-    $('#triBtn').classList.toggle('actif', !!state.tri); $('#triBtn').classList.toggle('filtre', state.neufsSeuls);
+    $('#triBtn').classList.toggle('actif', !!state.tri); $('#triBtn').classList.toggle('filtre', !!state.filtre);
   }
   function triMenu(ouvert) { $('#triMenu').hidden = !ouvert; $('#triBtn').setAttribute('aria-expanded', ouvert ? 'true' : 'false'); }
   /* ---------- Carte ---------- */
@@ -1352,7 +1368,7 @@ html.fullmap .toMap { display: none; }
       '<div class="mp-head"><span class="mp-dot" aria-hidden="true"></span><div class="mp-t"><b>' + esc(e.key) + '</b><span>' + esc(sub) + '</span></div>' +
       (n > 1 ? '<div class="mp-nav"><button type="button" data-pp="-1" aria-label="NOTAM précédent">‹</button><span>' + (POP.i + 1) + '/' + n + '</span><button type="button" data-pp="1" aria-label="NOTAM suivant">›</button></div>' : '') +
       '<button type="button" class="mp-x" data-pp="x" aria-label="Fermer">✕</button></div>' +
-      '<div class="mp-tags">' + (state.neufs.has(e.key) ? '<span class="mp-neuf">Nouveau</span>' : '') + (cat.label ? '<span class="mp-cat">' + esc(cat.label) + '</span>' : '') + '<span>' + esc(C.fmtDate(it.start)) + ' → ' + esc(end) + '</span>' + (e.done ? '<span class="mp-nf">✓ non facteur</span>' : '') + '</div>' +
+      '<div class="mp-tags">' + (estNeuf(e.r) ? '<span class="mp-neuf">Nouveau</span>' : '') + (estAjout(e.r) ? '<span class="mp-ajout">En journée</span>' : '') + (cat.label ? '<span class="mp-cat">' + esc(cat.label) + '</span>' : '') + '<span>' + esc(C.fmtDate(it.start)) + ' → ' + esc(end) + '</span>' + (e.done ? '<span class="mp-nf">✓ non facteur</span>' : '') + '</div>' +
       '<div class="mp-body"><pre class="etext">' + (it.text ? texteHoraires(it, h, kw) : esc(it.raw || '(texte vide)')) + '</pre>' + notes.join('') + '</div>' +
       '<div class="mp-foot">' + (n > 1 ? '<span class="mp-dots" aria-hidden="true">' + POP.list.map(function (x, i) { return '<i' + (i === POP.i ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '') +
       '<button type="button" class="mp-go" data-pp="go">Voir dans la liste ›</button></div></div>';
@@ -1958,7 +1974,7 @@ html.fullmap .toMap { display: none; }
     if (st.dataset.flash) return;
     if (!state.last || !state.last.total) { st.textContent = ''; return; }
     var n = state.done.size;
-    st.textContent = visible().length + ' NOTAM affiché' + (visible().length > 1 ? 's' : '') + ' sur ' + state.last.total + (state.neufsSeuls ? ' · nouveaux seulement' : '') + ' · ' + n + ' non facteur' + (n > 1 ? 's' : '') + '.';
+    st.textContent = visible().length + ' NOTAM affiché' + (visible().length > 1 ? 's' : '') + ' sur ' + state.last.total + (state.filtre ? ' · ' + FILTRES[state.filtre].t : '') + ' · ' + n + ' non facteur' + (n > 1 ? 's' : '') + (state.prod ? ' · mis à jour ' + heureMaj() + ' (' + age(state.prod) + ')' : '') + '.';
   }
   function flash(msg) {
     var st = $('#status');
@@ -2172,6 +2188,7 @@ html.fullmap .toMap { display: none; }
   /* barre de progression : valeur animée, étape affichée en dessous */
   var pg = { v: 0, raf: 0 };
   function prog(p, etape) {
+    if (brief.discret) return;                                      // mise à jour pendant la lecture : la page ne bouge pas
     if (bf.dataset.etat !== 'charge') { pg.v = 0; $('#bfBarre').style.width = '0%'; $('#bfProg').classList.remove('fini'); bf.dataset.etat = 'charge'; }
     if (etape) setTxt('#bfEtape', etape);
     var cible = Math.max(pg.v, Math.min(100, p)), de = pg.v, t0 = performance.now();
@@ -2186,6 +2203,7 @@ html.fullmap .toMap { display: none; }
   }
   /* fin du chargement : la barre se remplit, passe au vert puis se replie */
   function progFin(etat) {
+    if (brief.discret) return Promise.resolve();
     return new Promise(function (ok) {
       if (bf.dataset.etat !== 'charge') { bf.dataset.etat = etat; ok(); return; }
       prog(100, etat === 'ok' ? 'Briefing prêt' : etape0());
@@ -2209,14 +2227,24 @@ html.fullmap .toMap { display: none; }
     t.querySelector('.t-val').textContent = val; t.querySelector('small').textContent = sous || ' ';
     t.title = val + (sous ? ' · ' + sous : '');
   }
+  /* heure de la dernière mise à jour du briefing : dans la carte du briefing et au-dessus de la liste */
+  function heureMaj() {
+    var d = state.prod;
+    return d ? (d.toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10) ? '' : jourCourt(d) + ' ') + hhmmZ(d) : '';
+  }
+  function majHeure() {
+    if (!state.prod) return;
+    var vieux = Date.now() - state.prod > 30 * 36e5;
+    tuile('tProd', vieux ? 'vieux' : 'info', heureMaj(), age(state.prod) + (vieux ? ' · ancien' : ''));
+    updateStatus();
+  }
   /* i = { titre, sous, ctl: [etat, valeur, détail], prod: Date, val: [etat, valeur, détail], notes: [[texte, classe]] } */
   function afficherBriefing(i) {
     setTxt('#bfTitre', i.titre); setTxt('#bfSous', i.sous);
     tuile('tCtl', i.ctl[0], i.ctl[1], i.ctl[2]);
     if (i.prod && !isNaN(i.prod)) {
-      var vieux = Date.now() - i.prod > 30 * 36e5;
-      tuile('tProd', vieux ? 'vieux' : 'info', jourCourt(i.prod) + ' ' + hhmmZ(i.prod), age(i.prod) + (vieux ? ' · ancien' : ''));
-    } else tuile('tProd', 'na', '—', 'Non indiqué');
+      state.prod = i.prod; majHeure();
+    } else { state.prod = null; tuile('tProd', 'na', '—', 'Non indiqué'); }
     tuile('tVal', i.val[0], i.val[1], i.val[2]);
     $('#bfNotes').innerHTML = (i.notes || []).map(function (n) { return '<li class="' + (n[1] || '') + '">' + esc(n[0]) + '</li>'; }).join('');
     bf.classList.add('a-brief');
@@ -2245,7 +2273,7 @@ html.fullmap .toMap { display: none; }
       pages = (text.match(/SOFIA-Briefing/gi) || []).length;
       var a = C.analyze(text);
       if (!a.total) throw new Error('vide');
-      var r = adopt(a); state.fileName = file.name; state.pages = pages; state.source = 'pdf'; state.neufs = new Set(); majMode();
+      var r = adopt(a); state.fileName = file.name; state.pages = pages; state.source = 'pdf'; state.jours = a.header && a.header.departure ? [a.header.departure.toISOString().slice(0, 10)] : []; state.ajouts = new Set(); majMode();
       await progFin('ok');
       render();
       var h = a.header || {};
@@ -2352,20 +2380,7 @@ html.fullmap .toMap { display: none; }
     });
     return r;
   }
-  /* ---------- « Nouveau » : NOTAM absent du briefing précédent ----------
-     Calculé par le serveur (nouveaux.cjs) et lu dans index.json : tous les appareils et navigateurs affichent la même chose.
-     Créneau qui passe minuit : on réunit les nouveaux des deux briefings. */
   try { localStorage.removeItem('eb_notam_jours'); } catch (e) { /* ancienne comparaison faite sur l'appareil */ }
-  function nouveauxDe(jours, fic) {
-    var nv = jours[0].idx.nouveaux, r = { ref: nv ? nv.depuis : '', neufs: new Set(), sans: [] };
-    if (!nv) return r;
-    jours.forEach(function (J) {
-      var x = J.idx.nouveaux; if (!x) return;
-      x.n.forEach(function (k) { r.neufs.add(k); });
-      fic.forEach(function (f) { if (f.d === J.d && x.sans.indexOf(f.f) >= 0) r.sans.push(f); });
-    });
-    return r;
-  }
   var brief = { cours: false };
   function nomFichier(f, plusieursJours) {
     var m = /^FIR_([A-Z]{4})/.exec(f.f), n = /^AD_0*(\d+)/.exec(f.f);
@@ -2438,7 +2453,9 @@ html.fullmap .toMap { display: none; }
         production: idx.produit ? new Date(idx.produit) : (a.header && a.header.production), firs: g.firs,
         departure: g.cr.debut, durationMin: Math.round((g.cr.fin - g.cr.debut) / 6e4), to: g.cr.fin });
       var r = adopt(a); state.fileName = 'Briefing du ' + jour.split('-').reverse().join('/'); state.pages = 0; state.source = 'auto'; majMode();
-      var nv = nouveauxDe(jours, fic); state.neufs = nv.neufs;
+      state.jours = jours.map(function (J) { return J.d; }); state.ajouts = new Set();
+      jours.forEach(function (J) { if (J.idx.ajouts) J.idx.ajouts.n.forEach(function (k) { state.ajouts.add(k); }); });
+      state.produit = idx.produit; state.vuMaj = Date.now();
       var v = controler(brut, a, fic, ctrl, g.ads, g.cr);
       var anomalies = v.nonLus.length + v.dates.length + v.caches.length;
       await progFin('ok');
@@ -2450,11 +2467,13 @@ html.fullmap .toMap { display: none; }
           + (v.dates.length ? v.dates.length + ' NOTAM aux dates mal lues (' + v.dates.slice(0, 12).join(' ') + ') ' : '')
           + (v.caches.length ? v.caches.length + ' NOTAM concernant le vol non affichés (' + v.caches.slice(0, 12).join(' ') + ') ' : '')
           + '— consulte le PDF SOFIA pour ces NOTAM.', 'err']);
-      if (nv.ref) {
-        var nn = a.results.filter(function (x) { return nv.neufs.has(keyOf(x.item)); }).length, dRef = nv.ref.split('-').reverse().join('/');
-        notes.push([(nn ? nn + (nn > 1 ? ' nouveaux' : ' nouveau') : 'Aucun nouveau') + ' NOTAM depuis le briefing du ' + dRef + '.'
-          + (nv.sans.length ? ' Comparaison impossible pour : ' + nv.sans.map(function (f) { return nomFichier(f, jours.length > 1); }).join(', ') + '.' : ''), '']);
-      } else notes.push(['Nouveaux NOTAM non signalés : ce briefing n’a pas pu être comparé au précédent.', '']);
+      var nn = a.results.filter(estNeuf).length, na = a.results.filter(estAjout).length;
+      var auj = new Date().toISOString().slice(0, 10), quand = jours.map(function (J) {
+        var e = Math.round((Date.parse(J.d) - Date.parse(auj)) / 864e5);
+        return e === 0 ? 'aujourd’hui' : e === 1 ? 'demain' : 'le ' + J.d.slice(8, 10) + '/' + J.d.slice(5, 7);
+      }).join(' et ');
+      notes.push([(nn ? nn + (nn > 1 ? ' nouveaux' : ' nouveau') : 'Aucun nouveau') + ' NOTAM ' + quand
+        + (na ? ', ' + (nn > 1 ? 'dont ' + na + ' ' : '') + (na > 1 ? 'apparus' : 'apparu') + ' en cours de journée' : '') + '.', '']);
       if (manqueSuivant) notes.push(['Le créneau passe minuit et le briefing du ' + manqueSuivant + ' n’est pas encore disponible.', 'att']);
       if (horsListe.length) notes.push(['Non couverts par le briefing du jour : ' + horsListe.join(' ') + '. Importe le PDF SOFIA pour eux (Réglages).', 'att']);
       if (jours.length > 1) notes.push(['Créneau après minuit : briefing du ' + jours[1].d.split('-').reverse().join('/') + ' ajouté.', '']);
@@ -2482,6 +2501,30 @@ html.fullmap .toMap { display: none; }
       await echecBriefing((g.cr.jour ? 'Briefing du lendemain' : 'Briefing du jour') + ' indisponible', why);
     } finally { brief.cours = false; btn.disabled = false; }
   }
+  /* briefing mis à jour en journée : au retour sur l'appli, et toutes les 10 min si elle reste ouverte, on charge la nouvelle version.
+     Non facteurs, commentaires, filtre et position dans la page sont conservés. */
+  var saisie = function () { return /^(?:TEXTAREA|INPUT)$/.test((document.activeElement || {}).tagName || ''); };
+  function nouvelleVersion() {
+    if (document.hidden || !state.last || state.source !== 'auto' || brief.cours || modeManuel() || navigator.onLine === false || Date.now() - state.vuMaj < 6e4) return;
+    state.vuMaj = Date.now(); majHeure();
+    var d = choixBriefing().cr.date;
+    fetch(BASE_NOTAM + d + '/index.json?t=' + Date.now(), { cache: 'no-store' }).then(function (x) { return x.ok ? x.json() : null; }).then(function (x) {
+      if (!x || (x.produit === state.produit && d === state.jours[0]) || brief.cours || state.source !== 'auto' || saisie()) return;
+      var s = Array.prototype.find.call(document.querySelectorAll('.strip:not(.done)'), function (e) { return e.getBoundingClientRect().bottom > 0; });
+      var y = s && window.pageYOffset > 0 ? s.getBoundingClientRect().top : null, k = s && s.getAttribute('data-key');
+      brief.discret = true;
+      return chargerBriefing(true).then(function () {
+        s = y !== null && Array.prototype.find.call(document.querySelectorAll('.strip'), function (e) { return e.getAttribute('data-key') === k; });
+        if (!s) return;
+        var res = $('#results'), caler = function () { window.scrollBy({ top: s.getBoundingClientRect().top - y, behavior: 'instant' }); };
+        res.classList.add('mesure'); caler();                       // vraies hauteurs des fiches (content-visibility), puis retour à l'affichage normal
+        requestAnimationFrame(function () { requestAnimationFrame(function () { res.classList.remove('mesure'); caler(); }); });
+      }).finally(function () { brief.discret = false; });
+    }).catch(function () {});
+  }
+  document.addEventListener('visibilitychange', nouvelleVersion);
+  setInterval(nouvelleVersion, 6e5);
+  setInterval(function () { if (!document.hidden) majHeure(); }, 6e4);
   /* retour sur l'appli après plus de 5 min, sans heure de vol saisie : « maintenant » a changé */
   document.addEventListener('visibilitychange', function () {
     if (document.hidden || !state.last || brief.cours || Date.now() - (state.vuA || 0) < 3e5) return;
@@ -2526,7 +2569,8 @@ html.fullmap .toMap { display: none; }
   $('#triBtn').addEventListener('click', function () { triMenu($('#triMenu').hidden); });
   $('#triMenu').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    if (b.id === 'bNeufs') state.neufsSeuls = !state.neufsSeuls;
+    var f = b.getAttribute('data-filtre');
+    if (f) state.filtre = state.filtre === f ? '' : f;
     else { state.tri = b.getAttribute('data-tri'); store.set(KEY_TRI, state.tri); }
     triMenu(false); $('#triBtn').focus({ preventScroll: true });
     render();
