@@ -622,7 +622,11 @@ h1,.date,.search,.carte{animation:rise .8s var(--ease2) both}
 <script src="auth-config.js"></script>
 <script src="couches.js" defer></script>
 <script>try{var c=window.EB_AUTH&&window.EB_AUTH.firebase;if(c&&c.apiKey)document.documentElement.classList.add('charge')}catch(e){}</script>
-<script type="module" src="auth.js"></script>
+<script>
+/* auth.js mal reçu (réseau, site en cours de mise à jour) : sans lui, l'écran de chargement ne se fermerait jamais. On le redemande, de plus en plus espacé. */
+function relancerAuth(n){setTimeout(function(){import('./auth.js?essai='+n).catch(function(){relancerAuth(n+1)})},Math.min(1000*n,10000))}
+</script>
+<script type="module" src="auth.js" onerror="relancerAuth(1)"></script>
 <script src="compte.js" defer></script>
 <script src="reglages.js" defer></script>
 <style id="porte-css">
