@@ -146,7 +146,6 @@ input[type="search"] {
   -webkit-appearance: none; appearance: none;
 }
 input[type="search"]::placeholder { color: var(--muted); opacity: .8; }
-.controls .btn { height: 44px; }
 .tri { flex: none; }
 .controls .tri-btn { position: relative; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink); cursor: pointer; }
 .tri-btn svg { width: 19px; height: 19px; }
@@ -168,7 +167,6 @@ input[type="search"]::placeholder { color: var(--muted); opacity: .8; }
 @keyframes triIn { from { opacity: 0; transform: scale(.94) translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .tri-menu { animation: none; } }
 .status { font-size: 13.5px; color: var(--muted); min-height: 1.4em; margin: 0; }
-#copyfb { width: 100%; min-height: 110px; font-family: var(--font-mono); font-size: 12px; background: var(--surface); border: 0; border-radius: 12px; padding: 12px; box-shadow: inset 0 0 0 1px var(--line); }
 .disclaimer { margin: 0; font-size: 13px; color: var(--muted); max-width: 80ch; text-wrap: pretty; }
 
 .group { --tone: var(--t-grey); --tone-bg: var(--t-grey-bg); display: grid; gap: 0; }
@@ -289,7 +287,6 @@ body::before { content: ""; position: fixed; top:0;right:0;bottom:auto;left:0; h
 .loaded li.file { background: var(--ok-bg); }
 .controls { position: relative; z-index: 5; align-items: center; gap: 8px; padding: 8px; border-radius: 22px; }
 .controls .field { flex: 1 1 120px; }
-.controls .btn { height: 40px; }
 input[type="search"] {
   height: 40px; padding: 0 14px 0 38px; border-radius: 14px; background-color: var(--glass-card); box-shadow: inset 0 0 0 1px var(--glass-edge);
   background-repeat: no-repeat; background-position: 12px 50%; background-size: 17px;
@@ -418,7 +415,6 @@ body.peeking { padding-bottom: calc(46vh + 16px); }
   .sumc { padding-inline: 14px; }
   .sumc .snip { display: none; }
 }
-@media (max-width: 340px) { .controls .btn { padding: 0 12px; } .controls .field { flex-basis: 80px; } }
 @media (prefers-reduced-motion: reduce) { .fold, .sumrow, .strip, .btn { transition: none; } }
 </style>
 <style id="charte">
@@ -704,6 +700,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
 /* Carte : ses filtres sont posés dessus. Sur téléphone, il reste au moins 150 px autour d'elle, plus la barre de la flèche, pour faire défiler la page ; plus large que la liste sur ordinateur */
 .mapcard:not(.full):not(.peek) .mapview { height: 66vh; height: clamp(280px, min(70svh, 100svh - 190px), 620px); margin: 0; border-radius: 0; }
 .mapfoldin { position: relative; }
+.mapview { will-change: transform; }   /* dessin gardé en mémoire : la carte s'ouvre et se ferme sans être redessinée à chaque image */
 .mapcard { scroll-margin-top: calc(var(--encoche) + 8px); margin-bottom: 0; }
 .mapcard:not(.full):not(.peek) .maphead { display: none; }
 /* flèche sous la carte : la ferme ou la rouvre ; fermée, la ligne porte le nom « Carte » */
@@ -841,11 +838,8 @@ body.peeking .roue, html.fullmap .roue { display: none; }
         <button type="button" role="menuitemcheckbox" id="bHideDone">Masquer les NOTAM grisés<span class="neuf nb"></span></button>
       </div>
     </div>
-    <button class="btn primary" type="button" id="bCopy">Copier la liste</button>
   </div>
   <p class="status" id="status" role="status"></p>
-  <textarea id="copyfb" readonly hidden aria-label="Liste à copier"></textarea>
-
   <div class="cat-tete" id="catTete" hidden><h2>Catégories</h2><button class="cat-tout" type="button" id="catTout"></button></div>
   <div id="results"></div>
 
@@ -1260,7 +1254,11 @@ body.peeking .roue, html.fullmap .roue { display: none; }
     document.querySelectorAll('#triMenu [data-tri]').forEach(function (x) { x.setAttribute('aria-checked', x.getAttribute('data-tri') === state.tri ? 'true' : 'false'); });
     $('#triBtn').classList.toggle('actif', !!state.tri); $('#triBtn').classList.toggle('filtre', !!state.filtre);
   }
-  function triMenu(ouvert) { $('#triMenu').hidden = !ouvert; $('#triBtn').setAttribute('aria-expanded', ouvert ? 'true' : 'false'); }
+  function triMenu(ouvert) { $('#triMenu').hidden = !ouvert; $('#triBtn').setAttribute('aria-expanded', ouvert ? 'true' : 'false'); 
+    if (!ouvert) return;                                                   // menu plus bas que l'écran : la page monte pour le montrer en entier
+    var bas = $('#triBtn').getBoundingClientRect().bottom + $('#triMenu').offsetHeight + 28 - innerHeight;
+    if (bas > 0) window.scrollBy({ top: bas, behavior: fsCalm() ? 'instant' : 'smooth' });
+  }
   /* ---------- Carte ---------- */
   // Côtes et frontières de la France métropolitaine, Corse et îles (IGN ADMIN EXPRESS via france-geojson, Licence Ouverte),
   // simplifiées à ~300 m, déjà projetées comme polyD (x = longitude, y = −Mercator) : chemin SVG relatif, 3 décimales.
@@ -2203,14 +2201,8 @@ body.peeking .roue, html.fullmap .roue { display: none; }
   }
   function updateStatus() {
     var st = $('#status');
-    if (st.dataset.flash) return;
     // rien à dire en temps normal ; on rappelle seulement que la liste est réduite
     st.textContent = state.last && state.last.total ? [state.filtre && 'Filtre : ' + FILTRES[state.filtre].t, state.hideDone && 'NOTAM grisés masqués'].filter(Boolean).join(' · ') : '';
-  }
-  function flash(msg) {
-    var st = $('#status');
-    st.textContent = msg; st.dataset.flash = '1';
-    setTimeout(function () { delete st.dataset.flash; updateStatus(); }, 3500);
   }
   function listMsg(text, kind) {
     var m = $('#listMsg');
@@ -2854,19 +2846,6 @@ body.peeking .roue, html.fullmap .roue { display: none; }
     setTimeout(function () { $('#mapcard').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 360);
   });
   $('#listFile').addEventListener('change', function () { var f = this.files && this.files[0]; this.value = ''; importList(f); });
-  $('#bCopy').addEventListener('click', function () {
-    if (!state.last || !state.last.total) { flash('Rien à copier : importe d’abord un briefing.'); return; }
-    var txt = C.buildSummary(visible(), state.notes), fb = $('#copyfb');
-    if (!txt) { flash('Rien à copier : aucune catégorie affichée.'); return; }
-    var fallback = function () {
-      fb.hidden = false; fb.value = txt; fb.focus(); fb.select();
-      flash('Copie automatique refusée : le texte est sélectionné, utilise Ctrl+C.');
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(txt).then(function () { fb.hidden = true; flash('Liste copiée (' + txt.split('\n').length + ' lignes).'); }, fallback);
-    } else fallback();
-  });
-
   /* bouton « ↑ Carte » : visible seulement quand la carte est sortie de l'écran par le haut */
   (function () {
     var b = $('#toMap'), mc = $('#mapcard'), tick = 0;
