@@ -287,7 +287,7 @@ body::before { content: ""; position: fixed; top:0;right:0;bottom:auto;left:0; h
 .addnote { background: var(--accent-soft); }
 .loaded li, .mark, .group > h2 span { background: var(--pill); }
 .loaded li.file { background: var(--ok-bg); }
-.controls { position: sticky; top: calc(var(--encoche) + 8px); z-index: 5; align-items: center; gap: 8px; padding: 8px; border-radius: 22px; }
+.controls { position: relative; z-index: 5; align-items: center; gap: 8px; padding: 8px; border-radius: 22px; }
 .controls .field { flex: 1 1 120px; }
 .controls .btn { height: 40px; }
 input[type="search"] {
@@ -646,37 +646,56 @@ html.fullmap .toMap { display: none; }
 }
 </style>
 <style id="categories">
-/* Catégories : une ligne par catégorie dans la liste elle-même, qui s'ouvre sur place. La ligne de la catégorie lue reste sous la barre de recherche. */
+/* Catégories : une ligne par catégorie dans la liste elle-même, qui s'ouvre sur place. En cours de lecture, sa ligne se resserre en pastille en haut de l'écran (.colle, posé par catColle). */
 .cat-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: -12px; }
 .cat-tete[hidden] { display: none; }
 .cat-tete h2 { margin: 0; font-size: 24px; line-height: 1.2; }
 .cat-tout { min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font: 500 15px/1 var(--font); cursor: pointer; }
-.group { scroll-margin-top: calc(var(--encoche) + 72px); }
-.group + .group { margin-top: 0; border-top: 1px solid var(--line); }
-.group > h2 { position: sticky; top: calc(var(--encoche) + 72px); z-index: 4; display: block; margin: 0; font-size: inherit; letter-spacing: 0; }
+#results.anime { overflow-anchor: none; }
+.group { --rh: 0px; --rb: 0px; scroll-margin-top: calc(var(--encoche) + 8px); }
+.group:first-child, .group.ouvert + .group { --rh: 18px; }
+.group:last-child, .group.ouvert { --rb: 18px; }
+.group + .group { margin-top: 0; }
+.group:not(.ouvert) + .group .cat-l::before { content: ""; position: absolute; top: 0; left: 16px; right: 16px; height: 1px; background: var(--line); transition: opacity .2s; }
+.group:not(.ouvert) + .group .colle .cat-l::before { opacity: 0; }
+.group > h2 { position: sticky; top: calc(var(--encoche) + 8px); z-index: 4; display: block; margin: 0; font-size: inherit; letter-spacing: 0; pointer-events: none; }
 .group > h2::before { display: none; }
 .group > h2 span { margin: 0; padding: 0; border-radius: 0; background: none; color: inherit; font: inherit; }
-.cat-l { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 52px; padding: 8px 14px 8px 16px; border: 0; background: var(--surface); color: var(--ink); font: 600 16px/1.25 var(--font); letter-spacing: -.011em; text-align: left; cursor: pointer; }
-.group:first-child .cat-l { border-radius: 18px 18px 0 0; }
-.group:last-child:not(.ouvert) .cat-l { border-radius: 0 0 18px 18px; }
-.group:only-child:not(.ouvert) .cat-l { border-radius: 18px; }
-.cat-l i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--tone); }
+.cat-l { position: relative; box-sizing: border-box; display: flex; align-items: center; width: 100%; min-height: 52px; padding: 8px 14px 8px 16px; border: 0; border-radius: var(--rh) var(--rh) var(--rb) var(--rb); background: var(--surface); color: var(--ink); font: 600 16px/1.25 var(--font); letter-spacing: -.011em; text-align: left; cursor: pointer; pointer-events: auto;
+  transition: width .5s var(--ease), min-height .5s var(--ease), margin .5s var(--ease), border-radius .4s var(--ease), background-color .35s, box-shadow .35s; }
+.cat-l i { flex: none; width: 10px; height: 10px; margin-right: 11px; border-radius: 50%; background: var(--tone); }
 .group > h2 .cat-n { flex: 1; min-width: 0; }
-.group > h2 .cat-neuf { flex: none; padding: 3px 9px; border-radius: 980px; background: var(--neuf-bg); color: var(--neuf); font-size: 12.5px; white-space: nowrap; }
-.group > h2 .cat-nb { flex: none; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
-.cat-l svg { flex: none; width: 18px; height: 18px; color: var(--muted); transition: transform .25s var(--ease); }
+.group > h2 .cat-neuf { flex: none; max-width: 130px; margin-left: 11px; padding: 3px 9px; border-radius: 980px; overflow: hidden; background: var(--neuf-bg); color: var(--neuf); font-size: 12.5px; white-space: nowrap; transition: max-width .4s var(--ease), margin .4s var(--ease), padding .4s var(--ease), opacity .2s; }
+.group > h2 .cat-nb { flex: none; margin-left: 11px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.cat-l svg { flex: none; width: 18px; height: 18px; margin-left: 11px; color: var(--muted); transition: transform .42s var(--ease); }
 .ouvert .cat-l svg { transform: rotate(180deg); }
-.ouvert .cat-l { border-bottom: 1px solid var(--line); }
 .cat-l:disabled { color: var(--muted); font-weight: 500; cursor: default; }
 .cat-l:disabled svg { visibility: hidden; }
 .cat-l:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.colle .cat-l { width: var(--large, 100%); min-height: 44px; margin-inline: calc((100% - var(--large, 100%)) / 2); border-radius: 22px; background: var(--surface); background: color-mix(in srgb, var(--surface) 80%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 1px var(--line), 0 8px 26px rgba(0,0,0,.16); }
+.group > .colle .cat-n { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.group > .colle .cat-neuf { max-width: 0; margin-left: 0; padding-inline: 0; opacity: 0; }
+.cat-l.mesure { position: absolute; visibility: hidden; width: max-content; margin: 0; transition: none; }
+.cat-l.mesure .cat-neuf { transition: none; }
 .cat-c { padding: 14px 0 6px; }
-.strip { scroll-margin-top: calc(var(--encoche) + 136px); }
-@media (prefers-reduced-motion: reduce) { .cat-l svg { transition: none; } }
+.cat-c.bouge { clip-path: inset(0 -24px); pointer-events: none; }
+.strip { scroll-margin-top: calc(var(--encoche) + 72px); }
+@media (prefers-reduced-motion: reduce) { .cat-l, .cat-l::before, .cat-l svg, .group > h2 .cat-neuf { transition: none; } }
 
 /* Carte : ses filtres sont posés dessus. Encadré assez court sur téléphone pour garder de quoi faire défiler la page ; plus large que la liste sur ordinateur */
 .mapcard:not(.full):not(.peek) .mapview { height: 48vh; height: clamp(260px, 48svh, 420px); margin: 0; border-radius: 0; }
 .mapfoldin { position: relative; }
+.mapcard { scroll-margin-top: calc(var(--encoche) + 8px); margin-bottom: 0; }
+.mapcard:not(.full):not(.peek) .maphead { display: none; }
+/* flèche sous la carte : la ferme ou la rouvre ; fermée, la ligne porte le nom « Carte » */
+.map-pli { display: flex; align-items: center; justify-content: center; width: 100%; height: 40px; padding: 0; border: 0; background: none; color: var(--ink); font: 600 16px/1 var(--font); letter-spacing: -.011em; cursor: pointer; transition: height .45s var(--ease); }
+.map-pli span { max-width: 0; overflow: hidden; line-height: 1.4; opacity: 0; transition: max-width .45s var(--ease), margin .45s var(--ease), opacity .3s; }
+.map-pli svg { width: 22px; height: 22px; color: var(--muted); transform: rotate(180deg); transition: transform .45s var(--ease); }
+.shut .map-pli { height: 52px; }
+.shut .map-pli span { max-width: 80px; margin-right: 7px; opacity: 1; }
+.shut .map-pli svg { transform: none; }
+.map-pli:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 20px; }
+@media (prefers-reduced-motion: reduce) { .map-pli, .map-pli span, .map-pli svg { transition: none; } }
 .mapfilters { position: absolute; top: 0; left: 0; right: 0; z-index: 3; padding: 10px 12px 14px; scroll-padding-inline: 12px; }
 .mapcard.full .mapfilters { left: 8px; right: 8px; }
 .mapfilters .mchip { height: 34px; background: var(--surface); background: color-mix(in srgb, var(--c, var(--t-grey)) 13%, var(--surface)); }
@@ -760,6 +779,30 @@ html.fullmap .toMap { display: none; }
     <button class="btn small" type="button" id="rtOnly" aria-pressed="false">Seulement ma route</button>
   </section>
 
+  <section class="mapcard" id="mapcard" hidden aria-label="Carte des NOTAM">
+    <div class="maphead">
+      <h2>Carte</h2>
+      <span class="status" id="mapcount" style="margin:0"></span>
+      <span class="peekbtns"><button class="btn small" type="button" id="peekFull">Carte entière</button><button class="btn small" type="button" id="peekClose" aria-label="Fermer la carte flottante">✕</button></span>
+    </div>
+    <div class="mapfold"><div class="mapfoldin">
+      <div class="mapfilters" id="mapfilters" role="group" aria-label="Filtrer la carte"></div>
+      <div class="mapview" id="mapview">
+        <svg id="msvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Carte de France avec les NOTAM"></svg>
+        <div class="mapzoom"><button type="button" id="mFull" class="mfull" aria-label="Carte en plein écran" aria-pressed="false" title="Plein écran"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="c" d="M4 9V4h5"/><path class="c" d="M20 9V4h-5"/><path class="c" d="M4 15v5h5"/><path class="c" d="M20 15v5h-5"/></svg></button><button type="button" id="mZin" aria-label="Zoomer">+</button><button type="button" id="mZout" aria-label="Dézoomer">−</button><button type="button" id="mHome" aria-label="Recentrer" style="font-size:15px">⌖</button><button type="button" id="bBase" aria-label="Fond de carte" aria-pressed="false" aria-expanded="false" title="Fond de carte"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 16.5 9 5 9-5"/></svg></button></div>
+        <div class="basebar" id="basebar">
+        <label class="baserow"><input type="checkbox" id="baseOn" disabled> <span>Afficher le fond de carte</span></label>
+        <div class="baserow"><span id="baseName" class="basename">Aucun fichier</span><button class="btn small" type="button" id="baseChoose">Choisir un fichier .mbtiles</button><button class="btn small" type="button" id="baseRemove" hidden>Retirer</button></div>
+        <label class="baserow" id="baseOpRow" hidden><span>Opacité</span><input type="range" id="baseOp" min="20" max="100" value="100" aria-label="Opacité du fond de carte"></label>
+        <p class="basemsg" id="baseMsg" role="status"></p>
+        <input type="file" id="baseFile" hidden>
+      </div>
+        <div class="mpop" id="mpop" role="dialog" aria-label="NOTAM sur la carte" hidden></div>
+      </div>
+    </div></div>
+    <button class="map-pli" type="button" id="mapToggle" aria-expanded="true" aria-controls="mapview" aria-label="Fermer la carte"><span>Carte</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button>
+  </section>
+
   <div class="controls">
     <div class="field">
       <input id="search" type="search" placeholder="Rechercher" aria-label="Rechercher" autocomplete="off">
@@ -785,30 +828,6 @@ html.fullmap .toMap { display: none; }
   </div>
   <p class="status" id="status" role="status"></p>
   <textarea id="copyfb" readonly hidden aria-label="Liste à copier"></textarea>
-
-  <section class="mapcard" id="mapcard" hidden aria-label="Carte des NOTAM">
-    <div class="maphead">
-      <h2>Carte</h2>
-      <span class="status" id="mapcount" style="margin:0"></span>
-      <button class="btn small" type="button" id="mapToggle" aria-pressed="true">Masquer</button>
-      <span class="peekbtns"><button class="btn small" type="button" id="peekFull">Carte entière</button><button class="btn small" type="button" id="peekClose" aria-label="Fermer la carte flottante">✕</button></span>
-    </div>
-    <div class="mapfold"><div class="mapfoldin">
-      <div class="mapfilters" id="mapfilters" role="group" aria-label="Filtrer la carte"></div>
-      <div class="mapview" id="mapview">
-        <svg id="msvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Carte de France avec les NOTAM"></svg>
-        <div class="mapzoom"><button type="button" id="mFull" class="mfull" aria-label="Carte en plein écran" aria-pressed="false" title="Plein écran"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="c" d="M4 9V4h5"/><path class="c" d="M20 9V4h-5"/><path class="c" d="M4 15v5h5"/><path class="c" d="M20 15v5h-5"/></svg></button><button type="button" id="mZin" aria-label="Zoomer">+</button><button type="button" id="mZout" aria-label="Dézoomer">−</button><button type="button" id="mHome" aria-label="Recentrer" style="font-size:15px">⌖</button><button type="button" id="bBase" aria-label="Fond de carte" aria-pressed="false" aria-expanded="false" title="Fond de carte"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 16.5 9 5 9-5"/></svg></button></div>
-        <div class="basebar" id="basebar">
-        <label class="baserow"><input type="checkbox" id="baseOn" disabled> <span>Afficher le fond de carte</span></label>
-        <div class="baserow"><span id="baseName" class="basename">Aucun fichier</span><button class="btn small" type="button" id="baseChoose">Choisir un fichier .mbtiles</button><button class="btn small" type="button" id="baseRemove" hidden>Retirer</button></div>
-        <label class="baserow" id="baseOpRow" hidden><span>Opacité</span><input type="range" id="baseOp" min="20" max="100" value="100" aria-label="Opacité du fond de carte"></label>
-        <p class="basemsg" id="baseMsg" role="status"></p>
-        <input type="file" id="baseFile" hidden>
-      </div>
-        <div class="mpop" id="mpop" role="dialog" aria-label="NOTAM sur la carte" hidden></div>
-      </div>
-    </div></div>
-  </section>
 
   <div class="cat-tete" id="catTete" hidden><h2>Catégories</h2><button class="cat-tout" type="button" id="catTout"></button></div>
   <div id="results"></div>
@@ -1019,22 +1038,70 @@ html.fullmap .toMap { display: none; }
   }
   function groupes() { return Array.prototype.slice.call(document.querySelectorAll('#results > .group')); }
   function groupe(id) { return groupes().filter(function (g) { return g.getAttribute('data-cat') === id; })[0]; }
-  function hautBarre() { return Math.round($('.controls').offsetHeight + (parseFloat(getComputedStyle($('.controls')).top) || 0) + 8); }   // bas de la barre de recherche
-  function hautListe() { var h = document.querySelector('#results .cat-l'); return hautBarre() + (h ? h.offsetHeight : 0) + 10; }              // bas de la ligne de catégorie collée dessous
+  function hautBarre() { var h = document.querySelector('#results h2'); return h && parseFloat(getComputedStyle(h).top) || 8; }   // où se colle la ligne de la catégorie lue
+  function hautListe() { var h = document.querySelector('#results h2'); return hautBarre() + (h ? h.offsetHeight : 0) + 10; }    // première place libre dessous
   function majTout() {
     var l = groupes().filter(function (g) { return !g.querySelector('.cat-l').disabled; });
     $('#catTete').hidden = !l.length; $('#catTout').hidden = filtree();
     $('#catTout').textContent = l.some(function (g) { return g.classList.contains('ouvert'); }) ? 'Tout fermer' : 'Tout ouvrir';
   }
-  /* la ligne touchée reste au même endroit de l'écran, que la catégorie s'ouvre ou se ferme */
-  function catBascule(id) {
-    var y = groupe(id).querySelector('h2').getBoundingClientRect().top;
-    if (state.ouv.has(id)) state.ouv.delete(id); else state.ouv.add(id);
-    saveCats(); renderListe();
-    var g = groupe(id); if (!g) return;
-    window.scrollBy({ top: g.getBoundingClientRect().top - y, behavior: 'instant' });
-    g.querySelector('.cat-l').focus({ preventScroll: true });
+  /* catégorie en cours de lecture : sa ligne, collée en haut, se resserre autour de son nom (la place qu'elle occupe ne change pas) */
+  function catColle() {
+    var top = hautBarre();
+    groupes().forEach(function (g) {
+      var h = g.firstElementChild, on = g.classList.contains('ouvert') && g.getBoundingClientRect().top < top - 2;
+      if (on === h.classList.contains('colle')) return;
+      if (on) {
+        h.style.height = h.offsetHeight + 'px';
+        var m = h.firstElementChild.cloneNode(true); m.classList.add('mesure'); m.disabled = true;
+        h.classList.add('colle'); h.appendChild(m);
+        h.style.setProperty('--large', Math.min(m.offsetWidth + 6, h.offsetWidth) + 'px'); m.remove();
+      } else { h.classList.remove('colle'); h.style.height = ''; }
+    });
   }
+  /* ouvre ou ferme une catégorie sur place ; seule la partie visible à l'écran est animée */
+  function plier(g, corps) {
+    if (g.fin) g.fin();
+    var h = g.firstElementChild, c = g.querySelector('.cat-c'), res = $('#results'), ouvre = !!corps, doux = !fsCalm() && !!g.animate, de, a;
+    h.firstElementChild.setAttribute('aria-expanded', ouvre ? 'true' : 'false');
+    if (ouvre) {
+      if (c) c.remove();
+      c = corps; g.appendChild(c); g.classList.add('ouvert');
+      de = 0; a = Math.min(c.offsetHeight, Math.max(0, innerHeight - c.getBoundingClientRect().top));
+      if (!doux || a < 1) return;
+    } else {
+      if (!c) return;
+      res.classList.add('anime');
+      // liste entamée : on retire d'abord ce qui est déjà passé au-dessus, sans que rien ne bouge à l'écran
+      var r = c.getBoundingClientRect(), passe = Math.max(0, h.getBoundingClientRect().bottom - r.top);
+      de = Math.max(0, Math.min(r.bottom, innerHeight) - r.top - passe); a = 0;
+      g.classList.remove('ouvert');
+      if (!doux || r.top > innerHeight || r.bottom < 0) { c.remove(); if (passe) window.scrollBy({ top: -passe, behavior: 'instant' }); res.classList.remove('anime'); return; }
+      if (passe) { c.style.height = de + 'px'; c.style.paddingBlock = '0'; c.firstElementChild.style.marginTop = (-passe + 14) + 'px'; window.scrollBy({ top: -passe, behavior: 'instant' }); }
+    }
+    res.classList.add('anime'); c.classList.add('bouge');
+    var t = { duration: ouvre ? 460 : 380, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' };
+    var an = [c.animate([{ height: de + 'px', paddingBlock: ouvre ? '0' : null }, { height: a + 'px', paddingBlock: ouvre ? null : '0' }].map(function (k) { if (k.paddingBlock === null) delete k.paddingBlock; return k; }), t),
+      c.animate(ouvre ? [{ opacity: 0, transform: 'translateY(-14px)' }, { opacity: 1, transform: 'none' }] : [{ opacity: 1 }, { opacity: 0 }], t)];
+    g.fin = function () {
+      g.fin = null; an.forEach(function (x) { x.onfinish = null; x.cancel(); });
+      c.classList.remove('bouge'); if (!ouvre) c.remove();
+      if (!groupes().some(function (x) { return x.fin; })) res.classList.remove('anime');
+      catColle();
+    };
+    an[0].onfinish = g.fin;
+  }
+  /* applique state.ouv à la liste affichée */
+  function catPlier() {
+    saveCats();
+    var t = document.createElement('template'); t.innerHTML = listeHtml(visible());
+    Array.prototype.forEach.call(t.content.children, function (n) {
+      var g = groupe(n.getAttribute('data-cat')), c = n.querySelector('.cat-c');
+      if (g && !!c !== g.classList.contains('ouvert')) plier(g, c);
+    });
+    majTout(); markOnMap(); catColle();
+  }
+  function catBascule(id) { if (state.ouv.has(id)) state.ouv.delete(id); else state.ouv.add(id); catPlier(); }
   function ouvrirPour(key) {                                                // NOTAM demandé depuis la carte : on ouvre sa catégorie
     var r = visible().filter(function (x) { return keyOf(x.item) === key; })[0]; if (!r) return;
     var id = state.tri === 'neufs' && estNeuf(r) && r.cat.id !== 'nonfact' ? 'neufs' : r.cat.id;
@@ -1853,7 +1920,7 @@ html.fullmap .toMap { display: none; }
     var v = $('#mapview');
     $('#mapToggle').addEventListener('click', function () {
       mp.open = !mp.open; $('#mapcard').classList.toggle('shut', !mp.open);
-      this.textContent = mp.open ? 'Masquer' : 'Afficher'; this.setAttribute('aria-pressed', mp.open ? 'true' : 'false');
+      this.setAttribute('aria-expanded', mp.open ? 'true' : 'false'); this.setAttribute('aria-label', mp.open ? 'Fermer la carte' : 'Ouvrir la carte');
       if (mp.open) setTimeout(function () { applyView(); }, 480);
     });
     $('#mZin').addEventListener('click', function () { var s = mapSize(); zoomAt(1.6, s.w / 2, s.h / 2); });
@@ -1977,8 +2044,11 @@ html.fullmap .toMap { display: none; }
     renderMap(vis);
   }
   function renderListe(vis) {
-    vis = vis || visible();
-    var res = $('#results'), kw = $('#search').value.trim() ? [$('#search').value.trim()] : [];
+    $('#results').innerHTML = listeHtml(vis || visible());
+    majTout(); markOnMap(); catColle();
+  }
+  function listeHtml(vis) {
+    var kw = $('#search').value.trim() ? [$('#search').value.trim()] : [];
     var html = '', reste = vis;
     if (state.tri === 'neufs') {                                   // les nouveaux dans leur propre groupe, puis le reste par catégorie
       var enTete = function (r) { return estNeuf(r) && r.cat.id !== 'nonfact'; }, rangCat = {};
@@ -1993,8 +2063,7 @@ html.fullmap .toMap { display: none; }
       if (!list.length && (filtree() || c.id === 'nonfact' || !vis.length)) return;        // sans filtre, une catégorie vide reste visible, avec 0
       html += groupeHtml(c.id, c.tone, c.label, list, function () { return c.id === 'aerodrome' ? adHtml(list, kw) : trier(list).map(function (r) { return strip(r, kw); }).join(''); });
     });
-    res.innerHTML = html || '<div class="empty"><strong>Aucun NOTAM à afficher.</strong>' + ($('#search').value.trim() ? 'Vide la recherche pour retrouver la liste.' : state.filtre || state.hideDone ? 'Change le filtre pour retrouver la liste.' : '') + '</div>';
-    majTout(); markOnMap();
+    return html || '<div class="empty"><strong>Aucun NOTAM à afficher.</strong>' + ($('#search').value.trim() ? 'Vide la recherche pour retrouver la liste.' : state.filtre || state.hideDone ? 'Change le filtre pour retrouver la liste.' : '') + '</div>';
   }
   function updateStatus() {
     var st = $('#status');
@@ -2591,7 +2660,7 @@ html.fullmap .toMap { display: none; }
   $('#catTout').addEventListener('click', function () {
     var l = groupes(), o = l.some(function (g) { return g.classList.contains('ouvert'); });
     state.ouv.clear(); if (!o) l.forEach(function (g) { state.ouv.add(g.getAttribute('data-cat')); });
-    saveCats(); renderListe();
+    catPlier();
   });
   $('#triBtn').addEventListener('click', function () { triMenu($('#triMenu').hidden); });
   $('#triMenu').addEventListener('click', function (e) {
@@ -2671,8 +2740,11 @@ html.fullmap .toMap { display: none; }
       var r = mc.getBoundingClientRect(), on = !mc.hidden && !mc.classList.contains('peek') && r.bottom < 0;
       b.classList.toggle('on', on); b.setAttribute('aria-hidden', on ? 'false' : 'true'); b.tabIndex = on ? 0 : -1;
     }
-    window.addEventListener('scroll', function () { if (!tick) tick = requestAnimationFrame(function () { upd(); }); }, { passive: true });
-    window.addEventListener('resize', upd);
+    window.addEventListener('scroll', function () { if (!tick) tick = requestAnimationFrame(function () { upd(); catColle(); }); }, { passive: true });
+    window.addEventListener('resize', function () {
+      document.querySelectorAll('#results .colle').forEach(function (h) { h.classList.remove('colle'); h.style.height = ''; });
+      upd(); catColle();
+    });
     b.addEventListener('click', function () { mc.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   })();
   initMap(); bmUiInit();
