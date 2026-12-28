@@ -130,7 +130,6 @@ button, input, textarea { font: inherit; color: inherit; letter-spacing: inherit
 .msg.err { background: var(--err-bg); color: var(--err); }
 .msg.busy { background: var(--accent-soft); }
 
-.catbar { display: grid; gap: 12px; }
 /* Route envoyée par la carte Navigation */
 .rtbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
 .rtbar .rt-ico { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: color-mix(in srgb, var(--rt, #d0109a) 14%, transparent); color: var(--rt, #d0109a); }
@@ -140,23 +139,6 @@ button, input, textarea { font: inherit; color: inherit; letter-spacing: inherit
 .rtbar .rt-t small { font-size: 12.5px; color: var(--muted); }
 .mroute { fill: none; stroke: var(--rt, #d0109a); stroke-width: 3px; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; opacity: .9; pointer-events: none; }
 .mroute.halo { stroke: var(--surface); stroke-width: 6px; opacity: .8; }
-.catbar-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; }
-.cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; }
-.cbtn {
-  --tone: var(--t-grey); display: grid; gap: 2px; align-content: start; padding: 14px 16px; text-align: left; cursor: pointer; min-width: 0;
-  background: var(--surface); border: 0; border-radius: 18px; box-shadow: var(--shadow); transition: transform .15s, box-shadow .2s, opacity .2s;
-}
-.cbtn:hover { box-shadow: var(--shadow-hover); }
-.cbtn:active { transform: scale(.98); }
-.cbtn.red { --tone: var(--t-red); } .cbtn.amber { --tone: var(--t-amber); } .cbtn.slate { --tone: var(--t-slate); }
-.cbtn.ink { --tone: var(--t-ink); } .cbtn.violet { --tone: var(--t-violet); } .cbtn.brown { --tone: var(--t-brown); }
-.cbtn.blue { --tone: var(--t-blue); } .cbtn.green { --tone: var(--t-green); } .cbtn.grey { --tone: var(--t-grey); }
-.cbtn .n { font-size: 30px; line-height: 1.05; font-weight: 700; letter-spacing: -.03em; color: var(--tone); font-variant-numeric: tabular-nums; }
-.cbtn .l { font-size: 13px; font-weight: 500; color: var(--muted); line-height: 1.25; overflow-wrap: break-word; hyphens: manual; }
-.cbtn[aria-pressed="false"] { opacity: .5; }
-.cbtn .n { transition: transform .35s var(--spring); }
-.cbtn[aria-pressed="false"] .n { text-decoration: line-through; text-decoration-thickness: 2px; transform: scale(.88); }
-
 .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
 .controls .field { flex: 1 1 240px; display: grid; gap: 6px; min-width: 0; }
 input[type="search"] {
@@ -164,7 +146,6 @@ input[type="search"] {
   -webkit-appearance: none; appearance: none;
 }
 input[type="search"]::placeholder { color: var(--muted); opacity: .8; }
-.controls .btn { height: 44px; }
 .tri { flex: none; }
 .controls .tri-btn { position: relative; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink); cursor: pointer; }
 .tri-btn svg { width: 19px; height: 19px; }
@@ -186,7 +167,6 @@ input[type="search"]::placeholder { color: var(--muted); opacity: .8; }
 @keyframes triIn { from { opacity: 0; transform: scale(.94) translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .tri-menu { animation: none; } }
 .status { font-size: 13.5px; color: var(--muted); min-height: 1.4em; margin: 0; }
-#copyfb { width: 100%; min-height: 110px; font-family: var(--font-mono); font-size: 12px; background: var(--surface); border: 0; border-radius: 12px; padding: 12px; box-shadow: inset 0 0 0 1px var(--line); }
 .disclaimer { margin: 0; font-size: 13px; color: var(--muted); max-width: 80ch; text-wrap: pretty; }
 
 .group { --tone: var(--t-grey); --tone-bg: var(--t-grey-bg); display: grid; gap: 0; }
@@ -293,7 +273,7 @@ body { background-color: var(--bg); background-image: radial-gradient(60% 45% at
 :root { --encoche: env(safe-area-inset-top, 0px); }
 :root.encadre { --encoche: 0px; }
 body::before { content: ""; position: fixed; top:0;right:0;bottom:auto;left:0; height: var(--encoche); z-index: 10; background: var(--bg); }
-.drop, .nfbar, .empty, .cbtn, .controls {
+.drop, .nfbar, .empty, .controls {
   background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px);
   box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 1px var(--glass-edge), var(--shadow);
 }
@@ -305,9 +285,8 @@ body::before { content: ""; position: fixed; top:0;right:0;bottom:auto;left:0; h
 .addnote { background: var(--accent-soft); }
 .loaded li, .mark, .group > h2 span { background: var(--pill); }
 .loaded li.file { background: var(--ok-bg); }
-.controls { position: sticky; top: calc(var(--encoche) + 8px); z-index: 5; align-items: center; gap: 8px; padding: 8px; border-radius: 22px; }
+.controls { position: relative; z-index: 5; align-items: center; gap: 8px; padding: 8px; border-radius: 22px; }
 .controls .field { flex: 1 1 120px; }
-.controls .btn { height: 40px; }
 input[type="search"] {
   height: 40px; padding: 0 14px 0 38px; border-radius: 14px; background-color: var(--glass-card); box-shadow: inset 0 0 0 1px var(--glass-edge);
   background-repeat: no-repeat; background-position: 12px 50%; background-size: 17px;
@@ -317,9 +296,7 @@ input[type="search"]:focus { outline: none; box-shadow: inset 0 0 0 1px var(--ac
 
 /* Animations au toucher : ressort au relâchement, léger enfoncement à l'appui */
 .btn, .strip { transition: transform .5s var(--spring), background-color .2s, box-shadow .25s, opacity .3s, filter .2s; }
-.cbtn { transition: transform .45s var(--spring), opacity .35s var(--ease), box-shadow .25s; will-change: transform; }
 .btn:active { transform: scale(.93); transition: transform .12s var(--ease), background-color .2s; }
-.cbtn:active { transform: scale(.94); transition: transform .12s var(--ease); }
 .strip:active { transform: scale(.992); transition: transform .12s var(--ease), background-color .3s, opacity .3s; }
 @keyframes pop { 0% { transform: scale(1); } 35% { transform: scale(.92); } 70% { transform: scale(1.05); } 100% { transform: scale(1); } }
 @keyframes checkpop { 0% { transform: scale(.5); opacity: 0; } 60% { transform: scale(1.18); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
@@ -341,7 +318,7 @@ input[type="search"]:focus { outline: none; box-shadow: inset 0 0 0 1px var(--ac
 .mapcard.peek .mapfold { flex: 1 1 auto; min-height: 0; }
 .mapcard.peek .mapfoldin { display: flex; flex-direction: column; height: 100%; }
 .mapcard.peek .mapview { flex: 1 1 auto; height: auto; min-height: 0; }
-.mapcard.peek .mapfilters, .mapcard.peek .maplegend, .mapcard.peek #mapToggle { display: none; }
+.mapcard.peek .mapfilters, .mapcard.peek #mapToggle { display: none; }
 .mapcard.peek .maphead { padding: 10px 12px 6px; }
 .mapcard.peek .maphead h2 { font-size: 16px; }
 body { transition: padding .42s var(--ease); }
@@ -383,9 +360,6 @@ body.peeking { padding-bottom: calc(46vh + 16px); }
 .mapzoom { position: absolute; right: 10px; top: 10px; display: grid; gap: 6px; }
 .mapzoom button { width: 38px; height: 38px; border: 0; border-radius: 12px; font: 600 20px/1 var(--font); color: var(--ink); background: var(--glass-card); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: inset 0 0 0 1px var(--glass-edge), 0 1px 3px rgba(0,0,0,.10), 0 4px 14px rgba(0,0,0,.10); cursor: pointer; transition: transform .4s var(--spring); }
 .mapzoom button:active { transform: scale(.88); transition: transform .12s var(--ease); }
-.maplegend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0 16px 12px; color: var(--muted); font-size: 12.5px; }
-.maplegend span { display: inline-flex; align-items: center; gap: 6px; }
-.maplegend svg { width: 22px; height: 14px; }
 .msea { fill: var(--fill); }
 .mland { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .mcoast { fill: none; stroke: var(--line-strong); stroke-width: 1px; vector-effect: non-scaling-stroke; stroke-dasharray: 2px 3px; }
@@ -438,12 +412,10 @@ body.peeking { padding-bottom: calc(46vh + 16px); }
   .cols > .body { padding-inline: 16px; }
   .cols > .when { padding-top: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
   .cols > .when .k:nth-of-type(2) { margin-top: 0; }
-  .cats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sumc { padding-inline: 14px; }
   .sumc .snip { display: none; }
 }
-@media (max-width: 340px) { .controls .btn { padding: 0 12px; } .controls .field { flex-basis: 80px; } .cbtn .l { font-size: 12px; letter-spacing: -.02em; } }
-@media (prefers-reduced-motion: reduce) { .fold, .sumrow, .strip, .btn, .cbtn { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .fold, .sumrow, .strip, .btn { transition: none; } }
 </style>
 <style id="charte">
 /* Charte « instrument » (voir index.html) */
@@ -593,7 +565,7 @@ h1,h2{font-family:var(--font-display);letter-spacing:-.025em}
 .mapcard.full .mapfold { flex: 1 1 auto; min-height: 0; grid-template-rows: 1fr; }
 .mapcard.full .mapfoldin { display: flex; flex-direction: column; height: 100%; }
 .mapcard.full .mapview { flex: 1 1 auto; height: auto; min-height: 0; margin: 0 8px 8px; border-radius: 20px; }
-.mapcard.full .maplegend, .mapcard.full #mapToggle, .mapcard.full .peekbtns { display: none !important; }
+.mapcard.full #mapToggle, .mapcard.full .peekbtns { display: none !important; }
 .mapcard.full .maphead { padding: 12px 16px 8px; }
 .mapcard.full .maphead h2::after { content: " · plein écran"; color: var(--muted); font-weight: 500; font-size: 14px; letter-spacing: 0; }
 .mapcard.full .mapzoom button { animation: fsBtn .5s var(--spring) both; }
@@ -640,10 +612,10 @@ html.fullmap .toMap { display: none; }
 .mp-body .mp-note { margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
 .mp-body .mp-warn { color: var(--t-red); }
 .mp-foot { display: flex; align-items: center; gap: 8px; padding: 8px 12px 12px 18px; border-top: 1px solid var(--line); }
-.mp-dots { display: inline-flex; gap: 5px; margin-right: auto; }
-.mp-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--fill-2); transition: width .35s var(--spring), background .25s; }
+.mp-dots { display: inline-flex; gap: 5px; margin-right: auto; min-width: 0; overflow: hidden; }
+.mp-dots i { flex: none; width: 6px; height: 6px; border-radius: 3px; background: var(--fill-2); transition: width .35s var(--spring), background .25s; }
 .mp-dots i.on { width: 16px; background: var(--c, var(--accent)); }
-.mp-go { margin-left: auto; border: 0; padding: 7px 14px; border-radius: 999px; font: 600 13px/1 var(--font); color: var(--accent); background: var(--accent-soft); cursor: pointer; transition: transform .4s var(--spring), filter .2s; }
+.mp-go { flex: none; margin-left: auto; white-space: nowrap; border: 0; padding: 7px 14px; border-radius: 999px; font: 600 13px/1 var(--font); color: var(--accent); background: var(--accent-soft); cursor: pointer; transition: transform .4s var(--spring), filter .2s; }
 .mp-go:hover { filter: brightness(.96); }
 .mp-go:active { transform: scale(.94); transition: transform .1s var(--ease); }
 .mpop.red { --c: var(--t-red); } .mpop.amber { --c: var(--t-amber); } .mpop.slate { --c: var(--t-slate); } .mpop.ink { --c: var(--t-ink); }
@@ -667,6 +639,95 @@ html.fullmap .toMap { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .mpop, .mpop.out, .mp-page, .mapcard.full .mapzoom button, .mshape.sel .f, .mtap { animation: none !important; }
   .mfull .c, .mp-dots i { transition: none !important; }
+}
+</style>
+<style id="categories">
+/* Catégories : une ligne par catégorie dans la liste elle-même, qui s'ouvre sur place. En cours de lecture, sa ligne se resserre en pastille en haut de l'écran (.colle, posé par catColle). */
+.cat-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -10px 0 -12px; }
+.cat-tete[hidden] { display: none; }
+.cat-tete h2 { margin: 0; font-size: 24px; line-height: 1.2; }
+.cat-tout { min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font: 500 15px/1 var(--font); cursor: pointer; }
+#results.anime { overflow-anchor: none; }
+.group { grid-template-columns: minmax(0, 1fr); --rh: 0px; --rb: 0px; scroll-margin-top: calc(var(--encoche) + 8px); }
+.group:first-child, .group.ouvert + .group { --rh: 18px; }
+.group:last-child, .group.ouvert { --rb: 18px; }
+.group + .group { margin-top: 0; }
+.group:not(.ouvert) + .group .cat-l::before { content: ""; position: absolute; top: 0; left: 16px; right: 16px; height: 1px; background: var(--line); transition: opacity .2s; }
+.group:not(.ouvert) + .group .colle .cat-l::before { opacity: 0; }
+.group > h2 { position: sticky; top: calc(var(--encoche) + 8px); z-index: 4; display: block; margin: 0; font-size: inherit; letter-spacing: 0; pointer-events: none; }
+.group > h2::before { display: none; }
+.group > h2 span { margin: 0; padding: 0; border-radius: 0; background: none; color: inherit; font: inherit; }
+.cat-l { position: relative; box-sizing: border-box; display: flex; align-items: center; width: 100%; min-height: 52px; padding: 8px 14px 8px 16px; border: 0; border-radius: var(--rh) var(--rh) var(--rb) var(--rb); background: var(--surface); color: var(--ink); font: 600 16px/1.25 var(--font); letter-spacing: -.011em; text-align: left; cursor: pointer; pointer-events: auto;
+  transition: width .5s var(--ease), min-height .5s var(--ease), margin .5s var(--ease), border-radius .4s var(--ease), background-color .35s, box-shadow .35s; }
+.cat-l i { flex: none; width: 10px; height: 10px; margin-right: 11px; border-radius: 50%; background: var(--tone); }
+.group > h2 .cat-n { flex: 1; min-width: 0; }
+.group > h2 .cat-neuf { flex: none; max-width: 130px; margin-left: 11px; padding: 3px 9px; border-radius: 980px; overflow: hidden; background: var(--neuf-bg); color: var(--neuf); font-size: 12.5px; white-space: nowrap; transition: max-width .4s var(--ease), margin .4s var(--ease), padding .4s var(--ease), opacity .2s; }
+.group > h2 .cat-nb { flex: none; margin-left: 11px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.cat-l svg { flex: none; width: 18px; height: 18px; margin-left: 11px; color: var(--muted); transition: transform .42s var(--ease); }
+.ouvert .cat-l svg { transform: rotate(180deg); }
+.cat-l:disabled { color: var(--muted); font-weight: 500; cursor: default; }
+.cat-l:disabled svg { visibility: hidden; }
+.cat-l:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.colle .cat-l { width: var(--large, 100%); min-height: 44px; margin-inline: calc((100% - var(--large, 100%)) / 2); border-radius: 22px; background: var(--surface); background: color-mix(in srgb, var(--surface) 80%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 1px var(--line), 0 8px 26px rgba(0,0,0,.16); }
+.group > .colle .cat-n { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.group > .colle .cat-neuf { max-width: 0; margin-left: 0; padding-inline: 0; opacity: 0; }
+.cat-l.mesure { position: absolute; visibility: hidden; width: max-content; margin: 0; transition: none; }
+.cat-l.mesure .cat-neuf { transition: none; }
+.cat-c { padding: 14px 0 6px; }
+.cat-c.bouge { clip-path: inset(0 -24px); pointer-events: none; }
+.strip { scroll-margin-top: calc(var(--encoche) + 72px); }
+@media (prefers-reduced-motion: reduce) { .cat-l, .cat-l::before, .cat-l svg, .group > h2 .cat-neuf { transition: none; } }
+
+#status:empty { position: absolute; }
+/* Sélection des catégories, au bord droit pendant la lecture : une fine barre de points. Sous le doigt (.sortie), la page se floute et les noms apparaissent, de plus en plus gros à l'approche du doigt. --h : hauteur d'une ligne ouverte ; --z : grossissement d'une ligne, --p : sa proximité de 0 à 1 (posés par le script). */
+.rail { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 45; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .3s; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.rail.la { opacity: 1; }
+body.peeking .rail, html.fullmap .rail { display: none; }
+.rail-fond { position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: 0; background: linear-gradient(to left, color-mix(in srgb, var(--bg) 62%, transparent), color-mix(in srgb, var(--bg) 46%, transparent) 220px, color-mix(in srgb, var(--bg) 16%, transparent) 440px); -webkit-backdrop-filter: blur(7px) saturate(130%); backdrop-filter: blur(7px) saturate(130%); transition: opacity .32s var(--ease); touch-action: none; }
+.rail-l { position: absolute; top: 50%; right: max(2px, env(safe-area-inset-right, 0px)); box-sizing: border-box; width: 13px; padding: 5px 0; transform: translateY(-50%); transition: right .38s var(--ease); }
+.rail-l::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 7px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line), 0 4px 16px rgba(0,0,0,.12); transition: opacity .25s; }
+.rail-l button { position: relative; display: flex; align-items: center; justify-content: flex-end; width: 100%; height: 14px; padding: 0 3px 0 0; border: 0; background: none; color: var(--ink); font: 600 15px/1.2 var(--font); letter-spacing: -.012em; white-space: nowrap; cursor: pointer; touch-action: none; pointer-events: none; transition: height .38s var(--ease); }
+.rail-l b { position: absolute; right: 26px; font-size: 28px; font-weight: 600; opacity: 0; transform: translateX(26px) scale(var(--z, .54)); transform-origin: 100% 50%; transition: opacity .2s, transform .22s var(--ease); }
+.rail-l b span { margin-left: .5em; color: var(--muted); font-size: .8em; font-weight: 500; font-variant-numeric: tabular-nums; }
+.rail-l i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ton); opacity: .5; transform: scale(.75); transition: transform .22s var(--ease), opacity .25s; }
+.rail-l .lu i { opacity: 1; transform: scale(1.25); }
+.rail-prise { position: absolute; top: 50%; right: 0; width: 28px; height: var(--hp, 150px); padding: 0; border: 0; background: none; transform: translateY(-50%); cursor: pointer; touch-action: none; pointer-events: none; }
+.rail.la .rail-prise { pointer-events: auto; }
+.rail-prise:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 14px; }
+.rail.sortie .rail-fond { opacity: 1; pointer-events: auto; }
+.rail.sortie .rail-prise { display: none; }
+.rail.sortie .rail-l { right: max(16px, env(safe-area-inset-right, 0px)); padding: 0; }
+.rail.sortie .rail-l::before { opacity: 0; }
+.rail.sortie .rail-l button { height: var(--h); outline: none; }
+.rail.sortie .rail-l b { opacity: calc(.3 + .7 * var(--p, 0)); transform: scale(var(--z, .54)); }
+.rail.sortie .rail-l i { opacity: calc(.4 + .6 * var(--p, 0)); transform: scale(calc(.9 + .9 * var(--p, 0))); }
+.rail.sortie ~ .toMap { opacity: 0; visibility: hidden; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .rail, .rail *, .rail-l::before { transition: none; } }
+
+/* Carte : ses filtres sont posés dessus. Sur téléphone, il reste au moins 150 px autour d'elle, plus la barre de la flèche, pour faire défiler la page ; plus large que la liste sur ordinateur */
+.mapcard:not(.full):not(.peek) .mapview { height: 66vh; height: clamp(280px, min(70svh, 100svh - 190px), 620px); margin: 0; border-radius: 0; }
+.mapfoldin { position: relative; }
+.mapview { will-change: transform; }   /* dessin gardé en mémoire : la carte s'ouvre et se ferme sans être redessinée à chaque image */
+.mapcard { scroll-margin-top: calc(var(--encoche) + 8px); margin-bottom: 0; }
+.mapcard:not(.full):not(.peek) .maphead { display: none; }
+/* flèche sous la carte : la ferme ou la rouvre ; fermée, la ligne porte le nom « Carte » */
+.map-pli { display: flex; align-items: center; justify-content: center; width: 100%; height: 40px; padding: 0; border: 0; background: none; color: var(--ink); font: 600 16px/1 var(--font); letter-spacing: -.011em; cursor: pointer; transition: height .45s var(--ease); }
+.map-pli span { max-width: 0; overflow: hidden; line-height: 1.4; opacity: 0; transition: max-width .45s var(--ease), margin .45s var(--ease), opacity .3s; }
+.map-pli svg { width: 22px; height: 22px; color: var(--muted); transform: rotate(180deg); transition: transform .45s var(--ease); }
+.shut .map-pli { height: 52px; }
+.shut .map-pli span { max-width: 80px; margin-right: 7px; opacity: 1; }
+.shut .map-pli svg { transform: none; }
+.map-pli:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 20px; }
+@media (prefers-reduced-motion: reduce) { .map-pli, .map-pli span, .map-pli svg { transition: none; } }
+.mapfilters { position: absolute; top: 0; left: 0; right: 0; z-index: 3; padding: 10px 12px 14px; scroll-padding-inline: 12px; }
+.mapcard.full .mapfilters { left: 8px; right: 8px; }
+.mapfilters .mchip { height: 34px; background: var(--surface); background: color-mix(in srgb, var(--c, var(--t-grey)) 13%, var(--surface)); }
+.mapfilters .mchip[aria-pressed="false"], .mapfilters .mchip.nf { background: var(--surface); }
+.mapfilters .mchip.nf[aria-pressed="true"] { background: var(--accent); }
+.mapcard:not(.peek) .mapzoom { top: 54px; }
+@media (min-width: 1100px) {
+  .mapcard:not(.full):not(.peek) { --l: min(100vw - 48px, 1400px); width: var(--l); margin-left: calc((100% - var(--l)) / 2); }
+  .mapcard:not(.full):not(.peek) .mapview { height: clamp(380px, 68vh, 860px); }
 }
 </style>
 
@@ -739,16 +800,28 @@ html.fullmap .toMap { display: none; }
     <button class="btn small" type="button" id="rtOnly" aria-pressed="false">Seulement ma route</button>
   </section>
 
-  <section class="catbar" aria-label="Catégories">
-    <div class="catbar-head">
-      <span class="label">Catégories affichées</span>
-      <div class="btnrow">
-        <button class="btn small" type="button" id="bHideDone" aria-pressed="false">Masquer les NOTAM grisés</button>
-        <button class="btn small" type="button" id="bAll">Tout afficher</button>
-        <button class="btn small" type="button" id="bNone">Tout masquer</button>
-      </div>
+  <section class="mapcard" id="mapcard" hidden aria-label="Carte des NOTAM">
+    <div class="maphead">
+      <h2>Carte</h2>
+      <span class="status" id="mapcount" style="margin:0"></span>
+      <span class="peekbtns"><button class="btn small" type="button" id="peekFull">Carte entière</button><button class="btn small" type="button" id="peekClose" aria-label="Fermer la carte flottante">✕</button></span>
     </div>
-    <div class="cats" id="cats" role="group" aria-label="Afficher ou masquer une catégorie"></div>
+    <div class="mapfold"><div class="mapfoldin">
+      <div class="mapfilters" id="mapfilters" role="group" aria-label="Filtrer la carte"></div>
+      <div class="mapview" id="mapview">
+        <svg id="msvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Carte de France avec les NOTAM"></svg>
+        <div class="mapzoom"><button type="button" id="mFull" class="mfull" aria-label="Carte en plein écran" aria-pressed="false" title="Plein écran"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="c" d="M4 9V4h5"/><path class="c" d="M20 9V4h-5"/><path class="c" d="M4 15v5h5"/><path class="c" d="M20 15v5h-5"/></svg></button><button type="button" id="mZin" aria-label="Zoomer">+</button><button type="button" id="mZout" aria-label="Dézoomer">−</button><button type="button" id="mHome" aria-label="Recentrer" style="font-size:15px">⌖</button><button type="button" id="bBase" aria-label="Fond de carte" aria-pressed="false" aria-expanded="false" title="Fond de carte"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 16.5 9 5 9-5"/></svg></button></div>
+        <div class="basebar" id="basebar">
+        <label class="baserow"><input type="checkbox" id="baseOn" disabled> <span>Afficher le fond de carte</span></label>
+        <div class="baserow"><span id="baseName" class="basename">Aucun fichier</span><button class="btn small" type="button" id="baseChoose">Choisir un fichier .mbtiles</button><button class="btn small" type="button" id="baseRemove" hidden>Retirer</button></div>
+        <label class="baserow" id="baseOpRow" hidden><span>Opacité</span><input type="range" id="baseOp" min="20" max="100" value="100" aria-label="Opacité du fond de carte"></label>
+        <p class="basemsg" id="baseMsg" role="status"></p>
+        <input type="file" id="baseFile" hidden>
+      </div>
+        <div class="mpop" id="mpop" role="dialog" aria-label="NOTAM sur la carte" hidden></div>
+      </div>
+    </div></div>
+    <button class="map-pli" type="button" id="mapToggle" aria-expanded="true" aria-controls="mapview" aria-label="Fermer la carte"><span>Carte</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button>
   </section>
 
   <div class="controls">
@@ -768,49 +841,25 @@ html.fullmap .toMap { display: none; }
         <button type="button" role="menuitemcheckbox" data-filtre="neufs">Nouveaux du jour<span class="neuf"></span></button>
         <button type="button" role="menuitemcheckbox" data-filtre="ajouts">Apparus dans la journée<span class="neuf ajout"></span></button>
         <button type="button" role="menuitemcheckbox" data-filtre="sept">7 derniers jours<span class="neuf nb"></span></button>
+        <hr>
+        <button type="button" role="menuitemcheckbox" id="bHideDone">Masquer les NOTAM grisés<span class="neuf nb"></span></button>
       </div>
     </div>
-    <button class="btn primary" type="button" id="bCopy">Copier la liste</button>
   </div>
   <p class="status" id="status" role="status"></p>
-  <textarea id="copyfb" readonly hidden aria-label="Liste à copier"></textarea>
-
-  <section class="mapcard" id="mapcard" hidden aria-label="Carte des NOTAM">
-    <div class="maphead">
-      <h2>Carte</h2>
-      <span class="status" id="mapcount" style="margin:0"></span>
-      <button class="btn small" type="button" id="mapToggle" aria-pressed="true">Masquer</button>
-      <span class="peekbtns"><button class="btn small" type="button" id="peekFull">Carte entière</button><button class="btn small" type="button" id="peekClose" aria-label="Fermer la carte flottante">✕</button></span>
-    </div>
-    <div class="mapfold"><div class="mapfoldin">
-      <div class="mapfilters" id="mapfilters" role="group" aria-label="Filtrer la carte"></div>
-      <div class="mapview" id="mapview">
-        <svg id="msvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Carte de France avec les NOTAM"></svg>
-        <div class="mapzoom"><button type="button" id="mFull" class="mfull" aria-label="Carte en plein écran" aria-pressed="false" title="Plein écran"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="c" d="M4 9V4h5"/><path class="c" d="M20 9V4h-5"/><path class="c" d="M4 15v5h5"/><path class="c" d="M20 15v5h-5"/></svg></button><button type="button" id="mZin" aria-label="Zoomer">+</button><button type="button" id="mZout" aria-label="Dézoomer">−</button><button type="button" id="mHome" aria-label="Recentrer" style="font-size:15px">⌖</button><button type="button" id="bBase" aria-label="Fond de carte" aria-pressed="false" aria-expanded="false" title="Fond de carte"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 16.5 9 5 9-5"/></svg></button></div>
-        <div class="basebar" id="basebar">
-        <label class="baserow"><input type="checkbox" id="baseOn" disabled> <span>Afficher le fond de carte</span></label>
-        <div class="baserow"><span id="baseName" class="basename">Aucun fichier</span><button class="btn small" type="button" id="baseChoose">Choisir un fichier .mbtiles</button><button class="btn small" type="button" id="baseRemove" hidden>Retirer</button></div>
-        <label class="baserow" id="baseOpRow" hidden><span>Opacité</span><input type="range" id="baseOp" min="20" max="100" value="100" aria-label="Opacité du fond de carte"></label>
-        <p class="basemsg" id="baseMsg" role="status"></p>
-        <input type="file" id="baseFile" hidden>
-      </div>
-        <div class="mpop" id="mpop" role="dialog" aria-label="NOTAM sur la carte" hidden></div>
-      </div>
-      <div class="maplegend">
-        <span><svg viewBox="0 0 22 14"><path d="M3 11L8 3L19 5L16 12Z" fill="var(--t-amber)" fill-opacity=".25" stroke="var(--t-amber)" stroke-width="2"/></svg>Contour exact du NOTAM</span>
-        <span><svg viewBox="0 0 22 14"><ellipse cx="11" cy="7" rx="8" ry="5.5" fill="var(--t-violet)" fill-opacity=".25" stroke="var(--t-violet)" stroke-width="2"/></svg>Cercle (centre et rayon du NOTAM)</span>
-        <span><svg viewBox="0 0 22 14"><circle cx="11" cy="7" r="5.5" fill="var(--surface)" stroke="var(--t-grey)" stroke-width="1.8"/><circle cx="11" cy="7" r="2" fill="var(--t-grey)"/></svg>Position seule (sans contour)</span>
-      </div>
-    </div></div>
-  </section>
-
+  <div class="cat-tete" id="catTete" hidden><h2>Catégories</h2><button class="cat-tout" type="button" id="catTout"></button></div>
   <div id="results"></div>
 
 
   <p class="legal">Mentions légales : outil d’aide à la lecture, non officiel. Seul le briefing du site officiel (SOFIA-Briefing, SIA) fait foi. L’auteur décline toute responsabilité en cas d’erreur, d’omission ou de bug, notamment sur un vol réel ; le commandant de bord reste seul responsable de la préparation de son vol.</p>
-  <p class="ver" id="ver">EasyBrief · version 130 · 28 déc. 2026<span id="verMotion"></span></p>
+  <p class="ver" id="ver">EasyBrief · version 131 · 28 déc. 2026<span id="verMotion"></span></p>
 </div>
 
+<nav class="rail" id="rail" aria-label="Changer de catégorie" hidden>
+  <div class="rail-fond" id="railFond"></div>
+  <div class="rail-l" id="railL" aria-hidden="true"></div>
+  <button type="button" class="rail-prise" id="railPrise" aria-expanded="false" aria-label="Changer de catégorie"></button>
+</nav>
 <button type="button" class="toMap" id="toMap" aria-hidden="true" tabindex="-1">↑ Carte</button>
 <script src="notam-core.js"></script>
 <script src="notam-horaires.js"></script>
@@ -824,13 +873,13 @@ html.fullmap .toMap { display: none; }
     get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* stockage indisponible */ } }
   };
-  var KEY = 'tri-notam-cats-v3';
-  var state = { off: new Set(), done: new Set(), pinned: new Set(), changed: new Set(), jours: [], ajouts: new Set(), filtre: '', tri: '', known: new Map(), notes: new Map(), hideDone: false, last: null, fileName: '', pages: 0 };
+  var KEY = 'eb_notam_ouvertes', KEY_CARTE = 'eb_notam_carte_off';
+  var state = { ouv: new Set(), done: new Set(), pinned: new Set(), changed: new Set(), jours: [], ajouts: new Set(), filtre: '', tri: '', known: new Map(), notes: new Map(), hideDone: false, last: null, fileName: '', pages: 0 };
   var keyOf = C.keyOf, hashOf = function (it) { return it._h || (it._h = C.fingerprint(it)); };
   (function () {
     var raw = store.get(KEY);
     if (!raw) return;
-    try { var arr = JSON.parse(raw); if (Array.isArray(arr)) arr.forEach(function (id) { state.off.add(id); }); } catch (e) { /* ignoré */ }
+    try { var arr = JSON.parse(raw); if (Array.isArray(arr)) arr.forEach(function (id) { state.ouv.add(id); }); } catch (e) { /* ignoré */ }
   })();
   /* Tri de la liste, retenu sur l'appareil. Le filtre ne l'est pas : à l'ouverture, tous les NOTAM sont là. */
   var KEY_TRI = 'eb_notam_tri', TRIS = {
@@ -847,7 +896,7 @@ html.fullmap .toMap { display: none; }
   function estAjout(r) { return state.ajouts.has(keyOf(r.item)); }
   function estRecent(r) { var j = state.jours[0], d = debutJour(r); return estNeuf(r) || !!j && d >= new Date(Date.parse(j) - 7 * 864e5).toISOString().slice(0, 10) && d <= state.jours[state.jours.length - 1]; }
   var FILTRES = { neufs: { f: estNeuf, t: 'nouveaux du jour' }, ajouts: { f: estAjout, t: 'apparus dans la journée' }, sept: { f: estRecent, t: '7 derniers jours' } };
-  function saveCats() { store.set(KEY, JSON.stringify(Array.from(state.off))); }
+  function saveCats() { store.set(KEY, JSON.stringify(Array.from(state.ouv))); }
 
   function matchSearch(r, q) {
     if (!q) return true;
@@ -925,7 +974,7 @@ html.fullmap .toMap { display: none; }
   }
   function visible() {
     var q = $('#search').value.trim().toLowerCase();
-    return eff().filter(function (r) { return !(state.filtre && !FILTRES[state.filtre].f(r)) && !state.off.has(r.cat.id) && !(state.hideDone && state.done.has(keyOf(r.item))) && matchSearch(r, q); });
+    return eff().filter(function (r) { return !(state.filtre && !FILTRES[state.filtre].f(r)) && !(state.hideDone && state.done.has(keyOf(r.item))) && matchSearch(r, q); });
   }
   function placeName(it) {
     var m = /^[A-Z]{2}[A-Z0-9]{2}\s+(.+)$/.exec(it.place || '');
@@ -988,14 +1037,11 @@ html.fullmap .toMap { display: none; }
       '</div></div></div></article>';
   }
 
-  function adHtml(vis, kw, c) {
-    var list = vis.filter(function (r) { return r.cat.id === 'aerodrome'; });
-    if (!list.length) return '';
-    return '<section class="group ' + c.tone + '"><h2>' + esc(c.label) + '<span>' + list.length + '</span></h2>' +
-      C.adGroups(list).map(function (g) {
-        return '<div class="adblock"><h3>' + esc(g.place) + (g.role ? '<small>' + esc(g.role.charAt(0) + g.role.slice(1).toLowerCase()) + '</small>' : '') + '</h3>' +
-          trier(g.items).map(function (r) { return strip(r, kw); }).join('') + '</div>';
-      }).join('') + '</section>';
+  function adHtml(list, kw) {
+    return C.adGroups(list).map(function (g) {
+      return '<div class="adblock"><h3>' + esc(g.place) + (g.role ? '<small>' + esc(g.role.charAt(0) + g.role.slice(1).toLowerCase()) + '</small>' : '') + '</h3>' +
+        trier(g.items).map(function (r) { return strip(r, kw); }).join('') + '</div>';
+    }).join('');
   }
   function renderLoaded(a) {
     var items = [];
@@ -1003,27 +1049,203 @@ html.fullmap .toMap { display: none; }
     if (state.known.size) items.push('<li>Liste non facteurs : ' + state.known.size + ' entrée' + (state.known.size > 1 ? 's' : '') + '</li>');
     $('#loaded').innerHTML = items.join('');
   }
-  function renderCats() {
-    var counts = {};
-    C.CATEGORIES.forEach(function (c) { counts[c.id] = 0; });
-    eff().forEach(function (r) { counts[r.cat.id] += 1; });
-    var box = $('#cats');
-    if (box.children.length !== C.CATEGORIES.length) {
-      box.innerHTML = C.CATEGORIES.map(function (c) {
-        return '<button type="button" class="cbtn ' + c.tone + '" data-cat="' + c.id + '"><span class="n"></span><span class="l">' + esc(c.label) + '</span></button>';
-      }).join('');
-    }
-    C.CATEGORIES.forEach(function (c, k) {
-      var b = box.children[k];
-      b.setAttribute('aria-pressed', state.off.has(c.id) ? 'false' : 'true');
-      var n = b.firstChild; if (n.textContent !== String(counts[c.id])) n.textContent = counts[c.id];
+  /* ---------- Catégories : une ligne chacune, ouverte ou fermée (retenu sur l'appareil). Recherche ou filtre : tout ce qui correspond est ouvert. ---------- */
+  function filtree() { return !!(state.filtre || $('#search').value.trim()); }
+  function catOuverte(id) { return state.ouv.has(id) || filtree(); }
+  function groupeHtml(id, ton, nom, list, corps) {
+    var o = list.length > 0 && catOuverte(id), nv = list.filter(estNeuf).length;
+    return '<section class="group ' + ton + (o ? ' ouvert' : '') + '" data-cat="' + id + '"><h2><button type="button" class="cat-l" aria-expanded="' + o + '"' + (list.length ? '' : ' disabled') + '><i></i><span class="cat-n">' + esc(nom) + '</span>' +
+      (nv && id !== 'neufs' && id !== 'nonfact' ? '<span class="cat-neuf">' + nv + (nv > 1 ? ' nouveaux' : ' nouveau') + '</span>' : '') + '<span class="cat-nb">' + list.length + '</span>' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button></h2>' +
+      (o ? '<div class="cat-c">' + corps() + '</div>' : '') + '</section>';
+  }
+  function groupes() { return Array.prototype.slice.call(document.querySelectorAll('#results > .group')); }
+  function groupe(id) { return groupes().filter(function (g) { return g.getAttribute('data-cat') === id; })[0]; }
+  function hautBarre() { var h = document.querySelector('#results h2'); return h && parseFloat(getComputedStyle(h).top) || 8; }   // où se colle la ligne de la catégorie lue
+  function hautListe() { var h = document.querySelector('#results h2'); return hautBarre() + (h ? h.offsetHeight : 0) + 10; }    // première place libre dessous
+  function majTout() {
+    var l = groupes().filter(function (g) { return !g.querySelector('.cat-l').disabled; });
+    $('#catTete').hidden = !l.length; $('#catTout').hidden = filtree();
+    $('#catTout').textContent = l.some(function (g) { return g.classList.contains('ouvert'); }) ? 'Tout fermer' : 'Tout ouvrir';
+  }
+  /* catégorie en cours de lecture : sa ligne, collée en haut, se resserre autour de son nom (la place qu'elle occupe ne change pas) */
+  function catColle() {
+    var top = hautBarre();
+    groupes().forEach(function (g) {
+      var h = g.firstElementChild, on = g.classList.contains('ouvert') && g.getBoundingClientRect().top < top - 2;
+      if (on === h.classList.contains('colle')) return;
+      if (on) {
+        h.style.height = h.offsetHeight + 'px';
+        var m = h.firstElementChild.cloneNode(true); m.classList.add('mesure'); m.disabled = true;
+        h.classList.add('colle'); h.appendChild(m);
+        h.style.setProperty('--large', Math.min(m.offsetWidth + 6, h.offsetWidth) + 'px'); m.remove();
+      } else { h.classList.remove('colle'); h.style.height = ''; }
     });
+  }
+  /* ouvre ou ferme une catégorie sur place ; seule la partie visible à l'écran est animée */
+  function plier(g, corps, vif) {
+    if (g.fin) g.fin();
+    var h = g.firstElementChild, c = g.querySelector('.cat-c'), res = $('#results'), ouvre = !!corps, doux = !vif && !fsCalm() && !!g.animate, de, a;
+    h.firstElementChild.setAttribute('aria-expanded', ouvre ? 'true' : 'false');
+    if (ouvre) {
+      if (c) c.remove();
+      c = corps; g.appendChild(c); g.classList.add('ouvert');
+      de = 0; a = Math.min(c.offsetHeight, Math.max(0, innerHeight - c.getBoundingClientRect().top));
+      if (!doux || a < 1) return;
+    } else {
+      if (!c) return;
+      res.classList.add('anime');
+      // liste entamée : on retire d'abord ce qui est déjà passé au-dessus, sans que rien ne bouge à l'écran
+      var r = c.getBoundingClientRect(), passe = Math.max(0, h.getBoundingClientRect().bottom - r.top);
+      de = Math.max(0, Math.min(r.bottom, innerHeight) - r.top - passe); a = 0;
+      g.classList.remove('ouvert');
+      if (!doux || r.top > innerHeight || r.bottom < 0) { c.remove(); if (passe) window.scrollBy({ top: -passe, behavior: 'instant' }); res.classList.remove('anime'); return; }
+      if (passe) { c.style.height = de + 'px'; c.style.paddingBlock = '0'; c.firstElementChild.style.marginTop = (-passe + 14) + 'px'; window.scrollBy({ top: -passe, behavior: 'instant' }); }
+    }
+    res.classList.add('anime'); c.classList.add('bouge');
+    var t = { duration: ouvre ? 460 : 380, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' };
+    var an = [c.animate([{ height: de + 'px', paddingBlock: ouvre ? '0' : null }, { height: a + 'px', paddingBlock: ouvre ? null : '0' }].map(function (k) { if (k.paddingBlock === null) delete k.paddingBlock; return k; }), t),
+      c.animate(ouvre ? [{ opacity: 0, transform: 'translateY(-14px)' }, { opacity: 1, transform: 'none' }] : [{ opacity: 1 }, { opacity: 0 }], t)];
+    g.fin = function () {
+      g.fin = null; an.forEach(function (x) { x.onfinish = null; x.cancel(); });
+      c.classList.remove('bouge'); if (!ouvre) c.remove();
+      if (!groupes().some(function (x) { return x.fin; })) res.classList.remove('anime');
+      catColle();
+    };
+    an[0].onfinish = g.fin;
+  }
+  /* applique state.ouv à la liste affichée */
+  function catPlier(vif) {
+    saveCats();
+    var t = document.createElement('template'); t.innerHTML = listeHtml(visible());
+    Array.prototype.forEach.call(t.content.children, function (n) {
+      var g = groupe(n.getAttribute('data-cat')), c = n.querySelector('.cat-c');
+      if (g && !!c !== g.classList.contains('ouvert')) plier(g, c, vif);
+    });
+    majTout(); markOnMap(); catColle();
+  }
+  function catBascule(id) { if (state.ouv.has(id)) state.ouv.delete(id); else state.ouv.add(id); catPlier(); }
+  /* va au début d'une catégorie, en l'ouvrant au besoin */
+  function catAller(id) {
+    var g = groupe(id); if (!g) return;
+    var sens = g.getBoundingClientRect().top > hautBarre() ? 1 : -1;
+    if (!g.classList.contains('ouvert')) { state.ouv.add(id); catPlier(true); }
+    function ecart() { return g.getBoundingClientRect().top - hautBarre() + 4; }
+    function caler() { window.scrollBy({ top: ecart(), behavior: 'instant' }); rail.y = window.pageYOffset; }
+    rail.id = id; caler(); catColle();
+    // les fiches voisines prennent leur vraie hauteur juste après (content-visibility) : on se recale le temps que ça se stabilise, sauf si la page est reprise à la main
+    var fin = Date.now() + 700, pris = false, gestes = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    function main() { pris = true; }
+    gestes.forEach(function (n) { window.addEventListener(n, main, { passive: true }); });
+    requestAnimationFrame(function suite() {
+      if (pris || !g.isConnected || Date.now() > fin) { gestes.forEach(function (n) { window.removeEventListener(n, main); }); return; }
+      if (Math.abs(ecart()) > 1) caler();                                    // sans effet en bas de page
+      requestAnimationFrame(suite);
+    });
+    var c = g.querySelector('.cat-c');
+    if (c && c.animate && !fsCalm()) c.animate([{ opacity: 0, transform: 'translateY(' + 28 * sens + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
+  }
+  /* ---------- Sélection des catégories au bord droit : le doigt glisse sur la liste, au lâcher on va à la catégorie visée. Un simple appui l'ouvre, puis on choisit. ---------- */
+  var rail = { l: [], b: [], w: [], k: 0, sortie: false, id: '', y: -1 };
+  function railLu() {                                                      // rang de la catégorie en cours de lecture
+    var h = hautBarre() + 60, k = 0;
+    if (rail.id && Math.abs(window.pageYOffset - rail.y) < 4) { for (var i = 0; i < rail.l.length; i++) if (rail.l[i] === rail.id) return i; }
+    rail.l.forEach(function (id, i) { var g = groupe(id); if (g && g.getBoundingClientRect().top <= h) k = i; });
+    return k;
+  }
+  function railListe() {
+    var gs = groupes().filter(function (g) { return !g.querySelector('.cat-l').disabled; });
+    rail.l = gs.map(function (g) { return g.getAttribute('data-cat'); });
+    $('#railL').innerHTML = gs.map(function (g) {
+      return '<button type="button" tabindex="-1" style="--ton:' + esc(getComputedStyle(g).getPropertyValue('--tone')) + '"><b>' + esc(g.querySelector('.cat-n').textContent) + '<span>' + g.querySelector('.cat-nb').textContent + '</span></b><i></i></button>';
+    }).join('');
+    rail.b = Array.prototype.slice.call($('#railL').querySelectorAll('button'));
+    if (rail.sortie) railSort(false); else railSuit();
+  }
+  /* la barre suit la lecture ; elle n'est là que lorsque la liste occupe l'écran */
+  function railSuit() {
+    var r = $('#results').getBoundingClientRect(), n = rail.l.length, la = n > 1 && !$('#results').hidden && r.top < innerHeight * .3 && r.bottom > innerHeight * .5;
+    $('#rail').hidden = !n; $('#rail').classList.toggle('la', la || rail.sortie); $('#railPrise').tabIndex = la ? 0 : -1;
+    if (la) { var k = railLu(); rail.b.forEach(function (b, i) { b.classList.toggle('lu', i === k); }); $('#rail').style.setProperty('--hp', n * 14 + 34 + 'px'); }
+  }
+  /* p : position du doigt, en lignes (2,5 = milieu de la 3e). Chaque nom grossit selon sa distance au doigt, sans dépasser le bord gauche. */
+  function railVise(p) {
+    var n = rail.l.length, k = Math.max(0, Math.min(n - 1, Math.floor(p)));
+    p = Math.max(.5, Math.min(n - .5, p));
+    if (k !== rail.k && rail.sortie && navigator.vibrate) navigator.vibrate(6);
+    rail.k = k;
+    rail.b.forEach(function (b, i) {
+      var d = i + .5 - p, q = Math.exp(-d * d / .8), z = Math.min(1 + .85 * q, Math.max(1, (innerWidth - 62) / (rail.w[i] || 1)));
+      b.style.setProperty('--p', (i === k ? 1 : q * .6).toFixed(3)); b.style.setProperty('--z', (z * 15 / 28).toFixed(3));
+      b.classList.toggle('vise', i === k);
+    });
+  }
+  function railSort(on) {
+    var z = $('#rail');
+    if (on && !rail.sortie) {
+      rail.w = rail.b.map(function (b) { return b.firstChild.offsetWidth * 15 / 28; });         // écrits en 28 px puis réduits à 15 : toujours nets une fois grossis
+      rail.h = Math.min(44, Math.floor((innerHeight - 60) / rail.l.length));
+      z.style.setProperty('--h', rail.h + 'px');
+      railVise(railLu() + .5);
+    }
+    rail.sortie = on; z.classList.toggle('sortie', on); $('#railPrise').setAttribute('aria-expanded', on ? 'true' : 'false'); $('#railL').setAttribute('aria-hidden', on ? 'false' : 'true');
+    rail.b.forEach(function (b) { b.tabIndex = on ? 0 : -1; });
+    railSuit();
+  }
+  function railChoisit(k) {
+    var id = rail.l[k]; if (!id) return;
+    railVise(k + .5); clearTimeout(rail.fin);
+    rail.fin = setTimeout(function () { catAller(id); railSort(false); }, fsCalm() ? 0 : 130);             // le temps de voir la ligne choisie
+  }
+  function railInit() {
+    var z = $('#rail'), d = null;
+    function acote(e) {                                                                                 // appui hors des noms : on referme
+      var r = rang(e.clientY); return r < -.3 || r > rail.l.length + .3 || e.clientX < innerWidth - Math.max.apply(null, rail.w) - 90;
+    }
+    function rang(y) { return (y - (z.clientHeight - rail.h * rail.l.length) / 2) / rail.h; }   // ligne sous le doigt, liste ouverte
+    if (window.ResizeObserver) new ResizeObserver(railSuit).observe($('#results'));                        // liste ouverte ou fiches mesurées : sa place à l'écran a changé
+    z.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      clearTimeout(rail.fin);
+      d = { id: e.pointerId, y: e.clientY, sortie: rail.sortie, fond: rail.sortie && acote(e), glisse: false };
+      try { z.setPointerCapture(e.pointerId); } catch (x) { /* ignoré */ }
+      if (!d.sortie) railSort(true); else if (!d.fond) railVise(rang(e.clientY));
+    });
+    z.addEventListener('pointermove', function (e) {
+      if (!d || e.pointerId !== d.id || d.fond) return;
+      if (!d.glisse && Math.abs(e.clientY - d.y) < 7) return;
+      d.glisse = true; railVise(rang(e.clientY));
+    });
+    function lache(e) {
+      if (!d || e.pointerId !== d.id) return;
+      var q = d; d = null;
+      if (e.type === 'pointercancel' || q.fond) railSort(false);
+      else if (q.glisse || q.sortie) railChoisit(rail.k);
+    }
+    z.addEventListener('pointerup', lache); z.addEventListener('pointercancel', lache);
+    z.addEventListener('click', function (e) {                                                          // clavier et lecteur d'écran (le doigt et la souris passent par pointerup)
+      if (e.detail) return;
+      var b = e.target.closest('.rail-l button');
+      if (b) { railChoisit(rail.b.indexOf(b)); $('#railPrise').focus({ preventScroll: true }); }
+      else if (e.target.id === 'railPrise') { railSort(true); rail.b[rail.k].focus({ preventScroll: true }); }
+    });
+    document.addEventListener('keydown', function (e) {
+      if (!rail.sortie) return;
+      if (e.key === 'Escape') { railSort(false); $('#railPrise').focus({ preventScroll: true }); return; }
+      var k = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!k) return;
+      e.preventDefault(); railVise(rail.k + k + .5); rail.b[rail.k].focus({ preventScroll: true });
+    });
+  }
+  function ouvrirPour(key) {                                                // NOTAM demandé depuis la carte : on ouvre sa catégorie
+    var r = visible().filter(function (x) { return keyOf(x.item) === key; })[0]; if (!r) return;
+    var id = state.tri === 'neufs' && estNeuf(r) && r.cat.id !== 'nonfact' ? 'neufs' : r.cat.id;
+    if (!catOuverte(id)) { state.ouv.add(id); saveCats(); renderListe(); }
   }
 
   function updateHideBtn() {
     var b = $('#bHideDone'), n = state.done.size;
-    b.setAttribute('aria-pressed', state.hideDone ? 'true' : 'false');
-    b.textContent = (state.hideDone ? 'Afficher les NOTAM grisés' : 'Masquer les NOTAM grisés') + (n ? ' (' + n + ')' : '');
+    b.setAttribute('aria-checked', state.hideDone ? 'true' : 'false');
+    b.disabled = !n && !state.hideDone; b.querySelector('.neuf').textContent = n;
   }
   function majTri() {
     var l = eff();
@@ -1036,7 +1258,11 @@ html.fullmap .toMap { display: none; }
     document.querySelectorAll('#triMenu [data-tri]').forEach(function (x) { x.setAttribute('aria-checked', x.getAttribute('data-tri') === state.tri ? 'true' : 'false'); });
     $('#triBtn').classList.toggle('actif', !!state.tri); $('#triBtn').classList.toggle('filtre', !!state.filtre);
   }
-  function triMenu(ouvert) { $('#triMenu').hidden = !ouvert; $('#triBtn').setAttribute('aria-expanded', ouvert ? 'true' : 'false'); }
+  function triMenu(ouvert) { $('#triMenu').hidden = !ouvert; $('#triBtn').setAttribute('aria-expanded', ouvert ? 'true' : 'false'); 
+    if (!ouvert) return;                                                   // menu plus bas que l'écran : la page monte pour le montrer en entier
+    var bas = $('#triBtn').getBoundingClientRect().bottom + $('#triMenu').offsetHeight + 28 - innerHeight;
+    if (bas > 0) window.scrollBy({ top: bas, behavior: fsCalm() ? 'instant' : 'smooth' });
+  }
   /* ---------- Carte ---------- */
   // Côtes et frontières de la France métropolitaine, Corse et îles (IGN ADMIN EXPRESS via france-geojson, Licence Ouverte),
   // simplifiées à ~300 m, déjà projetées comme polyD (x = longitude, y = −Mercator) : chemin SVG relatif, 3 décimales.
@@ -1263,13 +1489,13 @@ html.fullmap .toMap { display: none; }
     card.hidden = false;
     var svg = $('#msvg'); svg.innerHTML = ''; mp.shapes = []; mp.lastR = null; mp.texts = []; mp.byKey = {};
     buildBase(svg); bmInit(svg);
-    var nfN = 0, counts = {}, order = [];
+    var nfN = 0, counts = {}, order;
     vis.forEach(function (r) {
       if (r.cat.id === 'aerodrome' && !zoneRelated(r.item)) return;
       if (state.done.has(keyOf(r.item))) nfN++;
-      if (!counts[r.cat.id]) { counts[r.cat.id] = 0; order.push(r.cat); }
-      counts[r.cat.id] += 1;
+      counts[r.cat.id] = (counts[r.cat.id] || 0) + 1;
     });
+    order = C.CATEGORIES.filter(function (c) { return counts[c.id]; });      // même ordre que la liste
     mapFilters(order, counts, nfN);
     vis = vis.filter(function (r) { return !mp.off.has(r.cat.id); });
     // NOTAM non facteurs : retirés de la carte, sauf celui demandé par « Voir sur la carte » (mp.force)
@@ -1461,16 +1687,17 @@ html.fullmap .toMap { display: none; }
     }
   }
   function mapGo(key) {
+    ouvrirPour(key);
     var s = document.querySelector('.strip[data-key="' + (window.CSS && CSS.escape ? CSS.escape(key) : key) + '"]');
     if (!s) return;
     // les fiches hors écran n'ont qu'une hauteur estimée (content-visibility) : sans leur vraie hauteur, le défilement s'arrête sur un autre NOTAM.
     // On garde ces vraies hauteurs jusqu'au prochain affichage de la liste (render) : les retirer ici ferait bouger la page.
     if (mapGo.fin) mapGo.fin();
     $('#results').classList.add('mesure'); s.classList.remove('flash');
-    var haut = s.offsetHeight > innerHeight - 160 ? 'start' : 'center';
+    var haut = s.offsetHeight > innerHeight - 2 * hautListe() ? 'start' : 'center';
     s.scrollIntoView({ behavior: fsCalm() ? 'auto' : 'smooth', block: haut });
     function ecart() {   // distance qui reste jusqu'à la bonne place, limitée par le haut et le bas de la page
-      var r = s.getBoundingClientRect(), d = r.top - (haut === 'start' ? 80 : (innerHeight - r.height) / 2), y = window.pageYOffset;
+      var r = s.getBoundingClientRect(), d = r.top - (haut === 'start' ? hautListe() : (innerHeight - r.height) / 2), y = window.pageYOffset;
       return Math.max(-y, Math.min(document.documentElement.scrollHeight - innerHeight - y, d));
     }
     var y0 = window.pageYOffset, immobile = 0, main = false, essais = 0;
@@ -1522,7 +1749,7 @@ html.fullmap .toMap { display: none; }
     // carte déjà à l'écran : on ne fait pas défiler la page (sinon la carte sort de l'écran) ; carte flottante : le NOTAM remonte au-dessus
     if (st && !visible && window.innerWidth < 1100) {
       var sr = st.getBoundingClientRect();
-      if (sr.top > 90 || sr.top < 0) setTimeout(function () { window.scrollBy({ top: sr.top - 80, behavior: 'smooth' }); }, 60);
+      if (sr.top > hautListe() + 10 || sr.top < 0) setTimeout(function () { window.scrollBy({ top: sr.top - hautListe(), behavior: 'smooth' }); }, 60);
     }
     mp.sel = list[0]; popShow(popEntries(list[0]).filter(function (x) { return x.key === key; }));
     var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
@@ -1539,6 +1766,7 @@ html.fullmap .toMap { display: none; }
     };
     requestAnimationFrame(function () { requestAnimationFrame(go); });
   }
+  try { (JSON.parse(store.get(KEY_CARTE) || store.get('tri-notam-cats-v3')) || []).forEach(function (id) { mp.off.add(id); }); } catch (e) { /* ignoré */ }
   function mapRefresh() { if (!$('#mapcard').hidden) renderMap(visible()); }
   /* ---------- Fond de carte : lecteur MBTiles (SQLite lu par morceaux, sans tout charger en mémoire) ---------- */
   function MBReader(blob) { this.b = blob; this.chunks = new Map(); this.ps = 4096; this.U = 4096; this.per = 16; }
@@ -1830,7 +2058,7 @@ html.fullmap .toMap { display: none; }
     var v = $('#mapview');
     $('#mapToggle').addEventListener('click', function () {
       mp.open = !mp.open; $('#mapcard').classList.toggle('shut', !mp.open);
-      this.textContent = mp.open ? 'Masquer' : 'Afficher'; this.setAttribute('aria-pressed', mp.open ? 'true' : 'false');
+      this.setAttribute('aria-expanded', mp.open ? 'true' : 'false'); this.setAttribute('aria-label', mp.open ? 'Fermer la carte' : 'Ouvrir la carte');
       if (mp.open) setTimeout(function () { applyView(); }, 480);
     });
     $('#mZin').addEventListener('click', function () { var s = mapSize(); zoomAt(1.6, s.w / 2, s.h / 2); });
@@ -1868,7 +2096,7 @@ html.fullmap .toMap { display: none; }
     $('#mapfilters').addEventListener('click', function (e) {
       var b = e.target.closest('[data-mf]'); if (!b) return;
       var id = b.getAttribute('data-mf');
-      if (id === '__done') mp.hideDone = !mp.hideDone; else if (mp.off.has(id)) mp.off.delete(id); else mp.off.add(id);
+      if (id === '__done') mp.hideDone = !mp.hideDone; else { if (mp.off.has(id)) mp.off.delete(id); else mp.off.add(id); store.set(KEY_CARTE, JSON.stringify(Array.from(mp.off))); }
       b.setAttribute('aria-pressed', id === '__done' ? (mp.hideDone ? 'false' : 'true') : (mp.off.has(id) ? 'false' : 'true'));
       mapRefresh();
     });
@@ -1938,48 +2166,47 @@ html.fullmap .toMap { display: none; }
     rtBar();
     renderLoaded(a);
     updateHideBtn();
-    renderCats();
     majTri();
     var res = $('#results'); res.classList.remove('mesure');
     if (!a || !a.total) {
       res.innerHTML = '<div class="empty"><strong>Rien à trier pour l’instant.</strong>Le briefing s’affiche ici dès qu’il est chargé : automatiquement chaque jour, ou en important le PDF SOFIA-Briefing (Réglages).</div>';
       $('#status').textContent = '';
-      $('#mapcard').hidden = true; $('#tri').hidden = true;
+      $('#mapcard').hidden = true; $('#tri').hidden = true; $('#catTete').hidden = true; rail.l = []; $('#rail').hidden = true;
       return;
     }
     $('#tri').hidden = false;
     supProbe();
-    var vis = visible(), kw = $('#search').value.trim() ? [$('#search').value.trim()] : [];
+    var vis = visible();
+    renderListe(vis);
+    updateStatus();
+    renderMap(vis);
+  }
+  function renderListe(vis) {
+    $('#results').innerHTML = listeHtml(vis || visible());
+    majTout(); markOnMap(); catColle(); railListe();
+  }
+  function listeHtml(vis) {
+    var kw = $('#search').value.trim() ? [$('#search').value.trim()] : [];
     var html = '', reste = vis;
     if (state.tri === 'neufs') {                                   // les nouveaux dans leur propre groupe, puis le reste par catégorie
       var enTete = function (r) { return estNeuf(r) && r.cat.id !== 'nonfact'; }, rangCat = {};
       C.CATEGORIES.forEach(function (c, i) { rangCat[c.id] = i; });
       var nv = vis.filter(enTete).map(function (r, i) { return { r: r, i: i }; })
         .sort(function (x, y) { return rangCat[x.r.cat.id] - rangCat[y.r.cat.id] || x.i - y.i; });
-      if (nv.length) html += '<section class="group neufs"><h2>Nouveaux<span>' + nv.length + '</span></h2>' + nv.map(function (x) { return strip(x.r, kw, true); }).join('') + '</section>';
+      if (nv.length) html += groupeHtml('neufs', 'neufs', 'Nouveaux', nv.map(function (x) { return x.r; }), function () { return nv.map(function (x) { return strip(x.r, kw, true); }).join(''); });
       reste = vis.filter(function (r) { return !enTete(r); });
     }
     C.CATEGORIES.forEach(function (c) {
-      if (c.id === 'aerodrome') { html += adHtml(reste, kw, c); return; }
       var list = reste.filter(function (r) { return r.cat.id === c.id; });
-      if (!list.length) return;
-      html += '<section class="group ' + c.tone + '"><h2>' + esc(c.label) + '<span>' + list.length + '</span></h2>' + trier(list).map(function (r) { return strip(r, kw); }).join('') + '</section>';
+      if (!list.length && (filtree() || c.id === 'nonfact' || !vis.length)) return;        // sans filtre, une catégorie vide reste visible, avec 0
+      html += groupeHtml(c.id, c.tone, c.label, list, function () { return c.id === 'aerodrome' ? adHtml(list, kw) : trier(list).map(function (r) { return strip(r, kw); }).join(''); });
     });
-    res.innerHTML = html || '<div class="empty"><strong>Aucun NOTAM à afficher.</strong>Réactive une catégorie ci-dessus' + ($('#search').value.trim() ? ' ou vide la recherche' : '') + '.</div>';
-    updateStatus();
-    renderMap(vis);
+    return html || '<div class="empty"><strong>Aucun NOTAM à afficher.</strong>' + ($('#search').value.trim() ? 'Vide la recherche pour retrouver la liste.' : state.filtre || state.hideDone ? 'Change le filtre pour retrouver la liste.' : '') + '</div>';
   }
   function updateStatus() {
     var st = $('#status');
-    if (st.dataset.flash) return;
-    if (!state.last || !state.last.total) { st.textContent = ''; return; }
-    var n = state.done.size;
-    st.textContent = visible().length + ' NOTAM affiché' + (visible().length > 1 ? 's' : '') + ' sur ' + state.last.total + (state.filtre ? ' · ' + FILTRES[state.filtre].t : '') + ' · ' + n + ' non facteur' + (n > 1 ? 's' : '') + (state.prod ? ' · mis à jour ' + heureMaj() + ' (' + age(state.prod) + ')' : '') + '.';
-  }
-  function flash(msg) {
-    var st = $('#status');
-    st.textContent = msg; st.dataset.flash = '1';
-    setTimeout(function () { delete st.dataset.flash; updateStatus(); }, 3500);
+    // rien à dire en temps normal ; on rappelle seulement que la liste est réduite
+    st.textContent = state.last && state.last.total ? [state.filtre && 'Filtre : ' + FILTRES[state.filtre].t, state.hideDone && 'NOTAM grisés masqués'].filter(Boolean).join(' · ') : '';
   }
   function listMsg(text, kind) {
     var m = $('#listMsg');
@@ -2035,7 +2262,7 @@ html.fullmap .toMap { display: none; }
     else { state.done.delete(k); state.pinned.delete(k); state.known.delete(k); }
     s.classList.toggle('done', d);
     s.setAttribute('aria-expanded', d ? 'false' : 'true');
-    requestAnimationFrame(function () { renderCats(); updateStatus(); updateHideBtn(); });
+    requestAnimationFrame(function () { updateStatus(); updateHideBtn(); });
     clearTimeout(toggleStrip.t);
     if (state.hideDone) toggleStrip.t = setTimeout(function () {
       var y = window.pageYOffset, h = document.documentElement.style.scrollBehavior;
@@ -2557,31 +2784,29 @@ html.fullmap .toMap { display: none; }
   window.addEventListener('dragover', function (e) { e.preventDefault(); });
   window.addEventListener('drop', function (e) { if (!drop.contains(e.target)) e.preventDefault(); });
 
-  $('#cats').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-cat]');
-    if (!b) return;
-    var id = b.getAttribute('data-cat');
-    if (state.off.has(id)) state.off.delete(id); else state.off.add(id);
-    b.setAttribute('aria-pressed', state.off.has(id) ? 'false' : 'true');
-    saveCats();
-    requestAnimationFrame(function () { requestAnimationFrame(render); });
+  $('#results').addEventListener('click', function (e) {
+    var b = e.target.closest('.cat-l'); if (!b) return;
+    if (!filtree()) catBascule(b.closest('.group').getAttribute('data-cat'));
+  });
+  $('#catTout').addEventListener('click', function () {
+    var l = groupes(), o = l.some(function (g) { return g.classList.contains('ouvert'); });
+    state.ouv.clear(); if (!o) l.forEach(function (g) { state.ouv.add(g.getAttribute('data-cat')); });
+    catPlier();
   });
   $('#triBtn').addEventListener('click', function () { triMenu($('#triMenu').hidden); });
   $('#triMenu').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     var f = b.getAttribute('data-filtre');
-    if (f) state.filtre = state.filtre === f ? '' : f;
+    if (b.id === 'bHideDone') state.hideDone = !state.hideDone;
+    else if (f) state.filtre = state.filtre === f ? '' : f;
     else { state.tri = b.getAttribute('data-tri'); store.set(KEY_TRI, state.tri); }
     triMenu(false); $('#triBtn').focus({ preventScroll: true });
     render();
     var y = $('#results').getBoundingClientRect().top;             // déjà dans la liste : on revient à son début, l'ordre a changé
-    if (y < 0) window.scrollBy({ top: y - 80, behavior: 'instant' });
+    if (y < 0) window.scrollBy({ top: y - hautBarre(), behavior: 'instant' });
   });
   document.addEventListener('pointerdown', function (e) { if (!$('#triMenu').hidden && !e.target.closest('#tri')) triMenu(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('#triMenu').hidden) { triMenu(false); $('#triBtn').focus(); } });
-  $('#bHideDone').addEventListener('click', function () { state.hideDone = !state.hideDone; render(); });
-  $('#bAll').addEventListener('click', function () { state.off.clear(); saveCats(); render(); });
-  $('#bNone').addEventListener('click', function () { C.CATEGORIES.forEach(function (c) { state.off.add(c.id); }); saveCats(); render(); });
   $('#results').addEventListener('click', function (e) {
     var s = e.target.closest('.strip');
     if (!s || e.target.closest('a, button, input, textarea, .noterow')) return;
@@ -2625,19 +2850,6 @@ html.fullmap .toMap { display: none; }
     setTimeout(function () { $('#mapcard').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 360);
   });
   $('#listFile').addEventListener('change', function () { var f = this.files && this.files[0]; this.value = ''; importList(f); });
-  $('#bCopy').addEventListener('click', function () {
-    if (!state.last || !state.last.total) { flash('Rien à copier : importe d’abord un briefing.'); return; }
-    var txt = C.buildSummary(visible(), state.notes), fb = $('#copyfb');
-    if (!txt) { flash('Rien à copier : aucune catégorie affichée.'); return; }
-    var fallback = function () {
-      fb.hidden = false; fb.value = txt; fb.focus(); fb.select();
-      flash('Copie automatique refusée : le texte est sélectionné, utilise Ctrl+C.');
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(txt).then(function () { fb.hidden = true; flash('Liste copiée (' + txt.split('\n').length + ' lignes).'); }, fallback);
-    } else fallback();
-  });
-
   /* bouton « ↑ Carte » : visible seulement quand la carte est sortie de l'écran par le haut */
   (function () {
     var b = $('#toMap'), mc = $('#mapcard'), tick = 0;
@@ -2646,10 +2858,14 @@ html.fullmap .toMap { display: none; }
       var r = mc.getBoundingClientRect(), on = !mc.hidden && !mc.classList.contains('peek') && r.bottom < 0;
       b.classList.toggle('on', on); b.setAttribute('aria-hidden', on ? 'false' : 'true'); b.tabIndex = on ? 0 : -1;
     }
-    window.addEventListener('scroll', function () { if (!tick) tick = requestAnimationFrame(upd); }, { passive: true });
-    window.addEventListener('resize', upd);
+    window.addEventListener('scroll', function () { if (!tick) tick = requestAnimationFrame(function () { upd(); catColle(); railSuit(); }); }, { passive: true });
+    window.addEventListener('resize', function () {
+      document.querySelectorAll('#results .colle').forEach(function (h) { h.classList.remove('colle'); h.style.height = ''; });
+      upd(); catColle(); railSuit();
+    });
     b.addEventListener('click', function () { mc.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   })();
+  railInit();
   initMap(); bmUiInit();
   znInit();
   rtLoad();
