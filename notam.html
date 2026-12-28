@@ -683,7 +683,7 @@ html.fullmap .toMap { display: none; }
 .rail { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 45; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .3s; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .rail.la { opacity: 1; }
 body.peeking .rail, html.fullmap .rail { display: none; }
-.rail-fond { position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: 0; background: var(--bg); background: color-mix(in srgb, var(--bg) 58%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); transition: opacity .32s var(--ease); touch-action: none; }
+.rail-fond { position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: 0; background: linear-gradient(to left, color-mix(in srgb, var(--bg) 62%, transparent), color-mix(in srgb, var(--bg) 46%, transparent) 220px, color-mix(in srgb, var(--bg) 16%, transparent) 440px); -webkit-backdrop-filter: blur(7px) saturate(130%); backdrop-filter: blur(7px) saturate(130%); transition: opacity .32s var(--ease); touch-action: none; }
 .rail-l { position: absolute; top: 50%; right: max(2px, env(safe-area-inset-right, 0px)); box-sizing: border-box; width: 13px; padding: 5px 0; transform: translateY(-50%); transition: right .38s var(--ease); }
 .rail-l::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 7px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line), 0 4px 16px rgba(0,0,0,.12); transition: opacity .25s; }
 .rail-l button { position: relative; display: flex; align-items: center; justify-content: flex-end; width: 100%; height: 14px; padding: 0 3px 0 0; border: 0; background: none; color: var(--ink); font: 600 15px/1.2 var(--font); letter-spacing: -.012em; white-space: nowrap; cursor: pointer; touch-action: none; pointer-events: none; transition: height .38s var(--ease); }
@@ -699,8 +699,8 @@ body.peeking .rail, html.fullmap .rail { display: none; }
 .rail.sortie .rail-l { right: max(16px, env(safe-area-inset-right, 0px)); padding: 0; }
 .rail.sortie .rail-l::before { opacity: 0; }
 .rail.sortie .rail-l button { height: var(--h); outline: none; }
-.rail.sortie .rail-l b { opacity: calc(.6 + .4 * var(--p, 0)); transform: scale(var(--z, .54)); }
-.rail.sortie .rail-l i { opacity: calc(.55 + .45 * var(--p, 0)); transform: scale(calc(.9 + .9 * var(--p, 0))); }
+.rail.sortie .rail-l b { opacity: calc(.3 + .7 * var(--p, 0)); transform: scale(var(--z, .54)); }
+.rail.sortie .rail-l i { opacity: calc(.4 + .6 * var(--p, 0)); transform: scale(calc(.9 + .9 * var(--p, 0))); }
 .rail.sortie ~ .toMap { opacity: 0; visibility: hidden; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .rail, .rail *, .rail-l::before { transition: none; } }
 
