@@ -679,33 +679,30 @@ html.fullmap .toMap { display: none; }
 @media (prefers-reduced-motion: reduce) { .cat-l, .cat-l::before, .cat-l svg, .group > h2 .cat-neuf { transition: none; } }
 
 #status:empty { position: absolute; }
-/* Sélection des catégories, au bord droit pendant la lecture : une fine barre de points, qui s'élargit en liste sous le doigt (.sortie). --h : hauteur d'une ligne ouverte, --lr : largeur ouverte (posées par le script). */
+/* Sélection des catégories, au bord droit pendant la lecture : une fine barre de points. Sous le doigt (.sortie), la page se floute et les noms apparaissent, de plus en plus gros à l'approche du doigt. --h : hauteur d'une ligne ouverte ; --z : grossissement d'une ligne, --p : sa proximité de 0 à 1 (posés par le script). */
 .rail { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 45; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .3s; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .rail.la { opacity: 1; }
 body.peeking .rail, html.fullmap .rail { display: none; }
-.rail-fond { position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: 0; background: var(--bg); transition: opacity .3s; touch-action: none; }
-.rail-l { position: absolute; top: 50%; right: max(2px, env(safe-area-inset-right, 0px)); box-sizing: border-box; width: 13px; padding: 5px 0; border-radius: 22px; overflow: hidden; transform: translateY(-50%); background: var(--surface); background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: inset 0 0 0 1px var(--line), 0 6px 22px rgba(0,0,0,.14); transition: width .38s var(--ease), padding .38s var(--ease), right .38s var(--ease); }
-.rail-l button { position: relative; display: flex; align-items: center; justify-content: flex-end; width: 100%; height: 14px; padding: 0 3px 0 0; border: 0; background: none; color: var(--ink); font: 600 15.5px/1 var(--font); letter-spacing: -.01em; white-space: nowrap; cursor: pointer; touch-action: none; transition: height .38s var(--ease), padding .38s var(--ease), color .15s; }
-.rail-l b, .rail-l span { opacity: 0; transition: opacity .2s; }
-.rail-l b { position: absolute; left: 16px; right: 74px; overflow: hidden; text-overflow: ellipsis; line-height: 1.4; font-weight: 600; text-align: left; }
-.rail-l span { position: absolute; right: 40px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
-.rail-l i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ton); opacity: .5; transform: scale(.75); transition: transform .25s var(--ease), opacity .25s, box-shadow .15s; }
+.rail-fond { position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: 0; background: var(--bg); background: color-mix(in srgb, var(--bg) 58%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); transition: opacity .32s var(--ease); touch-action: none; }
+.rail-l { position: absolute; top: 50%; right: max(2px, env(safe-area-inset-right, 0px)); box-sizing: border-box; width: 13px; padding: 5px 0; transform: translateY(-50%); transition: right .38s var(--ease); }
+.rail-l::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 7px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line), 0 4px 16px rgba(0,0,0,.12); transition: opacity .25s; }
+.rail-l button { position: relative; display: flex; align-items: center; justify-content: flex-end; width: 100%; height: 14px; padding: 0 3px 0 0; border: 0; background: none; color: var(--ink); font: 600 15px/1.2 var(--font); letter-spacing: -.012em; white-space: nowrap; cursor: pointer; touch-action: none; pointer-events: none; transition: height .38s var(--ease); }
+.rail-l b { position: absolute; right: 26px; font-size: 28px; font-weight: 600; opacity: 0; transform: translateX(26px) scale(var(--z, .54)); transform-origin: 100% 50%; transition: opacity .2s, transform .22s var(--ease); }
+.rail-l b span { margin-left: .5em; color: var(--muted); font-size: .8em; font-weight: 500; font-variant-numeric: tabular-nums; }
+.rail-l i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ton); opacity: .5; transform: scale(.75); transition: transform .22s var(--ease), opacity .25s; }
 .rail-l .lu i { opacity: 1; transform: scale(1.25); }
-.rail-vise { position: absolute; top: 6px; left: 6px; right: 6px; height: var(--h); border-radius: 16px; background: var(--accent); opacity: 0; transform: translateY(calc(var(--k, 0) * var(--h))); transition: transform .2s var(--ease), opacity .2s; }
 .rail-prise { position: absolute; top: 50%; right: 0; width: 28px; height: var(--hp, 150px); padding: 0; border: 0; background: none; transform: translateY(-50%); cursor: pointer; touch-action: none; pointer-events: none; }
 .rail.la .rail-prise { pointer-events: auto; }
 .rail-prise:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 14px; }
-.rail.sortie .rail-fond { opacity: .72; pointer-events: auto; }
+.rail.sortie .rail-fond { opacity: 1; pointer-events: auto; }
 .rail.sortie .rail-prise { display: none; }
-.rail.sortie .rail-l { right: max(10px, env(safe-area-inset-right, 0px)); width: min(var(--lr, 280px), 100vw - 40px); padding: 6px 0; pointer-events: auto; box-shadow: inset 0 0 0 1px var(--line), 0 14px 44px rgba(0,0,0,.26); }
-.rail.sortie .rail-l button { height: var(--h); padding-right: 18px; }
-.rail.sortie .rail-l b, .rail.sortie .rail-l span { opacity: 1; transition: opacity .25s .08s; }
-.rail.sortie .rail-l i { opacity: 1; transform: scale(1.25); }
-.rail.sortie .rail-vise { opacity: 1; }
-.rail.sortie .rail-l .vise { color: #fff; outline: none; }
-.rail.sortie .rail-l .vise span { color: inherit; }
-.rail.sortie .rail-l .vise i { box-shadow: 0 0 0 2px #fff; }
-@media (prefers-reduced-motion: reduce) { .rail, .rail *, .rail.sortie .rail-l b, .rail.sortie .rail-l span { transition: none; } }
+.rail.sortie .rail-l { right: max(16px, env(safe-area-inset-right, 0px)); padding: 0; }
+.rail.sortie .rail-l::before { opacity: 0; }
+.rail.sortie .rail-l button { height: var(--h); outline: none; }
+.rail.sortie .rail-l b { opacity: calc(.6 + .4 * var(--p, 0)); transform: scale(var(--z, .54)); }
+.rail.sortie .rail-l i { opacity: calc(.55 + .45 * var(--p, 0)); transform: scale(calc(.9 + .9 * var(--p, 0))); }
+.rail.sortie ~ .toMap { opacity: 0; visibility: hidden; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .rail, .rail *, .rail-l::before { transition: none; } }
 
 /* Carte : ses filtres sont posés dessus. Sur téléphone, il reste au moins 150 px autour d'elle, plus la barre de la flèche, pour faire défiler la page ; plus large que la liste sur ordinateur */
 .mapcard:not(.full):not(.peek) .mapview { height: 66vh; height: clamp(280px, min(70svh, 100svh - 190px), 620px); margin: 0; border-radius: 0; }
@@ -1149,7 +1146,7 @@ body.peeking .rail, html.fullmap .rail { display: none; }
     if (c && c.animate && !fsCalm()) c.animate([{ opacity: 0, transform: 'translateY(' + 28 * sens + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
   }
   /* ---------- Sélection des catégories au bord droit : le doigt glisse sur la liste, au lâcher on va à la catégorie visée. Un simple appui l'ouvre, puis on choisit. ---------- */
-  var rail = { l: [], b: [], k: 0, sortie: false, id: '', y: -1 };
+  var rail = { l: [], b: [], w: [], k: 0, sortie: false, id: '', y: -1 };
   function railLu() {                                                      // rang de la catégorie en cours de lecture
     var h = hautBarre() + 60, k = 0;
     if (rail.id && Math.abs(window.pageYOffset - rail.y) < 4) { for (var i = 0; i < rail.l.length; i++) if (rail.l[i] === rail.id) return i; }
@@ -1159,8 +1156,8 @@ body.peeking .rail, html.fullmap .rail { display: none; }
   function railListe() {
     var gs = groupes().filter(function (g) { return !g.querySelector('.cat-l').disabled; });
     rail.l = gs.map(function (g) { return g.getAttribute('data-cat'); });
-    $('#railL').innerHTML = '<div class="rail-vise"></div>' + gs.map(function (g) {
-      return '<button type="button" tabindex="-1" style="--ton:' + esc(getComputedStyle(g).getPropertyValue('--tone')) + '"><b>' + esc(g.querySelector('.cat-n').textContent) + '</b><span>' + g.querySelector('.cat-nb').textContent + '</span><i></i></button>';
+    $('#railL').innerHTML = gs.map(function (g) {
+      return '<button type="button" tabindex="-1" style="--ton:' + esc(getComputedStyle(g).getPropertyValue('--tone')) + '"><b>' + esc(g.querySelector('.cat-n').textContent) + '<span>' + g.querySelector('.cat-nb').textContent + '</span></b><i></i></button>';
     }).join('');
     rail.b = Array.prototype.slice.call($('#railL').querySelectorAll('button'));
     if (rail.sortie) railSort(false); else railSuit();
@@ -1171,20 +1168,25 @@ body.peeking .rail, html.fullmap .rail { display: none; }
     $('#rail').hidden = !n; $('#rail').classList.toggle('la', la || rail.sortie); $('#railPrise').tabIndex = la ? 0 : -1;
     if (la) { var k = railLu(); rail.b.forEach(function (b, i) { b.classList.toggle('lu', i === k); }); $('#rail').style.setProperty('--hp', n * 14 + 34 + 'px'); }
   }
-  function railVise(k) {
-    k = Math.max(0, Math.min(rail.l.length - 1, k));
+  /* p : position du doigt, en lignes (2,5 = milieu de la 3e). Chaque nom grossit selon sa distance au doigt, sans dépasser le bord gauche. */
+  function railVise(p) {
+    var n = rail.l.length, k = Math.max(0, Math.min(n - 1, Math.floor(p)));
+    p = Math.max(.5, Math.min(n - .5, p));
     if (k !== rail.k && rail.sortie && navigator.vibrate) navigator.vibrate(6);
-    rail.k = k; $('#rail').style.setProperty('--k', k);
-    rail.b.forEach(function (b, i) { b.classList.toggle('vise', i === k); });
+    rail.k = k;
+    rail.b.forEach(function (b, i) {
+      var d = i + .5 - p, q = Math.exp(-d * d / .8), z = Math.min(1 + .85 * q, Math.max(1, (innerWidth - 62) / (rail.w[i] || 1)));
+      b.style.setProperty('--p', (i === k ? 1 : q * .6).toFixed(3)); b.style.setProperty('--z', (z * 15 / 28).toFixed(3));
+      b.classList.toggle('vise', i === k);
+    });
   }
   function railSort(on) {
     var z = $('#rail');
     if (on && !rail.sortie) {
-      var L = 0; rail.b.forEach(function (b) { L = Math.max(L, b.firstChild.scrollWidth); });
-      rail.b.forEach(function (b) { var t = document.createRange(); t.selectNodeContents(b.firstChild); L = Math.max(L, t.getBoundingClientRect().width); });
+      rail.w = rail.b.map(function (b) { return b.firstChild.offsetWidth * 15 / 28; });         // écrits en 28 px puis réduits à 15 : toujours nets une fois grossis
       rail.h = Math.min(44, Math.floor((innerHeight - 60) / rail.l.length));
-      z.style.setProperty('--h', rail.h + 'px'); z.style.setProperty('--lr', Math.ceil(L) + 94 + 'px');
-      railVise(railLu());
+      z.style.setProperty('--h', rail.h + 'px');
+      railVise(railLu() + .5);
     }
     rail.sortie = on; z.classList.toggle('sortie', on); $('#railPrise').setAttribute('aria-expanded', on ? 'true' : 'false'); $('#railL').setAttribute('aria-hidden', on ? 'false' : 'true');
     rail.b.forEach(function (b) { b.tabIndex = on ? 0 : -1; });
@@ -1192,17 +1194,20 @@ body.peeking .rail, html.fullmap .rail { display: none; }
   }
   function railChoisit(k) {
     var id = rail.l[k]; if (!id) return;
-    railVise(k); clearTimeout(rail.fin);
+    railVise(k + .5); clearTimeout(rail.fin);
     rail.fin = setTimeout(function () { catAller(id); railSort(false); }, fsCalm() ? 0 : 130);             // le temps de voir la ligne choisie
   }
   function railInit() {
     var z = $('#rail'), d = null;
-    function rang(y) { return Math.floor((y - (z.clientHeight - rail.h * rail.l.length) / 2) / rail.h); }   // ligne sous le doigt, liste ouverte
+    function acote(e) {                                                                                 // appui hors des noms : on referme
+      var r = rang(e.clientY); return r < -.3 || r > rail.l.length + .3 || e.clientX < innerWidth - Math.max.apply(null, rail.w) - 90;
+    }
+    function rang(y) { return (y - (z.clientHeight - rail.h * rail.l.length) / 2) / rail.h; }   // ligne sous le doigt, liste ouverte
     if (window.ResizeObserver) new ResizeObserver(railSuit).observe($('#results'));                        // liste ouverte ou fiches mesurées : sa place à l'écran a changé
     z.addEventListener('pointerdown', function (e) {
       if (e.button) return;
       clearTimeout(rail.fin);
-      d = { id: e.pointerId, y: e.clientY, sortie: rail.sortie, fond: e.target === $('#railFond'), glisse: false };
+      d = { id: e.pointerId, y: e.clientY, sortie: rail.sortie, fond: rail.sortie && acote(e), glisse: false };
       try { z.setPointerCapture(e.pointerId); } catch (x) { /* ignoré */ }
       if (!d.sortie) railSort(true); else if (!d.fond) railVise(rang(e.clientY));
     });
@@ -1228,7 +1233,7 @@ body.peeking .rail, html.fullmap .rail { display: none; }
       if (!rail.sortie) return;
       if (e.key === 'Escape') { railSort(false); $('#railPrise').focus({ preventScroll: true }); return; }
       var k = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!k) return;
-      e.preventDefault(); railVise(rail.k + k); rail.b[rail.k].focus({ preventScroll: true });
+      e.preventDefault(); railVise(rail.k + k + .5); rail.b[rail.k].focus({ preventScroll: true });
     });
   }
   function ouvrirPour(key) {                                                // NOTAM demandé depuis la carte : on ouvre sa catégorie
