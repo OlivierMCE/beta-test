@@ -701,8 +701,8 @@ body.peeking .roue, html.fullmap .roue { display: none; }
 .roue-l button.vise span { color: inherit; opacity: .8; }
 @media (prefers-reduced-motion: reduce) { .roue { transition: none; } }
 
-/* Carte : ses filtres sont posés dessus. Encadré assez court sur téléphone pour garder de quoi faire défiler la page ; plus large que la liste sur ordinateur */
-.mapcard:not(.full):not(.peek) .mapview { height: 56vh; height: clamp(280px, 56svh, 500px); margin: 0; border-radius: 0; }
+/* Carte : ses filtres sont posés dessus. Sur téléphone, il reste au moins 150 px autour d'elle, plus la barre de la flèche, pour faire défiler la page ; plus large que la liste sur ordinateur */
+.mapcard:not(.full):not(.peek) .mapview { height: 66vh; height: clamp(280px, min(70svh, 100svh - 190px), 620px); margin: 0; border-radius: 0; }
 .mapfoldin { position: relative; }
 .mapcard { scroll-margin-top: calc(var(--encoche) + 8px); margin-bottom: 0; }
 .mapcard:not(.full):not(.peek) .maphead { display: none; }
