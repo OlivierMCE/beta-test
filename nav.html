@@ -91,8 +91,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 .et-z{display:flex;align-items:flex-start;gap:9px;width:100%;min-height:44px;border:0;background:none;color:var(--ink);text-align:left;padding:7px 0}.et-z i{flex:none;width:10px;height:10px;border-radius:3px;margin-top:5px}.et-z span{flex:1;min-width:0}.et-z b{display:block;font-size:15px;font-weight:600}.et-z small{font-size:13.5px;font-variant-numeric:tabular-nums;color:var(--sub)}.et-z em{font-style:normal;font-size:13.5px;color:var(--sub);text-align:right;margin-top:1px}.et-z em.r{color:light-dark(#b0001e,#ff8a82);font-weight:600}
 .tr{display:block;margin-top:8px;touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none}.tr [data-v]{cursor:pointer}.tr-s{fill:light-dark(#b3c09f,#4b5a40)}.tr-h{stroke:var(--sub);stroke-width:1;stroke-dasharray:3 3;opacity:.6;fill:none}.tr-r{fill:none;stroke:var(--mag);stroke-width:2.8;stroke-linejoin:round;pointer-events:none}.tr-s,.tr-h,.tr-a{pointer-events:none}
 .tr text{font:500 11.5px -apple-system,sans-serif;fill:var(--sub);font-variant-numeric:tabular-nums}.tr-n rect{fill:var(--card);stroke-width:1.2}.tr .tr-n text{font:700 12px -apple-system,sans-serif;fill:var(--ink)}.tr .tr-n text.r{fill:light-dark(#b0001e,#ff8a82)}.tr .tr-n .p{font:500 10.5px -apple-system,sans-serif;fill:var(--sub)}.tr .tr-a{font:700 11px -apple-system,sans-serif;fill:var(--mag);paint-order:stroke;stroke:var(--card);stroke-width:3px}
+.et-t{display:flex;justify-content:space-between;align-items:baseline}.et-au{font-size:12.5px;padding:0}.et-x .et-b{width:auto;height:auto;text-align:left}
 .et-b{display:block;width:100%;height:26px;margin:0;padding:0;border:0;background:none;color:var(--blue);font:600 12.5px -apple-system,sans-serif}
-.tr-f{opacity:.2;transition:opacity .2s;pointer-events:none}.tr.sel .tr-f{opacity:.05}.tr path.hors{opacity:.35}.tr .tr-n.hors{opacity:.5}.et-ti{padding:12px 0 6px;font-size:13px;font-weight:600;color:var(--sub)}
+.tr-f{opacity:.2;transition:opacity .2s;pointer-events:none}.tr.sel .tr-f{opacity:.05}.tr path.hors{opacity:.45}.tr .tr-n.hors{opacity:.6}.et-ti{padding:12px 0 6px;font-size:13px;font-weight:600;color:var(--sub)}
 .tr-n{outline:none}.tr-n:focus-visible rect{stroke-width:3}
 .tr path[data-v],.tr-n{transition:opacity .2s,fill-opacity .2s}.tr.sel [data-v]{opacity:.28}.tr.sel .on{opacity:1}.tr.sel path.on{fill-opacity:.38;stroke-width:3}.tr.sel .tr-n.on rect{stroke-width:2.4}
 .et-i{margin:0 0 10px;padding-left:19px;display:grid;gap:7px;font-size:13.5px;line-height:1.35}.et-i>div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px}.et-i dt{color:var(--sub);font-size:12.5px}.et-i dd{margin:0;overflow-wrap:anywhere}.et-i dd b{font-variant-numeric:tabular-nums}
@@ -2165,16 +2166,15 @@ function analyserRoute() {
 }
 /* une fiche par contact, dans l'ordre ; en bas, toutes les zones où l'on se trouve pendant ce temps, celle du contact d'abord */
 let ongletT = -1;   // zone ouverte dans la fiche mise en avant (-1 : aucune, tout le tronçon)
-/* autres contacts utiles : celui d'une zone R quand un espace de classe D passe avant, et celui à garder si la zone R n'est pas active */
+/* autre contact utile : celui d'une zone R quand un espace de classe D passe avant */
 function notesT(c, f, gr) {
   const o = [], dit = new Set([f.nom]), ajoute = (t, q) => { if (!q.nom || !q.l.length || dit.has(q.nom)) return; dit.add(q.nom); o.push([t, q.l[0][0], q.nom]); };
-  if (!c.z || c.z.t !== 'CTR') gr.filter(q => q.z.t === 'R').forEach(q => ajoute(q.n + ' active', freqT(q.z, Math.max(q.a, Math.min(q.b, milieu(c))))));
-  const r = [...new Set(gr.filter(q => q.z.t === 'R' && q.zs.some(z => c.zones.has(z))).map(q => q.n))].join(', '); if (c.sans) ajoute(r + ' non active' + (c.sans.d - c.a > 1 && c.z.t !== 'R' ? ', après la ' + baseT(c.z) : ''), freqT(c.sans.z, c.sans.d + .3));
+  if (!c.z || c.z.t !== 'CTR') gr.filter(q => q.z.t === 'R').forEach(q => ajoute(q.n, freqT(q.z, Math.max(q.a, Math.min(q.b, milieu(c))))));
   return o;
 }
 function etapesDe(k) {
   const hors = (c, gr) => {                                   // au-dessus ou au-dessous de la route, parmi les couches affichées
-    const dans = new Set(gr.flatMap(q => q.zs)), h = k.ech.filter(e => e.d >= c.a && e.d <= c.b).map(e => k.R.alt(e.d)).concat(k.R.alt(c.a), k.R.alt(c.b)), hM = Math.max(...h) + 3000, hm = Math.min(...h) - 3000;
+    const dans = new Set(gr.flatMap(q => q.zs)), h = k.ech.filter(e => e.d >= c.a && e.d <= c.b).map(e => k.R.alt(e.d)).concat(k.R.alt(c.a), k.R.alt(c.b)), hM = Math.max(...h) + 16000, hm = Math.min(...h) - 3000;
     const l = grouperT(k.an.coupe.filter(t => t.z.t !== 'SIV' && !droneT(t.z) && !dans.has(t.z) && estOn(t.z.cat) && t.a < c.b - .05 && t.b > c.a + .05 && TRAV.niveau(t.z.lo, k.R.sol(milieu(t))) < hM && TRAV.niveau(t.z.hi, k.R.sol(milieu(t))) > hm), 1e9);
     l.forEach(q => { q.hors = true; if (gr.some(g => g.n === q.n) && q.zs.length === 1) q.n = nomCourt(q.z); }); return l;
   };
@@ -2188,7 +2188,7 @@ const zonesF = e => e.gr.length ? e.gr : e.z ? [{ n: nomCourt(e.z), z: e.z, zs: 
 const toutesF = e => zonesF(e).concat(e.hors);   // puis celles que la route ne traverse pas
 const cibleT = () => { const e = etapesT[etapeI], l = e ? zonesF(e) : []; return e && toutesF(e)[ongletT] || (l.length ? { a: e.a, b: e.b, z: l[0].z, zs: l[0].zs, troncon: true } : null); };
 /* ce que la zone demande, en deux mots ; vrai si c'est à éviter */
-function motT(q) { const r = TRAV.regle(q.z); if (q.zs.some(z => z.x)) return ['limites à vérifier', true]; if (r[1]) return [q.z.t === 'P' ? 'interdite' : r[0], true]; if (/^[RD]$/.test(q.z.t)) return ['si active', false]; if (q.z.t === 'SUP') return [q.z.org, false]; if (q.z.t === 'SIV') return ['information', false]; return espT(q.z.t) ? [q.zs.some(z => z.cl && z.cl !== 'E') ? 'clairance' : 'classe E', false] : ['', false]; }
+function motT(q) { const r = TRAV.regle(q.z); if (q.zs.some(z => z.x)) return ['limites à vérifier', true]; if (r[1]) return [q.z.t === 'P' ? 'interdite' : r[0], true]; if (q.z.t === 'R') return [/autorisation/i.test(q.z.org) || !/contournement obligatoire/i.test(q.z.org) ? 'autorisation' : 'contournement', false]; if (q.z.t === 'D') return ['danger', false]; if (q.z.t === 'SUP') return [q.z.org, false]; if (q.z.t === 'SIV') return ['information', false]; return espT(q.z.t) ? [q.zs.some(z => z.cl && z.cl !== 'E') ? 'clairance' : 'classe E', false] : ['', false]; }
 /* activation publiée : le français quand l'AIP le donne, sinon les tournures anglaises les plus courantes traduites */
 const ANG = [[/possible activation/gi, 'Activable'], [/activation by NOTAM/gi, 'Activation par NOTAM'], [/(activity )?announced by NOTAM/gi, 'annoncé par NOTAM'], [/activation schedules? stated in (France|French) AUP ?(\/ ?UUP)?/gi, "Horaires dans l'AUP"], [/\bexcept (public )?(HOL|holidays?)\b/gi, 'sauf jours fériés'], [/\bother (times|hours)\b/gi, 'autres heures'], [/\bactivity\b/gi, 'Activité'], [/\bactivable by\b/gi, 'Activable par'], [/\bexcept\b/gi, 'sauf'], [/\bpublic HOL\b/gi, 'jours fériés'], [/\boutside these SKED\b/gi, 'hors de ces horaires'], [/\bSUM\b/g, 'été'], [/\bMON\b/g, 'LUN'], [/\bTUE\b/g, 'MAR'], [/\bWED\b/g, 'MER'], [/\bTHU\b/g, 'JEU'], [/\bFRI\b/g, 'VEN'], [/\bSAT\b/g, 'SAM'], [/\bSUN\b/g, 'DIM'], [/\band\b/g, 'et'], [/\bto\b/g, 'à']];
 function horT(z) {
@@ -2212,16 +2212,18 @@ function siaT(q, zs, ici) {
 /* coupe verticale du seul tronçon de la fiche : zones, relief et route ; toucher une zone ouvre ses données */
 const altLeg = l => l.agl != null ? l.agl.toLocaleString('fr-FR') + ' ft AGL' : pts.some(x => x.unite === 'FL' && x.alt != null && Math.abs(altFt(x) - l.h) < 1) ? 'FL ' + String(Math.round(l.h / 100)).padStart(3, '0') : (Math.round(l.h / 10) * 10).toLocaleString('fr-FR') + ' ft';
 const mesT = document.createElement('canvas').getContext('2d'), largT = (t, p) => { mesT.font = p + 'px -apple-system,sans-serif'; return mesT.measureText(t).width; };
-function trancheT(e, W, H) {
-  const k = coupeDonnees, R = k.R, mg = Math.max(.15, (e.b - e.a) * .03), x0 = Math.max(0, e.a - mg), x1 = Math.min(R.D, e.b + mg), l = toutesF(e), b = H - 4, X = d => W * (d - x0) / (x1 - x0), n1 = v => v.toFixed(1);
+function trancheT(e, W, H0) {
+  const k = coupeDonnees, R = k.R, mg = Math.max(.15, (e.b - e.a) * .03), x0 = Math.max(0, e.a - mg), x1 = Math.min(R.D, e.b + mg), l = toutesF(e), X = d => W * (d - x0) / (x1 - x0), n1 = v => v.toFixed(1);
   const dd = (u, v) => [u, ...k.ech.map(q => q.d).filter(d => d > u && d < v), v], vol = (u, v) => [...new Set([...dd(u, v), ...k.vol.map(q => q.d).filter(d => d > u && d < v)])].sort((p, q) => p - q);
   const blocs = l.flatMap((q, j) => (q.z.t === 'SIV' ? [{ z: q.z, a: x0, b: x1 }] : k.an.coupe.filter(t => q.zs.includes(t.z) && t.b > x0 && t.a < x1)).map(t => ({ j, z: t.z, a: Math.max(x0, t.a), b: Math.min(x1, t.b) })));
   const hs = vol(x0, x1).map(R.alt), hM = Math.max(...hs), hm = Math.min(...hs), niv = (c, d) => TRAV.niveau(c, R.sol(d)), mil = t => (t.a + t.b) / 2;
   const net = blocs.filter(t => !l[t.j].hors);
   let top = Math.max(hM + 500, ...net.map(t => Math.min(niv(t.z.hi, mil(t)), Math.max(hM * 1.9, hM + 2500)))), bot = Math.min(hm, ...net.map(t => niv(t.z.lo, mil(t)))); bot = bot > 5000 ? bot - 1500 : 0; top += (top - bot) * .09;
-  const Y = h => b - (b - 4) * (Math.max(bot, Math.min(top, h)) - bot) / (top - bot), ligne = (l, h) => l.map((d, i) => (i ? 'L' : 'M') + n1(X(d)) + ' ' + n1(Y(h(d)))).join('');
+  /* au-dessus de la fenêtre, même échelle : on y accède en faisant défiler vers le haut */
+  const ec = (H0 - 8) / (top - bot), cime = Math.max(top, Math.min(top + 2 * (top - bot), ...[Math.max(...blocs.map(t => niv(t.z.hi, mil(t)))) + (top - bot) * .06])), haut = (cime - top) * ec < 14 ? 0 : Math.round((cime - top) * ec), H = H0 + haut, b = H - 4;
+  const Y = h => b - Math.max(0, Math.min(haut ? cime - bot : top - bot, h - bot)) * ec, ligne = (l, h) => l.map((d, i) => (i ? 'L' : 'M') + n1(X(d)) + ' ' + n1(Y(h(d)))).join('');
   const aire = t => (niv(t.z.hi, mil(t)) - niv(t.z.lo, mil(t))) * (t.b - t.a);
-  const vus = blocs.filter(t => !l[t.j].hors || (niv(t.z.lo, mil(t)) < top - (top - bot) * .06 && niv(t.z.hi, mil(t)) > bot));
+  const vus = blocs.filter(t => !l[t.j].hors || (niv(t.z.lo, mil(t)) < (haut ? cime : top) - (top - bot) * .06 && niv(t.z.hi, mil(t)) > bot));
   /* zones superposées : fonds à plat sans mélange de couleurs (la plus petite devant), et contours confondus décalés l'un dans l'autre */
   const poids = t => aire(t) * (l[t.j] === l[0] ? .95 : 1), bords = [], rec = (c, v) => { const n = bords.filter(q => q[0] === c && Math.abs(q[1] - v) < 2.5).length; bords.push([c, v]); return n * 3.5; };
   let fonds = '', traitsZ = '';
@@ -2237,21 +2239,23 @@ function trancheT(e, W, H) {
   g += `<path class="tr-h" d="M${n1(X(e.a))} 0V${b}M${n1(X(e.b))} 0V${b}"/><path class="tr-r" d="${ligne(vol(x0, x1), R.alt)}"/>`;
   /* noms : un par zone, dans sa zone, sans se recouvrir ni cacher la route si possible */
   const pris = [], bute = (x, y, w, h) => pris.some(p => x < p[0] + p[2] + 3 && x + w + 3 > p[0] && y < p[1] + p[3] + 3 && y + h + 3 > p[1]);
-  const pose = (w, h, x, y, xx, yy) => { let m = null; for (let v = 3; v <= b - h - 2; v += 5) for (let i = 0; i <= 12; i++) { const u = 3 + (W - w - 6) * i / 12; if (bute(u, v, w, h)) continue; let c = 0; c += Math.max(0, x - u) + Math.max(0, u + w - xx) + 2 * (Math.max(0, y - v) + Math.max(0, v + h - yy)); for (let q = 0; q <= 6; q++) { const Yr = Y(R.alt(x0 + (x1 - x0) * (u + w * q / 6) / W)); if (Yr > v - 3 && Yr < v + h + 3) c += 25; } c += (v - y > 0 ? v - y : 0) * .05; if (!m || c < m[2]) m = [u, v, c]; } if (m) pris.push([m[0], m[1], w, h]); return m; };
+  const pose = (w, h, x, y, xx, yy, v0, v1) => { let m = null; for (let v = v0; v <= v1 - h - 2; v += 5) for (let i = 0; i <= 12; i++) { const u = 3 + (W - w - 6) * i / 12; if (bute(u, v, w, h)) continue; let c = 0; c += Math.max(0, x - u) + Math.max(0, u + w - xx) + 2 * (Math.max(0, y - v) + Math.max(0, v + h - yy)); for (let q = 0; q <= 6; q++) { const Yr = Y(R.alt(x0 + (x1 - x0) * (u + w * q / 6) / W)); if (Yr > v - 3 && Yr < v + h + 3) c += 25; } c += (v - y > 0 ? v - y : 0) * .05; if (!m || c < m[2]) m = [u, v, c]; } if (m) pris.push([m[0], m[1], w, h]); return m; };
   l.map((q, j) => ({ q, j, t: vus.filter(t => t.j === j).sort((p, r) => (r.b - r.a) - (p.b - p.a))[0] })).filter(o => o.t).sort((p, q) => !!p.q.hors - !!q.q.hors || aire(p.t) - aire(q.t)).forEach(({ q, j, t }) => {
-    const lim = [...new Set(q.parts.filter(p => p.a < e.b && p.b > e.a).map(p => limT(p.z.lo) + ' → ' + limT(p.z.hi)))], l2 = lim.length > 1 ? lim.length + ' parties' : lim[0] || '', al = motT(q)[1], w = Math.max(largT(q.n, '700 12'), largT(l2, '500 10.5')) + 14, m = pose(w, 30, X(t.a), Y(niv(t.z.hi, mil(t))), X(t.b), Y(niv(t.z.lo, mil(t)))); if (!m) return;
+    const lim = [...new Set(q.parts.filter(p => p.a < e.b && p.b > e.a).map(p => limT(p.z.lo) + ' → ' + limT(p.z.hi)))], l2 = lim.length > 1 ? lim.length + ' parties' : lim[0] || '', al = motT(q)[1], w = Math.max(largT(q.n, '700 12'), largT(l2, '500 10.5')) + 14, dessus = haut && niv(t.z.lo, mil(t)) > top - (top - bot) * .12, m = pose(w, 30, X(t.a), Math.max(dessus ? 0 : haut, Y(niv(t.z.hi, mil(t)))), X(t.b), Y(niv(t.z.lo, mil(t))), dessus ? 3 : haut + 3, dessus ? haut : b); if (!m) return;
     g += `<g class="tr-n${q.hors ? ' hors' : ''}" data-v="${j}" role="button" tabindex="0" aria-label="${esc(q.n)}, ${esc(l2)}"><rect x="${n1(m[0])}" y="${m[1]}" width="${n1(w)}" height="30" rx="8" stroke="${coulT(q.z)}"/><text x="${n1(m[0] + 7)}" y="${m[1] + 13}"${al ? ' class="r"' : ''}>${esc(q.n)}</text><text class="p" x="${n1(m[0] + 7)}" y="${m[1] + 25}">${esc(l2)}</text></g>`;
   });
   /* altitude des paliers, au-dessus ou au-dessous de la route */
   let D = 0; const dits = new Set(); k.c.legs.forEach(q => { const u = Math.max(x0, D + Math.min(q.dv || 0, q.d)), v = Math.min(x1, D + q.d); D += q.d; if (!q.atteint || v <= u) return; const t = altLeg(q), w = largT(t, '700 11'); if (dits.has(t) || X(v) - X(u) < 24) return;
     for (const f of [.5, .25, .75]) for (const s of [-7, 15]) { const d = u + (v - u) * f, x = Math.max(2, Math.min(W - w - 2, X(d) - w / 2)), y = Y(R.alt(d)) + s; if (y < 10 || y > b - 2 || bute(x, y - 10, w, 12)) continue; pris.push([x, y - 10, w, 12]); dits.add(t); g += `<text class="tr-a" x="${n1(x)}" y="${n1(y)}">${t}</text>`; return; } });
-  return `<svg class="tr" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="Coupe verticale du tronçon">${g}</svg>`;
+  return `<svg class="tr" data-haut="${haut}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="Coupe verticale du tronçon">${g}</svg>`;
 }
 /* contenu d'une fiche : la coupe du tronçon, puis en défilant les données de toutes ses zones */
 function corpsT(i) {
-  const s = $('et').children[i], e = etapesT[i]; if (!s || !e || !s.querySelector('.et-zo')) return; const l = zonesF(e), z = s.querySelector('.et-zo'), d = s.querySelector('.et-d'), det = d.querySelector('details');
-  z.innerHTML = l.length ? trancheT(e, d.clientWidth - 32, Math.max(120, d.clientHeight - (det ? det.offsetHeight : 0) - 38)) + `<button type="button" class="et-b">Infos des zones ⌄</button><ol class="et-o">${l.map((q, j) => zoneT(e, q, false, j)).join('')}${e.hors.length ? `<li class="et-ti">Non traversées</li>${e.hors.map((q, j) => zoneT(e, q, false, l.length + j)).join('')}` : ''}</ol>` : '<p class="et-a">Hors zone.</p>';
+  const s = $('et').children[i], e = etapesT[i]; if (!s || !e || !s.querySelector('.et-zo')) return; const l = zonesF(e), z = s.querySelector('.et-zo'), d = s.querySelector('.et-d');
+  z.innerHTML = l.length ? trancheT(e, d.clientWidth - 32, Math.max(120, d.clientHeight - 38)) + `<button type="button" class="et-b et-bas">Infos des zones ⌄</button><ol class="et-o">${l.map((q, j) => zoneT(e, q, false, j)).join('')}${e.hors.length ? `<li class="et-ti">Non traversées</li>${e.hors.map((q, j) => zoneT(e, q, false, l.length + j)).join('')}` : ''}</ol>` : '<p class="et-a">Hors zone.</p>';
+  s.querySelector('.et-au').style.visibility = hautT(s) ? '' : 'hidden'; d.scrollTop = hautT(s);
 }
+const hautT = s => { const v = s.querySelector('svg.tr'); return v ? +v.dataset.haut : 0; };                  // ce qui dépasse au-dessus de la fenêtre
 /* met une zone en avant dans la coupe, dans les infos et sur la carte ; -1 : retour au tronçon */
 function choisirZ(n, tri) {
   ongletT = n; const s = $('et').children[etapeI], o = s && s.querySelector('.et-o'); if (!o) return;
@@ -2262,8 +2266,7 @@ function choisirZ(n, tri) {
 function ficheT(e, i) {
   const R = coupeDonnees.R, f = e.f.l, ha = ftT(R.alt(e.a)), hb = ftT(R.alt(e.b - .01));
   return `<section class="et" aria-label="${i + 1} sur ${etapesT.length}"><div class="et-c"><div class="et-h"><h4>${esc(e.t)}</h4>${f.length ? `<span class="et-q">${esc(f[0][0])}</span>` : e.z ? '<span class="et-q"><small>fréquence non trouvée</small></span>' : ''}</div>
-    <p class="et-t">${ha === hb ? ha : ha + ' → ' + hb}</p>${e.notes.map(x => `<p class="et-x">${esc(x[0])} : <b>${esc(x[1])}</b> ${esc(x[2])}</p>`).join('')}<div class="et-d">
-    ${f.length > 1 ? `<details><summary>${f.length} fréquences selon le secteur ›</summary>${f.map(x => `<span><b>${esc(x[0])}</b> ${esc(x[1])}</span>`).join('')}</details>` : ''}
+    <p class="et-t"><span>${ha === hb ? ha : ha + ' → ' + hb}</span><button type="button" class="lien et-au" style="visibility:hidden">Au-dessus ⌃</button></p>${f.length > 1 ? `<p class="et-x"><button type="button" class="lien et-b">${f.length} fréquences selon le secteur ›</button></p>` : ''}${e.notes.map(x => `<p class="et-x">${esc(x[0])} : <b>${esc(x[1])}</b> ${esc(x[2])}</p>`).join('')}<div class="et-d">
     <div class="et-zo"></div></div></div></section>`;
 }
 function dessinerEtapes() {
@@ -2276,7 +2279,7 @@ const boutonsT = () => { $('et-av').disabled = !etapeI; $('et-ap').disabled = et
 let defileT = 0;
 function allerEtape(i, glisse) {
   i = Math.max(0, Math.min(etapesT.length - 1, i)); if (i === etapeI) return; const avant = etapeI, loin = Math.abs(i - etapeI) > 3; etapeI = i;
-  if (ongletT >= 0) { ongletT = -1; corpsT(avant); } const quittee = $('et').children[avant]; if (quittee && quittee.querySelector('.et-d')) quittee.querySelector('.et-d').scrollTop = 0;
+  if (ongletT >= 0) { ongletT = -1; corpsT(avant); } const quittee = $('et').children[avant]; if (quittee && quittee.querySelector('.et-d')) quittee.querySelector('.et-d').scrollTop = hautT(quittee);
   if (!glisse) { defileT = Date.now() + 700; $('et').scrollTo({ left: i * $('et').clientWidth, behavior: loin || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
   boutonsT(); montrerT(); cadrerT();
 }
@@ -2286,7 +2289,8 @@ function allerEtape(i, glisse) {
 }
 const toucherT = e => {
   const v = e.target.closest('[data-v]'), coupe = e.target.closest('svg.tr'), b = e.target.closest('.et-b'), n = v ? +v.dataset.v : -1;
-  if (b) b.closest('.et-d').scrollTo({ top: b.offsetTop - b.closest('.et-d').offsetTop, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const au = e.target.closest('.et-au'), s = e.target.closest('.et'), d = s && s.querySelector('.et-d'), va = top => d.scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  if (au) va(d.scrollTop < 8 ? hautT(s) : 0); else if (b) { const o = d.querySelector('.et-bas'); if (o) va(o.offsetTop - d.offsetTop); }
   else if (v) choisirZ(n === ongletT ? -1 : n, !!coupe); else if (coupe && ongletT >= 0) choisirZ(-1, true);
 };
 $('et').addEventListener('click', toucherT); $('et').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('g[data-v]')) { e.preventDefault(); toucherT(e); } });
