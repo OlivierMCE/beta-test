@@ -79,7 +79,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 /* zones et contacts */
 #btn-coupe{bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);border:0;border-radius:980px;height:34px;padding:0 14px 0 11px;display:flex;align-items:center;gap:6px;color:var(--blue);font:600 13px -apple-system,sans-serif}
 #btn-coupe svg{width:17px;height:17px}
-#coupe{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));height:min(44%,320px);max-width:460px;margin:0 auto;border-radius:20px;z-index:920}
+#coupe{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));height:min(44%,310px);max-width:460px;margin:0 auto;border-radius:20px;z-index:920}
 .et-n{position:absolute;right:0;bottom:calc(100% + 8px);display:flex;gap:8px}
 .et-f{width:36px;height:36px;border:0;background:var(--card);box-shadow:0 1px 6px rgba(0,0,0,.22);color:var(--blue);display:grid;place-items:center;padding:0;border-radius:50%}.et-f svg{width:18px;height:18px}.et-f:disabled{color:var(--sub);opacity:.6}@media(hover:none){#et-av,#et-ap{display:none}}
 #et{height:100%;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain;border-radius:inherit}#et::-webkit-scrollbar{display:none}
@@ -88,7 +88,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 .et-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.et-h h4{margin:0;font-size:20px;line-height:1.25;overflow-wrap:anywhere}.et-q{font-size:24px;line-height:1.1;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}.et-q small{display:block;font-size:12px;color:var(--sub);font-weight:500;margin-top:2px}
 .et-t{margin:1px 0 0;font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
 .et-o{list-style:none;margin:8px 0 0;padding:0}.et-o li+li{border-top:.5px solid var(--sep)}
-.et-z{display:flex;align-items:flex-start;gap:9px;width:100%;min-height:44px;border:0;background:none;color:var(--ink);text-align:left;padding:7px 0}.et-z i{flex:none;width:10px;height:10px;border-radius:3px;margin-top:5px}.et-z span{flex:1;min-width:0}.et-z b{display:block;font-size:15px;font-weight:600}.et-z small{font-size:13.5px;font-variant-numeric:tabular-nums;color:var(--sub)}.et-z svg{flex:none;width:14px;height:14px;margin-top:4px;color:var(--blue);transition:transform .25s}.et-z[aria-expanded=true] svg{transform:rotate(180deg)}.et-z em{font-style:normal;font-size:13.5px;color:var(--sub);text-align:right;margin-top:1px}.et-z em.r{color:light-dark(#b0001e,#ff8a82);font-weight:600}
+.et-z{display:flex;align-items:flex-start;gap:9px;width:100%;min-height:44px;border:0;background:none;color:var(--ink);text-align:left;padding:7px 0}.et-z i{flex:none;width:10px;height:10px;border-radius:3px;margin-top:5px}.et-z span{flex:1;min-width:0}.et-z b{display:block;font-size:15px;font-weight:600}.et-z small{font-size:13.5px;font-variant-numeric:tabular-nums;color:var(--sub)}.et-z em{font-style:normal;font-size:13.5px;color:var(--sub);text-align:right;margin-top:1px}.et-z em.r{color:light-dark(#b0001e,#ff8a82);font-weight:600}
+.tr{display:block;margin-top:8px;touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none}.tr [data-v]{cursor:pointer}.tr-s{fill:light-dark(#b3c09f,#4b5a40)}.tr-h{stroke:var(--sub);stroke-width:1;stroke-dasharray:3 3;opacity:.6;fill:none}.tr-r{fill:none;stroke:var(--mag);stroke-width:2.8;stroke-linejoin:round;pointer-events:none}.tr-s,.tr-h,.tr-a{pointer-events:none}
+.tr text{font:500 11.5px -apple-system,sans-serif;fill:var(--sub);font-variant-numeric:tabular-nums}.tr-n rect{fill:var(--card);stroke-width:1.2}.tr .tr-n text{font:700 12px -apple-system,sans-serif;fill:var(--ink)}.tr .tr-n text.r{fill:light-dark(#b0001e,#ff8a82)}.tr .tr-n .p{font:500 10.5px -apple-system,sans-serif;fill:var(--sub)}.tr .tr-a{font:700 11px -apple-system,sans-serif;fill:var(--mag);paint-order:stroke;stroke:var(--card);stroke-width:3px}
+.et-r{display:block;padding:8px 0 0;margin:0}.et-r+.et-o{margin-top:0}
 .et-i{margin:0 0 10px;padding-left:19px;display:grid;gap:7px;font-size:13.5px;line-height:1.35}.et-i>div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px}.et-i dt{color:var(--sub);font-size:12.5px}.et-i dd{margin:0;overflow-wrap:anywhere}.et-i dd b{font-variant-numeric:tabular-nums}
 .et-c details{font-size:13.5px;color:var(--sub);margin-top:4px}.et-c details span{display:block;padding:2px 0}.et-c summary{color:var(--blue);font-weight:600;cursor:pointer;padding:3px 0;list-style:none}.et-c summary::-webkit-details-marker{display:none}
 .et-a{margin:10px 0 0;color:var(--sub);font-size:14px}
@@ -2153,7 +2156,7 @@ function analyserRoute() {
   dessinerEtapes(); montrerT(); if (aCadrer) { aCadrer = false; cadrerT(true); }
 }
 /* une fiche par contact, dans l'ordre ; en bas, toutes les zones où l'on se trouve pendant ce temps, celle du contact d'abord */
-let ongletT = -1;   // zone ouverte dans la fiche (-1 : aucune, sauf s'il n'y en a qu'une)
+let ongletT = -1;   // zone ouverte dans la fiche (-1 : la coupe du tronçon)
 function etapesDe(k) {
   return k.an.contacts.map(c => {
     const zs = [...c.zones], f = c.z ? freqT(c.z, milieu(c)) : { l: [], nom: 'Aucun contact' };
@@ -2161,7 +2164,8 @@ function etapesDe(k) {
     return { t: f.nom || nomCourt(c.z), f, z: c.z, zs: c.z ? [c.z] : [], gr, a: c.a, b: c.b };
   });
 }
-const cibleT = () => { const e = etapesT[etapeI]; return e ? e.gr[Math.max(0, ongletT)] || (e.z ? e : null) : null; };
+const zonesF = e => e.gr.length ? e.gr : e.z ? [{ n: nomCourt(e.z), z: e.z, zs: [e.z], parts: [{ z: e.z, a: e.a, b: e.b }], a: e.a, b: e.b }] : [];   // zones de la fiche, ou le secteur d'information
+const cibleT = () => { const e = etapesT[etapeI], l = e ? zonesF(e) : []; return l[ongletT] || (l.length ? { a: e.a, b: e.b, z: l[0].z, zs: l[0].zs } : null); };
 /* ce que la zone demande, en deux mots ; vrai si c'est à éviter */
 function motT(q) { const r = TRAV.regle(q.z); if (q.zs.some(z => z.x)) return ['limites à vérifier', true]; if (r[1]) return [q.z.t === 'P' ? 'interdite' : r[0], true]; if (/^[RD]$/.test(q.z.t)) return ['si active', false]; if (q.z.t === 'SUP') return [q.z.org, false]; if (q.z.t === 'SIV') return ['information', false]; return espT(q.z.t) ? [q.zs.some(z => z.cl && z.cl !== 'E') ? 'clairance' : 'classe E', false] : ['', false]; }
 /* activation publiée : le français quand l'AIP le donne, sinon les tournures anglaises les plus courantes traduites */
@@ -2174,10 +2178,9 @@ function horT(z) {
 const ftT = v => (Math.round(v / 100) * 100).toLocaleString('fr-FR') + ' ft';
 /* une zone de la fiche : une ligne ; celle qui est ouverte montre tout ce que publie le SIA */
 function zoneT(e, q, on, j) {
-  const seule = e.gr.length < 2;
   const ici = q.parts.filter(t => t.a < e.b && t.b > e.a), zs = [...new Set(ici.map(t => t.z))], l = [...new Set(ici.map(t => limT(t.z.lo) + ' → ' + limT(t.z.hi)))], [m, al] = motT(q);
   const lignes = l.map(x => { const p = ici.filter(t => limT(t.z.lo) + ' → ' + limT(t.z.hi) === x); return [x, Math.max(e.a, Math.min(...p.map(t => t.a))), Math.min(e.b, Math.max(...p.map(t => t.b)))]; });   // plusieurs parties : quand chacune compte
-  return `<li class="${on ? 'on' : ''}"><button type="button" class="et-z" data-v="${j}" aria-expanded="${on}"><i style="background:${coulT(q.z)}"></i><span><b>${esc(q.n)}</b><small>${lignes.length > 1 ? on ? lignes.map(([x, a, b]) => `${esc(x)}, ${mnT(a)} → ${mnT(b)} min`).join('<br>') : lignes.length + ' parties' : esc(l[0] || '')}</small></span><em class="${al ? 'r' : ''}">${esc(m)}</em>${seule ? '' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'}</button>${on ? siaT(q, zs, ici) : ''}</li>`;
+  return `<li class="${on ? 'on' : ''}"><button type="button" class="et-z" data-v="${j}" aria-expanded="${on}"><i style="background:${coulT(q.z)}"></i><span><b>${esc(q.n)}</b><small>${lignes.length > 1 ? on ? lignes.map(([x, a, b]) => `${esc(x)}, ${mnT(a)} → ${mnT(b)} min`).join('<br>') : lignes.length + ' parties' : esc(l[0] || '')}</small></span><em class="${al ? 'r' : ''}">${esc(m)}</em></button>${on ? siaT(q, zs, ici) : ''}</li>`;
 }
 function siaT(q, zs, ici) {
   const R = coupeDonnees.R, t = ici[ici.length - 1] || q.parts[0], d = milieu(t), s = R.sol(d), h = R.alt(d), hi = TRAV.niveau(t.z.hi, s), p = [], f = freqT(t.z, d), autres = f.g ? [] : t.z.f.filter(x => !f.l.includes(x));
@@ -2186,30 +2189,58 @@ function siaT(q, zs, ici) {
   const cl = [...new Set(zs.map(z => z.cl).filter(Boolean))].sort();
   return `<dl class="et-i">${dd('Traversée', `${mnT(q.a)} → ${mnT(q.b)} min`)}${dd('Ta position', p.length ? p.join('<br>') : '')}${dd('Classe', cl.join(' et '))}${dd('Fréquences' + (f.g ? ' du gestionnaire' : ''), tb(f.l))}${dd('Horaires', uniq(zs.map(horT)))}${dd('Activité', uniq(zs.map(z => z.nat)))}${dd('Publication', q.z.t === 'SUP' ? esc(q.z.org) : '')}${dd('Observations', uniq(zs.map(z => z.ind ? z.obs : '')))}${dd('Organisme', q.z.t === 'SUP' ? '' : uniq(zs.map(z => z.org)))}${dd('Autres fréquences', tb(autres))}${dd('Militaires et UHF', tb(t.z.fx || []))}</dl>`;
 }
-const listeZT = (e, n) => { const gr = e.gr.length ? e.gr : e.z ? [{ n: nomCourt(e.z), z: e.z, zs: [e.z], parts: [{ z: e.z, a: e.a, b: e.b }], a: e.a, b: e.b }] : []; return gr.length ? `<ol class="et-o">${gr.map((q, j) => zoneT(e, q, j === n || gr.length === 1, j)).join('')}</ol>` : '<p class="et-a">Hors zone.</p>'; };
+/* coupe verticale du seul tronçon de la fiche : zones, relief et route ; toucher une zone ouvre ses données */
+const altLeg = l => l.agl != null ? l.agl.toLocaleString('fr-FR') + ' ft AGL' : pts.some(x => x.unite === 'FL' && x.alt != null && Math.abs(altFt(x) - l.h) < 1) ? 'FL ' + String(Math.round(l.h / 100)).padStart(3, '0') : (Math.round(l.h / 10) * 10).toLocaleString('fr-FR') + ' ft';
+const mesT = document.createElement('canvas').getContext('2d'), largT = (t, p) => { mesT.font = p + 'px -apple-system,sans-serif'; return mesT.measureText(t).width; };
+function trancheT(e, W, H) {
+  const k = coupeDonnees, R = k.R, mg = Math.max(.4, (e.b - e.a) * .07), x0 = Math.max(0, e.a - mg), x1 = Math.min(R.D, e.b + mg), l = zonesF(e), b = H - 19, X = d => W * (d - x0) / (x1 - x0), n1 = v => v.toFixed(1);
+  const dd = (u, v) => [u, ...k.ech.map(q => q.d).filter(d => d > u && d < v), v], vol = (u, v) => [...new Set([...dd(u, v), ...k.vol.map(q => q.d).filter(d => d > u && d < v)])].sort((p, q) => p - q);
+  const blocs = l.flatMap((q, j) => (q.z.t === 'SIV' ? [{ z: q.z, a: x0, b: x1 }] : k.an.coupe.filter(t => q.zs.includes(t.z) && t.b > x0 && t.a < x1)).map(t => ({ j, z: t.z, a: Math.max(x0, t.a), b: Math.min(x1, t.b) })));
+  const hs = vol(x0, x1).map(R.alt), hM = Math.max(...hs), hm = Math.min(...hs), niv = (c, d) => TRAV.niveau(c, R.sol(d)), mil = t => (t.a + t.b) / 2;
+  let top = Math.max(hM + 500, ...blocs.map(t => Math.min(niv(t.z.hi, mil(t)), Math.max(hM * 1.9, hM + 2500)))), bot = Math.min(hm, ...blocs.map(t => niv(t.z.lo, mil(t)))); bot = bot > 5000 ? bot - 1500 : 0; top += (top - bot) * .09;
+  const Y = h => b - (b - 4) * (Math.max(bot, Math.min(top, h)) - bot) / (top - bot), ligne = (l, h) => l.map((d, i) => (i ? 'L' : 'M') + n1(X(d)) + ' ' + n1(Y(h(d)))).join('');
+  const aire = t => (niv(t.z.hi, mil(t)) - niv(t.z.lo, mil(t))) * (t.b - t.a);
+  let g = blocs.sort((p, q) => aire(q) - aire(p)).map(t => { const u = dd(t.a, t.b); return `<path data-v="${t.j}" d="${ligne(u, d => niv(t.z.hi, d))}${ligne(u.reverse(), d => niv(t.z.lo, d)).replace('M', 'L')}Z" fill="${coulT(t.z)}" fill-opacity=".1" stroke="${coulT(t.z)}" stroke-width="1.5"/>`; }).join('');
+  if (k.sol) g += `<path class="tr-s" d="${ligne(dd(x0, x1), R.sol)}L${W} ${b}L0 ${b}Z"/>`;
+  g += `<path class="tr-h" d="M${n1(X(e.a))} 0V${b}M${n1(X(e.b))} 0V${b}"/><path class="tr-r" d="${ligne(vol(x0, x1), R.alt)}"/>`;
+  /* noms : un par zone, dans sa zone, sans se recouvrir ni cacher la route si possible */
+  const pris = [], bute = (x, y, w, h) => pris.some(p => x < p[0] + p[2] + 3 && x + w + 3 > p[0] && y < p[1] + p[3] + 3 && y + h + 3 > p[1]);
+  const pose = (w, h, x, y, xx, yy) => { let m = null; for (let v = 3; v <= b - h - 2; v += 5) for (let i = 0; i <= 12; i++) { const u = 3 + (W - w - 6) * i / 12; if (bute(u, v, w, h)) continue; let c = 0; c += Math.max(0, x - u) + Math.max(0, u + w - xx) + 2 * (Math.max(0, y - v) + Math.max(0, v + h - yy)); for (let q = 0; q <= 6; q++) { const Yr = Y(R.alt(x0 + (x1 - x0) * (u + w * q / 6) / W)); if (Yr > v - 3 && Yr < v + h + 3) c += 25; } c += (v - y > 0 ? v - y : 0) * .05; if (!m || c < m[2]) m = [u, v, c]; } if (m) pris.push([m[0], m[1], w, h]); return m; };
+  l.map((q, j) => ({ q, j, t: blocs.filter(t => t.j === j).sort((p, r) => (r.b - r.a) - (p.b - p.a))[0] })).filter(o => o.t).sort((p, q) => aire(p.t) - aire(q.t)).forEach(({ q, j, t }) => {
+    const lim = [...new Set(q.parts.filter(p => p.a < e.b && p.b > e.a).map(p => limT(p.z.lo) + ' → ' + limT(p.z.hi)))], l2 = lim.length > 1 ? lim.length + ' parties' : lim[0] || '', al = motT(q)[1], w = Math.max(largT(q.n, '700 12'), largT(l2, '500 10.5')) + 14, m = pose(w, 30, X(t.a), Y(niv(t.z.hi, mil(t))), X(t.b), Y(niv(t.z.lo, mil(t)))); if (!m) return;
+    g += `<g class="tr-n" data-v="${j}" role="button" tabindex="0" aria-label="${esc(q.n)}, ${esc(l2)}"><rect x="${n1(m[0])}" y="${m[1]}" width="${n1(w)}" height="30" rx="8" stroke="${coulT(q.z)}"/><text x="${n1(m[0] + 7)}" y="${m[1] + 13}"${al ? ' class="r"' : ''}>${esc(q.n)}</text><text class="p" x="${n1(m[0] + 7)}" y="${m[1] + 25}">${esc(l2)}</text></g>`;
+  });
+  /* altitude des paliers, au-dessus ou au-dessous de la route */
+  let D = 0; const dits = new Set(); k.c.legs.forEach(q => { const u = Math.max(x0, D + Math.min(q.dv || 0, q.d)), v = Math.min(x1, D + q.d); D += q.d; if (!q.atteint || v <= u) return; const t = altLeg(q), w = largT(t, '700 11'); if (dits.has(t) || X(v) - X(u) < 24) return;
+    for (const f of [.5, .25, .75]) for (const s of [-7, 15]) { const d = u + (v - u) * f, x = Math.max(2, Math.min(W - w - 2, X(d) - w / 2)), y = Y(R.alt(d)) + s; if (y < 10 || y > b - 2 || bute(x, y - 10, w, 12)) continue; pris.push([x, y - 10, w, 12]); dits.add(t); g += `<text class="tr-a" x="${n1(x)}" y="${n1(y)}">${t}</text>`; return; } });
+  const ta = mnT(e.a) + ' min', tb = mnT(e.b) + ' min', wa = largT(ta, '500 11.5'), wb = largT(tb, '500 11.5'), xa = Math.max(0, X(e.a) - wa / 2), xb = Math.min(W - wb, Math.max(xa + wa + 8, X(e.b) - wb / 2));
+  return `<svg class="tr" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="Coupe verticale du tronçon">${g}<text class="tr-t" x="${n1(xa)}" y="${H - 5}">${ta}</text><text class="tr-t" x="${n1(xb)}" y="${H - 5}">${tb}</text></svg>`;
+}
+/* contenu d'une fiche : la coupe du tronçon, ou les données de la zone touchée */
+function corpsT(i) {
+  const s = $('et').children[i], e = etapesT[i]; if (!s || !e) return; const n = i === etapeI ? ongletT : -1, l = zonesF(e), z = s.querySelector('.et-zo'), d = s.querySelector('.et-d'), det = d.querySelector('details'); d.scrollTop = 0;
+  if (l[n]) z.innerHTML = `<button type="button" class="lien et-r" data-v="${n}">‹ Coupe</button><ol class="et-o">${zoneT(e, l[n], true, n)}</ol>`;
+  else if (l.length) z.innerHTML = trancheT(e, d.clientWidth - 32, Math.max(120, d.clientHeight - (det ? det.offsetHeight : 0) - 14)); else z.innerHTML = '<p class="et-a">Hors zone.</p>';
+}
+
 function ficheT(e, i) {
-  const R = coupeDonnees.R, f = e.f.l, ha = ftT(R.alt(e.a)), hb = ftT(R.alt(e.b - .01)), n = i === etapeI ? ongletT : -1;
+  const R = coupeDonnees.R, f = e.f.l, ha = ftT(R.alt(e.a)), hb = ftT(R.alt(e.b - .01));
   return `<section class="et" aria-label="${i + 1} sur ${etapesT.length}"><div class="et-c"><div class="et-h"><h4>${esc(e.t)}</h4>${f.length ? `<span class="et-q">${esc(f[0][0])}</span>` : e.z ? '<span class="et-q"><small>fréquence non trouvée</small></span>' : ''}</div>
     <p class="et-t">${mnT(e.a)} → ${mnT(e.b)} min · ${ha === hb ? ha : ha + ' → ' + hb}</p><div class="et-d">
     ${f.length > 1 ? `<details><summary>${f.length} fréquences selon le secteur ›</summary>${f.map(x => `<span><b>${esc(x[0])}</b> ${esc(x[1])}</span>`).join('')}</details>` : ''}
-    <div class="et-zo">${listeZT(e, n)}</div></div></div></section>`;
+    <div class="et-zo"></div></div></div></section>`;
 }
 function dessinerEtapes() {
   const k = coupeDonnees, el = $('et'); if (!k || !k.an) return;
   el.innerHTML = etapesT.length && annT ? etapesT.map(ficheT).join('') : `<section class="et"><p class="et-a">${annT ? 'Aucune zone traversée.' : 'Lecture des zones…'}</p></section>`;
-  el.scrollLeft = etapeI * el.clientWidth; boutonsT();
+  etapesT.forEach((e, i) => corpsT(i)); el.scrollLeft = etapeI * el.clientWidth; boutonsT();
 }
 const boutonsT = () => { $('et-av').disabled = !etapeI; $('et-ap').disabled = etapeI >= etapesT.length - 1; };
-/* change la zone affichée dans une fiche, sans refaire les autres */
-function dessinerOnglet(i) {
-  const s = $('et').children[i], e = etapesT[i], n = i === etapeI ? ongletT : -1; if (!s || !e) return; const z = s.querySelector('.et-zo'), d = s.querySelector('.et-d'); z.innerHTML = listeZT(e, n);
-  if (n < 1) d.scrollTop = 0; else { const li = z.querySelectorAll('li')[n]; d.scrollTop += li.getBoundingClientRect().top - d.getBoundingClientRect().top - 2; }   // la zone ouverte remonte en haut de la fiche
-}
 /* va à une fiche : elle glisse, la carte suit */
 let defileT = 0;
 function allerEtape(i, glisse) {
   i = Math.max(0, Math.min(etapesT.length - 1, i)); if (i === etapeI) return; const avant = etapeI, loin = Math.abs(i - etapeI) > 3; etapeI = i;
-  if (ongletT >= 0) { ongletT = -1; dessinerOnglet(avant); }
+  if (ongletT >= 0) { ongletT = -1; corpsT(avant); }
   if (!glisse) { defileT = Date.now() + 700; $('et').scrollTo({ left: i * $('et').clientWidth, behavior: loin || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
   boutonsT(); montrerT(); cadrerT();
 }
@@ -2217,7 +2248,8 @@ function allerEtape(i, glisse) {
   const pose = () => { const el = $('et'); if (!el.clientWidth) return; if (Date.now() < defileT) { t = setTimeout(pose, 150); return; } allerEtape(Math.round(el.scrollLeft / el.clientWidth), true); };
   $('et').addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(pose, 70); }, { passive: true });
 }
-$('et').addEventListener('click', e => { const v = e.target.closest('[data-v]'); if (!v || etapesT[etapeI].gr.length < 2) return; const n = +v.dataset.v; ongletT = n === ongletT ? -1 : n; dessinerOnglet(etapeI); montrerT(); cadrerT(); const b = $('et').children[etapeI].querySelector(`[data-v="${n}"]`); if (b) b.focus({ preventScroll: true }); });
+const toucherT = e => { const v = e.target.closest('[data-v]'); if (!v) return; const n = +v.dataset.v; ongletT = n === ongletT ? -1 : n; corpsT(etapeI); montrerT(); cadrerT(); };
+$('et').addEventListener('click', toucherT); $('et').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('g[data-v]')) { e.preventDefault(); toucherT(e); } });
 $('et-av').addEventListener('click', () => allerEtape(etapeI - 1)); $('et-ap').addEventListener('click', () => allerEtape(etapeI + 1));
 addEventListener('keydown', e => { if ($('coupe').hidden || !$('info').hidden || !$('wp').hidden || document.querySelector('.voile:not([hidden])') || e.target.closest && e.target.closest('input,textarea')) return; const s = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (s) { e.preventDefault(); allerEtape(etapeI + s); } });
 
@@ -2242,7 +2274,7 @@ function reperesT(ouv) {
   coupeDonnees.c.legs.forEach(l => {
     const fin = D + l.d, v = Math.min(l.dv || 0, l.d);
     if (v > .05 && l.dh > 50) pose('an-v', '<i></i><i></i><i></i>', D, D + v);
-    if (l.atteint && l.d - v > .3) { const fl = l.agl == null && pts.some(x => x.unite === 'FL' && x.alt != null && Math.abs(altFt(x) - l.h) < 1); pose('an-p', `<span>${l.agl != null ? l.agl.toLocaleString('fr-FR') + ' ft AGL' : fl ? 'FL ' + String(Math.round(l.h / 100)).padStart(3, '0') : (Math.round(l.h / 10) * 10).toLocaleString('fr-FR') + ' ft'}</span>`, D + v, fin); }
+    if (l.atteint && l.d - v > .3) { pose('an-p', `<span>${altLeg(l)}</span>`, D + v, fin); }
     D = fin;
   });
   placerT();
@@ -2271,7 +2303,7 @@ function cadrerT(tout) {
 }
 $('btn-coupe').addEventListener('click', () => { aCadrer = true; etapeI = 0; ongletT = -1; CP.ouvert = true; ecrire('eb_nav_coupe', CP); majCoupe(); });
 $('cp-x').addEventListener('click', () => { CP.ouvert = false; ecrire('eb_nav_coupe', CP); majCoupe(); });
-addEventListener('resize', () => { if (CP.ouvert) $('et').scrollLeft = etapeI * $('et').clientWidth; });
+addEventListener('resize', () => { if (CP.ouvert && coupeDonnees) dessinerEtapes(); });
 
 /* ---------- Démarrage ---------- */
 (lire('eb_nav_route', []) || []).forEach(x => x && x.p && pts.push(Object.assign(nouveau(x.p, x.nom), x)));
