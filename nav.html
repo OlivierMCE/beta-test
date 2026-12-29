@@ -320,6 +320,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .g3 label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--sub);font-weight:500}.g3 input{padding:7px 8px;font-size:15px}
 .adb.wrap .adr small{white-space:normal;text-align:right}
 .av-l{padding:8px 12px!important;margin-bottom:6px!important}.av-l b{font-size:15px}.av-l small{font-size:12px!important}
+.chips#rc-aff{grid-template-columns:repeat(6,minmax(0,1fr))}
 .chips.u4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .tav{width:100%;border-collapse:collapse}.tav th{text-align:left;font-size:11px;color:var(--sub);font-weight:600;padding:2px 3px}.tav td{padding:2px 3px}.tav input{padding:6px 7px;font-size:15px}
 .adq .rouge{background:rgba(255,59,48,.10)}.adq .gris{background:var(--fill);color:var(--ink)}
@@ -354,7 +355,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
   </div>
   <div class="flot" id="menu" role="menu" aria-label="Couches affichées"></div>
   <div class="flot pan" id="pan-route" hidden>
-    <div class="ph">Sur les branches</div>
+    <div class="ph">Sur la route</div>
     <div class="chips" id="rc-aff"></div>
     <div class="ph">Tracé</div>
     <div class="couls" id="rc-coul"></div>
@@ -429,7 +430,7 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
     <h4 class="rt">Zoom de chaque carte</h4>
     <div id="zooms"></div>
     <label class="rg"><span>Opacité des cartes</span><input type="range" id="reg-op" min="20" max="100" step="5"><b id="reg-op-v" style="width:3.4em;white-space:nowrap"></b></label>
-    <p class="exp" id="version" style="float:right;margin:0">Version 175</p>
+    <p class="exp" id="version" style="float:right;margin:0">Version 176</p>
     <p class="exp">Les cartes restent sur cet appareil : elles ne sont envoyées nulle part. La photo satellite (IGN) s'affiche avec une connexion.</p>
   </div>
 </div>
@@ -488,6 +489,7 @@ const VIDE = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 
 /* réglages de la route : ce qu'affichent les branches, couleur et épaisseur du tracé, carburant et heure de départ */
 const RC = Object.assign({ aff: { cap: true, dist: true, temps: true, fuel: false }, couleur: '#d0109a', ep: 4, fuelDep: null, heure: '' }, lire('eb_nav_routecfg', {}));
+if (RC.aff.noms == null) RC.aff.noms = true;        // noms des points : affichés tant qu'on ne les retire pas
 document.documentElement.style.setProperty('--mag', RC.couleur);
 
 /* Carte MapLibre (WebGL) : zoom continu et fluide, dessinée par la puce graphique */
@@ -1357,7 +1359,7 @@ function tracer() {
   const c = calcul();
   pts.forEach((x, i) => {
     const el = document.createElement('div'); el.className = 'mk' + (posesVus.has(x) ? '' : ' neuf'); posesVus.add(x);
-    el.innerHTML = `<div class="wp${x.type ? ' forme ' + x.type : ''}${i === ouvert ? ' sel' : ''}">${x.type ? FORME[x.type] : ''}<span>${i + 1}</span></div>${x.label ? `<span class="wp-lab">${esc(x.label)}</span>` : ''}`;
+    el.innerHTML = `<div class="wp${x.type ? ' forme ' + x.type : ''}${i === ouvert ? ' sel' : ''}">${x.type ? FORME[x.type] : ''}<span>${i + 1}</span></div>${x.label && RC.aff.noms ? `<span class="wp-lab">${esc(x.label)}</span>` : ''}`;
     const m = new maplibregl.Marker({ element: el, draggable: true, anchor: 'center' }).setLngLat(ll(x.p)).addTo(map);
     el.addEventListener('click', e => { e.stopPropagation(); if (glisse || sansClic()) { glisse = false; return; } fermerInfo(); ouvrirWp(i); });
     const retirer = () => { if (ouvert === i) { ouvert = null; $('wp').hidden = true; } else if (ouvert > i) ouvert--; pts.splice(i, 1); bloqueClic = Date.now() + 400; if (navigator.vibrate) navigator.vibrate(20); tracer(); };
@@ -1513,7 +1515,7 @@ $('wp').addEventListener('submit', e => { e.preventDefault(); fermerWp(); });
 $('wp-ok').addEventListener('click', fermerWp);
 $('wp-tout').addEventListener('click', () => { if ($('wp-tout').dataset.ok) { ouvert = null; pts.length = 0; $('wp').hidden = true; fermerRoute(); delete $('wp-tout').dataset.ok; $('wp-tout').textContent = 'Effacer la route'; tracer(); } else { $('wp-tout').dataset.ok = '1'; $('wp-tout').textContent = 'Confirmer : tout effacer'; } });
 /* ---------- Panneau Route ---------- */
-const AFF = [['cap', 'Track'], ['dist', 'Dist.'], ['temps', 'Temps'], ['fuel', 'Fuel']];
+const AFF = [['cap', 'Track'], ['dist', 'Dist.'], ['temps', 'Temps'], ['fuel', 'Fuel'], ['noms', 'Noms']];
 const COULEURS = ['#d0109a', '#e8590c', '#f2c200', '#2f9e44', '#1971c2', '#7048e8', '#111111'];
 function dessinerRoute() {
   const tout = AFF.every(([k]) => RC.aff[k]);
