@@ -853,7 +853,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
 
 
   <p class="legal">Mentions légales : outil d’aide à la lecture, non officiel. Seul le briefing du site officiel (SOFIA-Briefing, SIA) fait foi. L’auteur décline toute responsabilité en cas d’erreur, d’omission ou de bug, notamment sur un vol réel ; le commandant de bord reste seul responsable de la préparation de son vol.</p>
-  <p class="ver" id="ver">EasyBrief · version 136 · 29 déc. 2026<span id="verMotion"></span></p>
+  <p class="ver" id="ver">EasyBrief · version 137 · 29 déc. 2026<span id="verMotion"></span></p>
 </div>
 
 <nav class="roue" id="roue" aria-label="Changer de catégorie" hidden>
@@ -1271,8 +1271,8 @@ body.peeking .roue, html.fullmap .roue { display: none; }
     if (fsCalm()) { roue.e = roue.but; roue.pos = roue.vers; roue.cy = roue.cv; roue.v = roue.ve = roue.vc = 0; }
     else {
       s = ressort(roue.e - roue.but, roue.ve, 15, dt); roue.e = roue.but + s[0]; roue.ve = s[1];
-      if (roue.souris) { var c = roue.cy; roue.cy += (roue.cv - c) * (1 - Math.exp(-dt / .03)); roue.vc = (roue.cy - c) / dt; }
-      else { s = ressort(roue.cy - roue.cv, roue.vc, 15, dt); roue.cy = roue.cv + s[0]; roue.vc = s[1]; }
+      if (roue.souris) { var c = roue.cy; roue.cy += (roue.cv - c) * (1 - Math.exp(-dt / .022)); roue.vc = (roue.cy - c) / dt; }
+      else { s = ressort(roue.cy - roue.cv, roue.vc, 13, dt); roue.cy = roue.cv + s[0]; roue.vc = s[1]; }
       if (roue.doigt || roue.souris) {                                                    // suit le doigt en gommant les à-coups des événements tactiles
         var p = roue.pos; roue.pos += (roue.vers - p) * (1 - Math.exp(-dt / .022)); roue.v += ((roue.pos - p) / dt - roue.v) * .45;
       } else { s = ressort(roue.pos - roue.vers, roue.v, 13, dt); roue.pos = roue.vers + s[0]; roue.v = s[1]; }
@@ -1284,6 +1284,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
     if (roue.apres && !roue.doigt && Math.abs(roue.pos - roue.vers) < .03 && Math.abs(roue.v) < .5) { var f = roue.apres; roue.apres = null; f(); }
     if (roue.doigt || roue.e !== roue.but || !pose) { if (!roue.n) roue.n = requestAnimationFrame(rouePas); }
   }
+  function roueZoom(i) { return Math.min(1.85, Math.max(1, (innerWidth - 66) / (roue.w[i] || 1))); }       // grossissement du nom choisi
   function roueTrace() {
     var e = roue.e, R = ROUE.r, bord = 15 + 19 * e, pas = (ROUE.points + (ROUE.pas - ROUE.points) * e) / R;
     roue.arc.style.transform = roue.bord.style.transform = 'translate3d(' + (-bord).toFixed(2) + 'px,' + roue.cy.toFixed(2) + 'px,0)'; roue.arc.style.opacity = e.toFixed(3); roue.bord.style.opacity = (1 - e).toFixed(3);
@@ -1293,7 +1294,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
       pt.style.opacity = loin * (.45 + .55 * q); pt.style.transform = 'translate3d(' + (x + rp).toFixed(2) + 'px,' + y.toFixed(2) + 'px,0) scale(' + (.8 + (.25 + .6 * e) * q).toFixed(3) + ')';
       b.style.visibility = e < .02 || !loin ? 'hidden' : '';
       if (e < .02 || !loin) return;
-      var z = Math.min(1 + .85 * q, Math.max(1, (innerWidth - 66) / (roue.w[i] || 1)));                  // le plus gros au milieu, sans sortir à gauche
+      var z = Math.min(1 + .85 * q, roueZoom(i));                  // le plus gros au milieu, sans sortir à gauche
       b.style.opacity = (e * loin * (.28 + .72 * Math.pow(q, 1.2))).toFixed(3);
       b.style.transform = 'translate3d(' + (x - 17 + 30 * (1 - e)).toFixed(2) + 'px,' + y.toFixed(2) + 'px,0) rotate(' + (-a * 40).toFixed(2) + 'deg) scale(' + (z * 15 / 28).toFixed(4) + ')';
     });
@@ -1310,7 +1311,8 @@ body.peeking .roue, html.fullmap .roue { display: none; }
   }
   function roueChoisit(k) {
     var id = roue.l[k]; if (!id) return;
-    roue.souris = null; roue.vers = k; roueVa();
+    if (roue.souris) { roue.cv = roue.cy + (k - roue.pos) * ROUE.pas; roue.souris = null; roue.v = roue.vc = 0; }          // le nom choisi finit de grossir sans bouger
+    roue.vers = k; roueVa();
     // roue arrivée : la page change derrière le flou, et seulement ensuite la roue se range, pour que l'affichage des NOTAM ne hache pas le mouvement
     roue.apres = function () {
       catAller(id);
@@ -1360,22 +1362,27 @@ body.peeking .roue, html.fullmap .roue { display: none; }
       return Math.max(0, Math.min(m, s.p + dy / Math.max(8, Math.min(ROUE.pas, place / Math.max(reste, 1)))));
     }
     function suivreSouris() {
-      var p = rangSouris(), k = Math.round(p), f = p - k;
-      roue.vers = k + 4 * f * f * f; roue.cv = roue.sy - z.clientHeight / 2;                              // chaque nom retient un peu la roue : le choix est net
+      roue.vers = rangSouris(); roue.cv = roue.sy - z.clientHeight / 2;                                  // les noms restent en place, seul le grossissement suit la souris
       roueVa();
     }
     function prendreSouris() { roue.souris = { y: roue.sy, p: roueRang(roue.vers) }; suivreSouris(); }
+    /* souris passée à gauche du titre grossi. En changeant de catégorie, on repart de la position de la souris : descendre d'un titre long à un titre court ne ferme pas la roue. */
+    function sortie(x) {
+      var k = roueRang(roue.vers), f = k - roue.vers, g = Math.min(1 + .85 * Math.exp(-f * f / .8), roueZoom(k));
+      if (roue.sk !== k) { roue.sk = k; roue.sx = x; }
+      return x < Math.min(z.clientWidth - 51 - roue.w[k] * g, roue.sx) - 10;
+    }
     document.addEventListener('pointermove', function (e) {
       if (e.pointerType !== 'mouse' || d) return;
       roue.sy = e.clientY;
       if (!roue.but) {
         if (e.target.id !== 'rouePrise') { roue.garde = false; clearTimeout(attente); attente = 0; }
-        else if (!roue.garde && !e.buttons && !attente) attente = setTimeout(function () { attente = 0; if (!roue.but) { roueSort(true); prendreSouris(); } }, 70);   // un simple passage vers la barre de défilement ne l'ouvre pas
+        else if (!roue.garde && !e.buttons && !attente) attente = setTimeout(function () { attente = 0; if (!roue.but) { roueSort(true); roue.sk = -1; prendreSouris(); } }, 70);   // un simple passage vers la barre de défilement ne l'ouvre pas
         return;
       }
       if (roue.apres) return;                                                                            // choix fait : elle se range
-      if (e.clientX < z.clientWidth - Math.max(300, Math.max.apply(null, roue.w) * 1.85 + 90)) { if (roue.souris) roueSort(false); return; }
-      if (roue.souris) suivreSouris(); else prendreSouris();
+      if (roue.souris) suivreSouris(); else { roue.sk = -1; prendreSouris(); }
+      if (sortie(e.clientX)) roueSort(false);
     });
     document.documentElement.addEventListener('pointerleave', function (e) {
       if (e.pointerType !== 'mouse') return;
