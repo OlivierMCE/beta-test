@@ -378,7 +378,7 @@ body.peeking { padding-bottom: calc(46vh + 16px); }
 .mtiles { pointer-events: none; }
 .mapcard.peek .basebar, .mapcard.peek #bBase { display: none; }
 .mapzoom button svg { display: block; }
-.mshape { --c: var(--t-grey); cursor: pointer; transition: opacity .3s; }
+.mshape { --c: var(--t-grey); cursor: pointer; }
 .mshape .f { fill: var(--c); fill-opacity: .2; stroke: var(--c); vector-effect: non-scaling-stroke; stroke-width: 2px; stroke-linejoin: round; transition: fill-opacity .2s; }
 .mshape:hover .f { fill-opacity: .38; }
 .mshape.apx .f { fill: var(--surface); fill-opacity: .85; vector-effect: non-scaling-stroke; stroke-width: 2.2px; }
@@ -388,9 +388,14 @@ body.peeking { padding-bottom: calc(46vh + 16px); }
 .mshape.pt .f { fill-opacity: .9; stroke: var(--surface); vector-effect: non-scaling-stroke; stroke-width: 2px; }
 .mshape.sel .f { vector-effect: non-scaling-stroke; stroke-width: 3.5px; fill-opacity: .45; }
 .mshape.sib .f { fill-opacity: .08; stroke-dasharray: 7 5; }
-.mshape.done { opacity: .28; }
-#msvg.isole .mshape:not(.sel):not(.sib) { opacity: .16; }
-#msvg.isole .mshape.dbl:not(.sel):not(.sib) { opacity: 0; }
+/* Zones estompées : transparence donnée au trait et au fond, jamais « opacity » sur le groupe. Avec des centaines de zones,
+   Safari dessinerait chaque groupe à part à chaque image, et la carte ne suivrait plus la souris. */
+.mshape.done:not(.sel):not(.sib) * { fill-opacity: .28; stroke-opacity: .28; }
+.mshape.done:not(.sel):not(.sib) .f { fill-opacity: .056; } .mshape.done:not(.sel):not(.sib).apx .f { fill-opacity: .238; } .mshape.done:not(.sel):not(.sib).pt .f { fill-opacity: .252; } .mshape.done:not(.sel):not(.sib).ad .f { fill-opacity: .28; }
+#msvg.isole .mshape:not(.sel):not(.sib) * { fill-opacity: .16; stroke-opacity: .16; }
+#msvg.isole .mshape:not(.sel):not(.sib) .f { fill-opacity: .032; } #msvg.isole .mshape:not(.sel):not(.sib).apx .f { fill-opacity: .136; } #msvg.isole .mshape:not(.sel):not(.sib).pt .f { fill-opacity: .144; } #msvg.isole .mshape:not(.sel):not(.sib).ad .f { fill-opacity: .16; }
+#msvg.isole .mshape.dbl:not(.sel):not(.sib) .f { fill-opacity: 0; stroke-opacity: 0; }
+#msvg.isole .f { transition: none; }
 /* noms des zones d'un même SUP AIP, écrits sur la carte quand on touche l'une d'elles */
 .mzn { fill: var(--ink); font-family: var(--font); font-weight: 600; font-size: 11.5px; text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; opacity: .8; }
 .mzn.on { font-weight: 750; opacity: 1; }
@@ -662,6 +667,7 @@ html.fullmap .toMap { display: none; }
 
 /* Zone choisie : contour qui respire doucement, et onde au point touché */
 .mshape.sel .f { animation: selBreath 1.8s ease-in-out infinite; }
+#msvg.bouge .mshape.sel .f { animation-play-state: paused; }   /* carte en mouvement : rien d'autre à dessiner */
 @keyframes selBreath { 50% { fill-opacity: .28; } }
 .mtap { position: absolute; z-index: 3; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; pointer-events: none; border: 2px solid var(--accent); background: var(--accent-soft); animation: mtap .6s var(--ease) both; }
 @keyframes mtap { from { transform: scale(.2); opacity: .9; } to { transform: scale(1.4); opacity: 0; } }
@@ -884,7 +890,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
 
 
   <p class="legal">Mentions légales : outil d’aide à la lecture, non officiel. Seul le briefing du site officiel (SOFIA-Briefing, SIA) fait foi. L’auteur décline toute responsabilité en cas d’erreur, d’omission ou de bug, notamment sur un vol réel ; le commandant de bord reste seul responsable de la préparation de son vol.</p>
-  <p class="ver" id="ver">EasyBrief · version 138 · 29 déc. 2026<span id="verMotion"></span></p>
+  <p class="ver" id="ver">EasyBrief · version 139 · 29 déc. 2026<span id="verMotion"></span></p>
 </div>
 
 <nav class="roue" id="roue" aria-label="Changer de catégorie" hidden>
@@ -1519,6 +1525,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
       o.w = fitW(mp.homeBox, s); if (chez) v.w = o.w;
     }
     var h = v.w * s.h / s.w, k = s.w / v.w;
+    $('#msvg').classList.add('bouge'); clearTimeout(mp.arret); mp.arret = setTimeout(function () { $('#msvg').classList.remove('bouge'); }, 250);
     $('#msvg').setAttribute('viewBox', [v.cx - v.w / 2, v.cy - h / 2, v.w, h].map(function (n) { return n * US; }).join(' '));
     if (mp.lastR !== k) { mp.lastR = k;
     mp.shapes.forEach(function (o) { if (o.px) o.el.setAttribute('r', o.taille > 8 / k * US ? 0 : o.px / k * US); });
