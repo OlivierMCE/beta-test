@@ -79,7 +79,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 /* zones et contacts */
 #btn-coupe{bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);border:0;border-radius:980px;height:34px;padding:0 14px 0 11px;display:flex;align-items:center;gap:6px;color:var(--blue);font:600 13px -apple-system,sans-serif}
 #btn-coupe svg{width:17px;height:17px}
-#coupe{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));height:214px;max-width:460px;margin:0 auto;border-radius:20px;z-index:920}
+#coupe{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));height:min(44%,320px);max-width:460px;margin:0 auto;border-radius:20px;z-index:920}
 .et-n{position:absolute;right:0;bottom:calc(100% + 8px);display:flex;gap:8px}
 .et-f{width:36px;height:36px;border:0;background:var(--card);box-shadow:0 1px 6px rgba(0,0,0,.22);color:var(--blue);display:grid;place-items:center;padding:0;border-radius:50%}.et-f svg{width:18px;height:18px}.et-f:disabled{color:var(--sub);opacity:.6}@media(hover:none){#et-av,#et-ap{display:none}}
 #et{height:100%;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain;border-radius:inherit}#et::-webkit-scrollbar{display:none}
@@ -87,10 +87,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 .et-c{flex:1;min-height:0;display:flex;flex-direction:column;padding:13px 0 0}.et-h,.et-t{padding:0 16px}.et-d{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding:0 16px 8px}
 .et-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.et-h h4{margin:0;font-size:20px;line-height:1.25;overflow-wrap:anywhere}.et-q{font-size:24px;line-height:1.1;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}.et-q small{display:block;font-size:12px;color:var(--sub);font-weight:500;margin-top:2px}
 .et-t{margin:1px 0 0;font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
-.et-l{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:10px 0 0;font-size:16px;font-variant-numeric:tabular-nums}.et-l b{font-weight:600;white-space:nowrap}.et-l span b{display:block;font-size:15px;line-height:1.4}.et-l small{font-size:12.5px;font-weight:500;color:var(--sub);margin-left:10px}.et-l em{font-style:normal;white-space:nowrap;font-size:14px;color:var(--sub);text-align:right}.et-l em.r{color:light-dark(#b0001e,#ff8a82);font-weight:600}
+.et-o{list-style:none;margin:8px 0 0;padding:0}.et-o li+li{border-top:.5px solid var(--sep)}
+.et-z{display:flex;align-items:flex-start;gap:9px;width:100%;min-height:44px;border:0;background:none;color:var(--ink);text-align:left;padding:7px 0}.et-z i{flex:none;width:10px;height:10px;border-radius:3px;margin-top:5px}.et-z span{flex:1;min-width:0}.et-z b{display:block;font-size:15px;font-weight:600}.et-z small{font-size:13.5px;font-variant-numeric:tabular-nums;color:var(--sub)}.et-z svg{flex:none;width:14px;height:14px;margin-top:4px;color:var(--blue);transition:transform .25s}.et-z[aria-expanded=true] svg{transform:rotate(180deg)}.et-z em{font-style:normal;font-size:13.5px;color:var(--sub);text-align:right;margin-top:1px}.et-z em.r{color:light-dark(#b0001e,#ff8a82);font-weight:600}
+.et-i{margin:0 0 10px;padding-left:19px;display:grid;gap:7px;font-size:13.5px;line-height:1.35}.et-i>div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px}.et-i dt{color:var(--sub);font-size:12.5px}.et-i dd{margin:0;overflow-wrap:anywhere}.et-i dd b{font-variant-numeric:tabular-nums}
 .et-c details{font-size:13.5px;color:var(--sub);margin-top:4px}.et-c details span{display:block;padding:2px 0}.et-c summary{color:var(--blue);font-weight:600;cursor:pointer;padding:3px 0;list-style:none}.et-c summary::-webkit-details-marker{display:none}
-.et-a{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;width:100%;margin:5px 0 0;padding:0;border:0;background:none;color:var(--sub);font:400 13.5px/1.35 -apple-system,sans-serif;text-align:left}.et-a[aria-expanded=true]{display:block}.et-a span{display:block}.et-a span+span{margin-top:4px}.et-a .pl{display:none}.et-a[aria-expanded=true] .pl{display:block}
-.et-s{flex:none;display:flex;height:48px;border-top:1px solid var(--sep);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.et-s::-webkit-scrollbar{display:none}.et-s button{flex:1 1 auto;min-width:62px;border:0;background:none;color:var(--sub);font:600 13px/1.2 -apple-system,sans-serif;padding:4px 7px;display:grid;place-items:center;text-align:center;box-shadow:inset 0 3px transparent}.et-s button+button{border-left:1px solid var(--sep)}.et-s button[aria-pressed=true]{color:var(--ink);background:var(--soft);box-shadow:inset 0 3px var(--c)}
+.et-a{margin:10px 0 0;color:var(--sub);font-size:14px}
+
 /* flèches des champs numériques (Safari et Firefox sur ordinateur) : elles cachaient les derniers chiffres de ces petits champs */
 .dc-opt input,.cl-v input{-moz-appearance:textfield;appearance:textfield}
 .dc-opt input::-webkit-inner-spin-button,.cl-v input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
@@ -2147,11 +2149,11 @@ function analyserRoute() {
   if (!annT && pretes && ZD.length > 1000) annT = TRAV.annuaire(Z);
   k.R = routeT(k); k.an = TRAV.analyser(Z.concat(SIVZ), k.R, { nm: 2, ft: 500 });
   groupesT = grouperT(k.an.trav.filter(t => t.z.t !== 'SIV' && !droneT(t.z)));
-  etapesT = etapesDe(k); etapeI = Math.max(0, Math.min(etapeI, etapesT.length - 1)); ongletT = 0;
+  etapesT = etapesDe(k); etapeI = Math.max(0, Math.min(etapeI, etapesT.length - 1)); ongletT = -1;
   dessinerEtapes(); montrerT(); if (aCadrer) { aCadrer = false; cadrerT(true); }
 }
 /* une fiche par contact, dans l'ordre ; en bas, toutes les zones où l'on se trouve pendant ce temps, celle du contact d'abord */
-let ongletT = 0;
+let ongletT = -1;   // zone ouverte dans la fiche (-1 : aucune, sauf s'il n'y en a qu'une)
 function etapesDe(k) {
   return k.an.contacts.map(c => {
     const zs = [...c.zones], f = c.z ? freqT(c.z, milieu(c)) : { l: [], nom: 'Aucun contact' };
@@ -2159,36 +2161,38 @@ function etapesDe(k) {
     return { t: f.nom || nomCourt(c.z), f, z: c.z, zs: c.z ? [c.z] : [], gr, a: c.a, b: c.b };
   });
 }
-const cibleT = () => { const e = etapesT[etapeI]; return e ? e.gr[ongletT] || (e.z ? e : null) : null; };
+const cibleT = () => { const e = etapesT[etapeI]; return e ? e.gr[Math.max(0, ongletT)] || (e.z ? e : null) : null; };
 /* ce que la zone demande, en deux mots ; vrai si c'est à éviter */
-function motT(q) { const r = TRAV.regle(q.z); if (q.zs.some(z => z.x)) return ['limites à vérifier', true]; if (r[1]) return [q.z.t === 'P' ? 'interdite' : r[0], true]; if (/^[RD]$/.test(q.z.t)) return ['si active', false]; if (q.z.t === 'SUP') return [q.z.org, false]; return espT(q.z.t) ? [q.zs.some(z => z.cl && z.cl !== 'E') ? 'clairance' : 'classe E', false] : ['', false]; }
+function motT(q) { const r = TRAV.regle(q.z); if (q.zs.some(z => z.x)) return ['limites à vérifier', true]; if (r[1]) return [q.z.t === 'P' ? 'interdite' : r[0], true]; if (/^[RD]$/.test(q.z.t)) return ['si active', false]; if (q.z.t === 'SUP') return [q.z.org, false]; if (q.z.t === 'SIV') return ['information', false]; return espT(q.z.t) ? [q.zs.some(z => z.cl && z.cl !== 'E') ? 'clairance' : 'classe E', false] : ['', false]; }
 /* activation publiée : le français quand l'AIP le donne, sinon les tournures anglaises les plus courantes traduites */
 const ANG = [[/possible activation/gi, 'Activable'], [/activation by NOTAM/gi, 'Activation par NOTAM'], [/(activity )?announced by NOTAM/gi, 'annoncé par NOTAM'], [/activation schedules? stated in (France|French) AUP ?(\/ ?UUP)?/gi, "Horaires dans l'AUP"], [/\bexcept (public )?(HOL|holidays?)\b/gi, 'sauf jours fériés'], [/\bother (times|hours)\b/gi, 'autres heures'], [/\bactivity\b/gi, 'Activité'], [/\bactivable by\b/gi, 'Activable par'], [/\bexcept\b/gi, 'sauf'], [/\bpublic HOL\b/gi, 'jours fériés'], [/\boutside these SKED\b/gi, 'hors de ces horaires'], [/\bSUM\b/g, 'été'], [/\bMON\b/g, 'LUN'], [/\bTUE\b/g, 'MAR'], [/\bWED\b/g, 'MER'], [/\bTHU\b/g, 'JEU'], [/\bFRI\b/g, 'VEN'], [/\bSAT\b/g, 'SAM'], [/\bSUN\b/g, 'DIM'], [/\band\b/g, 'et'], [/\bto\b/g, 'à']];
-function activT(z) {
-  if (z.t === 'SUP') return 'Activation : voir ' + z.org; if (z.t === 'SIV') return ''; let t = (z.hor || z.obs || '').trim(); if (!t) return '';
-  if (!z.hor) { const m = /(Activable|H24|HOR\b|LUN|MON\b).*?(?=\s*(A l'exclusion|Espace |La zone|La d[ée]sactivation|Proc[ée]dures|Except |Airspace|Observations|…|$))/.exec(t); if (!m) return ''; t = m[0].replace(/(\/ATC SKED)|\s*\/\s*see\b/gi, ''); }
+function horT(z) {
+  let t = (z.hor || '').trim(); if (!t) return '';
   const an = t.search(/\b(Possible activation|H24 from|Except for|Activation schedules|MON\b)/); if (an > 3 && /^(Activable|H24|LUN|Horaires|FBZ\W+Horaires)/.test(t)) return t.slice(0, an).trim();
   ANG.forEach(([a, b]) => { t = t.replace(a, b); }); return t;
 }
 const ftT = v => (Math.round(v / 100) * 100).toLocaleString('fr-FR') + ' ft';
-/* conditions de la zone choisie en bas de la fiche */
-function zoneT(e, q) {
-  if (!q) return `<p class="et-a">${e.z ? 'Information de vol, hors zone contrôlée.' : 'Hors zone.'}</p>`;
-  const ici = q.parts.filter(t => t.a < e.b && t.b > e.a), l = [...new Set(ici.map(t => limT(t.z.lo) + ' → ' + limT(t.z.hi)))], [m, al] = motT(q), vus = new Set(), zs = [...new Set(ici.map(t => t.z))];
+/* une zone de la fiche : une ligne ; celle qui est ouverte montre tout ce que publie le SIA */
+function zoneT(e, q, on, j) {
+  const seule = e.gr.length < 2;
+  const ici = q.parts.filter(t => t.a < e.b && t.b > e.a), zs = [...new Set(ici.map(t => t.z))], l = [...new Set(ici.map(t => limT(t.z.lo) + ' → ' + limT(t.z.hi)))], [m, al] = motT(q);
   const lignes = l.map(x => { const p = ici.filter(t => limT(t.z.lo) + ' → ' + limT(t.z.hi) === x); return [x, Math.max(e.a, Math.min(...p.map(t => t.a))), Math.min(e.b, Math.max(...p.map(t => t.b)))]; });   // plusieurs parties : quand chacune compte
-  const uniq = l => l.filter(t => { const c = (t || '').replace(/[\W_]+/g, ''); return c && !vus.has(c) && vus.add(c); }), act = uniq(zs.map(activT)), plus = uniq(zs.flatMap(z => [z.nat, z.t === 'SUP' ? '' : z.ind ? z.obs : z.org]));
-  const f = espT(q.z.t) ? { l: [] } : freqT(q.z, milieu(q)), autre = f.l.length && !(e.f.l[0] && e.f.l[0][0] === f.l[0][0]);
-  return `<p class="et-l">${l.length > 1 ? `<span>${lignes.map(([x, a, b]) => `<b>${esc(x)}<small>${mnT(a)} → ${mnT(b)} min</small></b>`).join('')}</span>` : `<b>${esc(l[0] || '')}</b>`}${m ? `<em class="${al ? 'r' : ''}">${esc(m)}</em>` : ''}</p>
-    ${autre ? `<p class="et-a"><b>${esc(f.l[0][0])}</b> ${esc(f.nom)}</p>` : ''}
-    ${act.length || plus.length ? `<button type="button" class="et-a pli" aria-expanded="false">${(act.length ? act : ['Détails ›']).map(x => `<span>${esc(x)}</span>`).join('')}${plus.map(x => `<span class="pl">${esc(x)}</span>`).join('')}</button>` : ''}`;
+  return `<li class="${on ? 'on' : ''}"><button type="button" class="et-z" data-v="${j}" aria-expanded="${on}"><i style="background:${coulT(q.z)}"></i><span><b>${esc(q.n)}</b><small>${lignes.length > 1 ? on ? lignes.map(([x, a, b]) => `${esc(x)}, ${mnT(a)} → ${mnT(b)} min`).join('<br>') : lignes.length + ' parties' : esc(l[0] || '')}</small></span><em class="${al ? 'r' : ''}">${esc(m)}</em>${seule ? '' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'}</button>${on ? siaT(q, zs, ici) : ''}</li>`;
 }
+function siaT(q, zs, ici) {
+  const R = coupeDonnees.R, t = ici[ici.length - 1] || q.parts[0], d = milieu(t), s = R.sol(d), h = R.alt(d), hi = TRAV.niveau(t.z.hi, s), p = [], f = freqT(t.z, d), autres = f.g ? [] : t.z.f.filter(x => !f.l.includes(x));
+  if (hi < 60000) p.push(ftT(hi - h) + ' sous le plafond'); if (!t.z.lo.every(x => x[0] === 'S' && !x[1])) p.push(ftT(h - TRAV.niveau(t.z.lo, s)) + ' au-dessus du plancher');
+  const uniq = l => { const vus = new Set(); return l.filter(x => { const c = (x || '').replace(/[\W_]+/g, ''); return c && !vus.has(c) && vus.add(c); }).map(esc).join('<br>'); }, tb = l => l.map(x => `<b>${esc(x[0])}</b> ${esc(x[1].replace(/ · Air$/, ''))}`).join('<br>'), dd = (a, b) => b ? `<div><dt>${a}</dt><dd>${b}</dd></div>` : '';
+  const cl = [...new Set(zs.map(z => z.cl).filter(Boolean))].sort();
+  return `<dl class="et-i">${dd('Traversée', `${mnT(q.a)} → ${mnT(q.b)} min`)}${dd('Ta position', p.length ? p.join('<br>') : '')}${dd('Classe', cl.join(' et '))}${dd('Fréquences' + (f.g ? ' du gestionnaire' : ''), tb(f.l))}${dd('Horaires', uniq(zs.map(horT)))}${dd('Activité', uniq(zs.map(z => z.nat)))}${dd('Publication', q.z.t === 'SUP' ? esc(q.z.org) : '')}${dd('Observations', uniq(zs.map(z => z.ind ? z.obs : '')))}${dd('Organisme', q.z.t === 'SUP' ? '' : uniq(zs.map(z => z.org)))}${dd('Autres fréquences', tb(autres))}${dd('Militaires et UHF', tb(t.z.fx || []))}</dl>`;
+}
+const listeZT = (e, n) => { const gr = e.gr.length ? e.gr : e.z ? [{ n: nomCourt(e.z), z: e.z, zs: [e.z], parts: [{ z: e.z, a: e.a, b: e.b }], a: e.a, b: e.b }] : []; return gr.length ? `<ol class="et-o">${gr.map((q, j) => zoneT(e, q, j === n || gr.length === 1, j)).join('')}</ol>` : '<p class="et-a">Hors zone.</p>'; };
 function ficheT(e, i) {
-  const R = coupeDonnees.R, f = e.f.l, ha = ftT(R.alt(e.a)), hb = ftT(R.alt(e.b - .01)), n = i === etapeI ? ongletT : 0;
+  const R = coupeDonnees.R, f = e.f.l, ha = ftT(R.alt(e.a)), hb = ftT(R.alt(e.b - .01)), n = i === etapeI ? ongletT : -1;
   return `<section class="et" aria-label="${i + 1} sur ${etapesT.length}"><div class="et-c"><div class="et-h"><h4>${esc(e.t)}</h4>${f.length ? `<span class="et-q">${esc(f[0][0])}</span>` : e.z ? '<span class="et-q"><small>fréquence non trouvée</small></span>' : ''}</div>
     <p class="et-t">${mnT(e.a)} → ${mnT(e.b)} min · ${ha === hb ? ha : ha + ' → ' + hb}</p><div class="et-d">
     ${f.length > 1 ? `<details><summary>${f.length} fréquences selon le secteur ›</summary>${f.map(x => `<span><b>${esc(x[0])}</b> ${esc(x[1])}</span>`).join('')}</details>` : ''}
-    <div class="et-zo">${zoneT(e, e.gr[n])}</div></div></div>
-    ${e.gr.length ? `<div class="et-s" role="group" aria-label="Zones traversées en même temps">${e.gr.map((q, j) => `<button type="button" data-v="${j}" aria-pressed="${j === n}" style="--c:${coulT(q.z)}">${esc(q.n.replace(/^ZRT /, ''))}</button>`).join('')}</div>` : ''}</section>`;
+    <div class="et-zo">${listeZT(e, n)}</div></div></div></section>`;
 }
 function dessinerEtapes() {
   const k = coupeDonnees, el = $('et'); if (!k || !k.an) return;
@@ -2198,14 +2202,14 @@ function dessinerEtapes() {
 const boutonsT = () => { $('et-av').disabled = !etapeI; $('et-ap').disabled = etapeI >= etapesT.length - 1; };
 /* change la zone affichée dans une fiche, sans refaire les autres */
 function dessinerOnglet(i) {
-  const s = $('et').children[i], e = etapesT[i], n = i === etapeI ? ongletT : 0; if (!s || !e) return; s.querySelector('.et-zo').innerHTML = zoneT(e, e.gr[n]); s.querySelector('.et-d').scrollTop = 0;
-  s.querySelectorAll('[data-v]').forEach((b, j) => b.setAttribute('aria-pressed', String(j === n)));
+  const s = $('et').children[i], e = etapesT[i], n = i === etapeI ? ongletT : -1; if (!s || !e) return; const z = s.querySelector('.et-zo'), d = s.querySelector('.et-d'); z.innerHTML = listeZT(e, n);
+  if (n < 1) d.scrollTop = 0; else { const li = z.querySelectorAll('li')[n]; d.scrollTop += li.getBoundingClientRect().top - d.getBoundingClientRect().top - 2; }   // la zone ouverte remonte en haut de la fiche
 }
 /* va à une fiche : elle glisse, la carte suit */
 let defileT = 0;
 function allerEtape(i, glisse) {
   i = Math.max(0, Math.min(etapesT.length - 1, i)); if (i === etapeI) return; const avant = etapeI, loin = Math.abs(i - etapeI) > 3; etapeI = i;
-  if (ongletT) { ongletT = 0; dessinerOnglet(avant); }
+  if (ongletT >= 0) { ongletT = -1; dessinerOnglet(avant); }
   if (!glisse) { defileT = Date.now() + 700; $('et').scrollTo({ left: i * $('et').clientWidth, behavior: loin || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
   boutonsT(); montrerT(); cadrerT();
 }
@@ -2213,7 +2217,7 @@ function allerEtape(i, glisse) {
   const pose = () => { const el = $('et'); if (!el.clientWidth) return; if (Date.now() < defileT) { t = setTimeout(pose, 150); return; } allerEtape(Math.round(el.scrollLeft / el.clientWidth), true); };
   $('et').addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(pose, 70); }, { passive: true });
 }
-$('et').addEventListener('click', e => { const v = e.target.closest('[data-v]'), a = e.target.closest('button.et-a'); if (v) { if (+v.dataset.v === ongletT) return; ongletT = +v.dataset.v; dessinerOnglet(etapeI); montrerT(); cadrerT(); } else if (a) a.setAttribute('aria-expanded', String(a.getAttribute('aria-expanded') !== 'true')); });
+$('et').addEventListener('click', e => { const v = e.target.closest('[data-v]'); if (!v || etapesT[etapeI].gr.length < 2) return; const n = +v.dataset.v; ongletT = n === ongletT ? -1 : n; dessinerOnglet(etapeI); montrerT(); cadrerT(); const b = $('et').children[etapeI].querySelector(`[data-v="${n}"]`); if (b) b.focus({ preventScroll: true }); });
 $('et-av').addEventListener('click', () => allerEtape(etapeI - 1)); $('et-ap').addEventListener('click', () => allerEtape(etapeI + 1));
 addEventListener('keydown', e => { if ($('coupe').hidden || !$('info').hidden || !$('wp').hidden || document.querySelector('.voile:not([hidden])') || e.target.closest && e.target.closest('input,textarea')) return; const s = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (s) { e.preventDefault(); allerEtape(etapeI + s); } });
 
@@ -2265,7 +2269,7 @@ function cadrerT(tout) {
   else { morceauT(c.a, c.b).forEach(p => B.extend(ll(p))); c.zs.forEach(z => { const bb = z.bb; if (bb && Math.max(bb[1] - bb[0], (bb[3] - bb[2]) * .7) < 1.2) { B.extend([bb[2], bb[0]]); B.extend([bb[3], bb[1]]); } }); }
   const H = map.getContainer().clientHeight; map.fitBounds(B, { padding: { top: 70, left: 56, right: 90, bottom: Math.min(H - 170, $('coupe').offsetHeight + 34) }, maxZoom: 11, duration: 500 });
 }
-$('btn-coupe').addEventListener('click', () => { aCadrer = true; etapeI = ongletT = 0; CP.ouvert = true; ecrire('eb_nav_coupe', CP); majCoupe(); });
+$('btn-coupe').addEventListener('click', () => { aCadrer = true; etapeI = 0; ongletT = -1; CP.ouvert = true; ecrire('eb_nav_coupe', CP); majCoupe(); });
 $('cp-x').addEventListener('click', () => { CP.ouvert = false; ecrire('eb_nav_coupe', CP); majCoupe(); });
 addEventListener('resize', () => { if (CP.ouvert) $('et').scrollLeft = etapeI * $('et').clientWidth; });
 
