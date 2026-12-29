@@ -44,18 +44,21 @@ function analyser(zones, R, marge) {
   const ctl = trav.filter(t => /^(CTR|TMA|CTA)$/.test(t.z.t));
   const net = trav.flatMap(t => { if (t.z.t !== 'LTA') return [t]; let r = [[t.a, t.b]]; ctl.forEach(c => { r = r.flatMap(([a, b]) => c.b <= a || c.a >= b ? [[a, b]] : [[a, c.a], [c.b, b]].filter(([x, y]) => y - x > .1)); }); return r.map(([a, b]) => ({ z: t.z, a, b })); });
   net.sort((x, y) => x.a - y.a || x.b - y.b); pres.sort((x, y) => x.d - y.d);
-  return { ech, trav: net, pres, coupe, contacts: contacts(net, R.D) };
+  return { ech, trav: net, pres, coupe, contacts: contacts(net, R.D, marge.ann) };
 }
 /* qui contacter, dans l'ordre : CTR, puis TMA et CTA de classe A à D, puis classe E, puis SIV */
-const rangContact = z => z.t === 'CTR' ? 0 : /^(TMA|CTA|UTA|LTA)$/.test(z.t) ? (z.cl === 'E' ? 2 : 1) : z.t === 'SIV' ? 3 : 9;
-const nomContact = z => z.ind || (z.f.length ? z.n : '');
-function contacts(trav, D) {
-  const l = trav.filter(t => rangContact(t.z) < 9 && nomContact(t.z)), cut = [...new Set([0, D, ...l.flatMap(t => [t.a, t.b])])].sort((a, b) => a - b), o = [];
+/* une zone R dont le gestionnaire a une fréquence passe avant la classe E et le SIV : c'est lui qui autorise le passage quand elle est active */
+const rangContact = z => z.t === 'CTR' ? 0 : /^(TMA|CTA|UTA|LTA)$/.test(z.t) ? (z.cl === 'E' ? 3 : 1) : z.t === 'R' ? 2 : z.t === 'SIV' ? 4 : 9;
+function gestionnaire(z, ann) { const m = /Gestionnaires?\s*:?\s*([A-ZÉ\- ]+?) (APP|TWR)\b/.exec(z.org || ''); return m && (ann || {})[(m[1] + (m[2] === 'APP' ? ' APPROCHE' : ' TOUR')).toUpperCase()] || null; }
+const nomContact = (z, ann) => { if (z.t !== 'R') return z.ind || (z.f.length ? z.n : ''); if (regle(z)[0] === 'Interdite aux drones seulement') return ''; const g = gestionnaire(z, ann); return g ? g.ind : z.f.length ? z.f[0][1] || z.n : ''; };
+function contacts(trav, D, ann) {
+  const l = trav.filter(t => rangContact(t.z) < 9 && nomContact(t.z, ann)), cut = [...new Set([0, D, ...l.flatMap(t => [t.a, t.b])])].sort((a, b) => a - b), o = [];
   for (let i = 1; i < cut.length; i++) {
     const a = cut[i - 1], b = cut[i]; if (b - a < 1e-6) continue; const c = (a + b) / 2;
-    const t = l.filter(x => c > x.a && c < x.b).sort((x, y) => rangContact(x.z) - rangContact(y.z) || niveau(x.z.lo, 0) - niveau(y.z.lo, 0))[0], der = o[o.length - 1];
-    const cle = t ? nomContact(t.z) + '|' + (rangContact(t.z) === 3 ? ((t.z.f || [])[0] || [])[0] : '') : '';
-    if (der && (der.cle === cle || b - a < .15)) { der.b = b; if (t && der.cle === cle) der.zones.add(t.z); } else o.push({ cle, a, b, z: t && t.z, zones: new Set(t ? [t.z] : []) });
+    const ici = l.filter(x => c > x.a && c < x.b).sort((x, y) => rangContact(x.z) - rangContact(y.z) || niveau(x.z.lo, 0) - niveau(y.z.lo, 0)), t = ici[0]; let der = o[o.length - 1];
+    const cle = t ? nomContact(t.z, ann) + '|' + (t.z.t === 'SIV' ? ((t.z.f || [])[0] || [])[0] : '') : '';
+    if (der && (der.cle === cle || b - a < .15)) { der.b = b; if (t && der.cle === cle) der.zones.add(t.z); } else o.push(der = { cle, a, b, z: t && t.z, zones: new Set(t ? [t.z] : []), sans: null });
+    if (t && t.z.t === 'R' && der.cle === cle) { const s = ici.find(x => x.z.t !== 'R'); if (s && nomContact(s.z, ann) !== nomContact(t.z, ann) && !der.sans && b - a > .5) der.sans = { z: s.z, d: a }; }   // contact si la zone R n'est pas active
   }
   return o;
 }
@@ -96,7 +99,7 @@ function annuaire(zones) { const o = {}; zones.forEach(z => { const k = z.ind &&
 function freqs(z, h, ann) {
   const hors = o => { const a = /> ?FL ?(\d+)/.exec(o), b = /(?:< ?|SFC\/)FL ?(\d+)/.exec(o); return (a && h < a[1] * 100) || (b && h > b[1] * 100); };
   let l = z.f, g = '';
-  if (!l.length) { const m = /Gestionnaires?\s*:?\s*([A-ZÉ\- ]+?) (APP|TWR)\b/.exec(z.org), k = m && (m[1] + (m[2] === 'APP' ? ' APPROCHE' : ' TOUR')).toUpperCase(); if (k && ann[k]) { l = ann[k].f; g = ann[k].ind; } }
+  if (z.t === 'R' || !l.length) { const q = gestionnaire(z, ann); if (q) { l = q.f; g = q.ind; } }
   if (z.t === 'CTR') { const t = l.filter(f => deTour(f, z.ind)); if (t.length) l = t; }
   const b = l.filter(f => !/suppl/i.test(f[1]) && !hors(f[1])); return { l: b.length ? b : l, nom: g || z.ind || (l[0] && l[0][1]) || '', g: !!g };
 }

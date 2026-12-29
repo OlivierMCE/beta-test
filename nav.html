@@ -84,7 +84,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 .et-f{width:36px;height:36px;border:0;background:var(--card);box-shadow:0 1px 6px rgba(0,0,0,.22);color:var(--blue);display:grid;place-items:center;padding:0;border-radius:50%}.et-f svg{width:18px;height:18px}.et-f:disabled{color:var(--sub);opacity:.6}@media(hover:none){#et-av,#et-ap{display:none}}
 #et{height:100%;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain;border-radius:inherit}#et::-webkit-scrollbar{display:none}
 .et{flex:0 0 100%;min-width:0;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column}
-.et-c{flex:1;min-height:0;display:flex;flex-direction:column;padding:13px 0 0}.et-h,.et-t{padding:0 16px}.et-d{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding:0 16px 8px}
+.et-c{flex:1;min-height:0;display:flex;flex-direction:column;padding:13px 0 0}.et-h,.et-t,.et-x{padding:0 16px}.et-x{margin:2px 0 0;font-size:13.5px;color:var(--sub)}.et-x b{color:var(--ink);font-variant-numeric:tabular-nums}.et-d{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding:0 16px 8px}
 .et-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.et-h h4{margin:0;font-size:20px;line-height:1.25;overflow-wrap:anywhere}.et-q{font-size:24px;line-height:1.1;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}.et-q small{display:block;font-size:12px;color:var(--sub);font-weight:500;margin-top:2px}
 .et-t{margin:1px 0 0;font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
 .et-o{list-style:none;margin:8px 0 0;padding:0}.et-o li+li{border-top:.5px solid var(--sep)}
@@ -2150,22 +2150,29 @@ function analyserRoute() {
   const pretes = Object.keys(ZI).length > 0, Z = ZD.filter(z => z.t !== 'SUP' ? pretes : true);
   Z.forEach(z => { if (!z.lo) { if (z.t === 'SUP') { const n = z.v; z.org = n; TRAV.preparer(Object.assign(z, { v: z.l }), null); z.v = n; } else TRAV.preparer(z, ZI[z.k]); } });
   if (!annT && pretes && ZD.length > 1000) annT = TRAV.annuaire(Z);
-  k.R = routeT(k); k.an = TRAV.analyser(Z.concat(SIVZ), k.R, { nm: 2, ft: 500 });
+  k.R = routeT(k); k.an = TRAV.analyser(Z.concat(SIVZ), k.R, { nm: 2, ft: 500, ann: annT || {} });
   groupesT = grouperT(k.an.trav.filter(t => t.z.t !== 'SIV' && !droneT(t.z)));
   etapesT = etapesDe(k); etapeI = Math.max(0, Math.min(etapeI, etapesT.length - 1)); ongletT = -1;
   dessinerEtapes(); montrerT(); if (aCadrer) { aCadrer = false; cadrerT(true); }
 }
 /* une fiche par contact, dans l'ordre ; en bas, toutes les zones où l'on se trouve pendant ce temps, celle du contact d'abord */
 let ongletT = -1;   // zone ouverte dans la fiche (-1 : la coupe du tronçon)
+/* autres contacts utiles : celui d'une zone R quand un espace de classe D passe avant, et celui à garder si la zone R n'est pas active */
+function notesT(c, f, gr) {
+  const o = [], dit = new Set([f.nom]), ajoute = (t, q) => { if (!q.nom || !q.l.length || dit.has(q.nom)) return; dit.add(q.nom); o.push([t, q.l[0][0], q.nom]); };
+  if (!c.z || c.z.t !== 'CTR') gr.filter(q => q.z.t === 'R').forEach(q => ajoute(q.n + ' active', freqT(q.z, Math.max(q.a, Math.min(q.b, milieu(c))))));
+  const r = [...new Set(gr.filter(q => q.z.t === 'R' && q.zs.some(z => c.zones.has(z))).map(q => q.n))].join(', '); if (c.sans) ajoute(r + ' non active' + (c.sans.d - c.a > 1 ? `, dès ${mnT(c.sans.d)} min` : ''), freqT(c.sans.z, c.sans.d + .3));
+  return o;
+}
 function etapesDe(k) {
   return k.an.contacts.map(c => {
     const zs = [...c.zones], f = c.z ? freqT(c.z, milieu(c)) : { l: [], nom: 'Aucun contact' };
     const gr = grouperT(k.an.trav.filter(t => t.z.t !== 'SIV' && !droneT(t.z) && t.a < c.b - .05 && t.b > c.a + .05), 1e9).sort((a, b) => zs.includes(b.z) - zs.includes(a.z) || a.a - b.a);
-    return { t: f.nom || nomCourt(c.z), f, z: c.z, zs: c.z ? [c.z] : [], gr, a: c.a, b: c.b };
+    return { t: f.nom || nomCourt(c.z), f, z: c.z, zs: c.z ? [c.z] : [], gr, a: c.a, b: c.b, notes: notesT(c, f, gr) };
   });
 }
 const zonesF = e => e.gr.length ? e.gr : e.z ? [{ n: nomCourt(e.z), z: e.z, zs: [e.z], parts: [{ z: e.z, a: e.a, b: e.b }], a: e.a, b: e.b }] : [];   // zones de la fiche, ou le secteur d'information
-const cibleT = () => { const e = etapesT[etapeI], l = e ? zonesF(e) : []; return l[ongletT] || (l.length ? { a: e.a, b: e.b, z: l[0].z, zs: l[0].zs } : null); };
+const cibleT = () => { const e = etapesT[etapeI], l = e ? zonesF(e) : []; return l[ongletT] || (l.length ? { a: e.a, b: e.b, z: l[0].z, zs: l[0].zs, troncon: true } : null); };
 /* ce que la zone demande, en deux mots ; vrai si c'est à éviter */
 function motT(q) { const r = TRAV.regle(q.z); if (q.zs.some(z => z.x)) return ['limites à vérifier', true]; if (r[1]) return [q.z.t === 'P' ? 'interdite' : r[0], true]; if (/^[RD]$/.test(q.z.t)) return ['si active', false]; if (q.z.t === 'SUP') return [q.z.org, false]; if (q.z.t === 'SIV') return ['information', false]; return espT(q.z.t) ? [q.zs.some(z => z.cl && z.cl !== 'E') ? 'clairance' : 'classe E', false] : ['', false]; }
 /* activation publiée : le français quand l'AIP le donne, sinon les tournures anglaises les plus courantes traduites */
@@ -2193,7 +2200,7 @@ function siaT(q, zs, ici) {
 const altLeg = l => l.agl != null ? l.agl.toLocaleString('fr-FR') + ' ft AGL' : pts.some(x => x.unite === 'FL' && x.alt != null && Math.abs(altFt(x) - l.h) < 1) ? 'FL ' + String(Math.round(l.h / 100)).padStart(3, '0') : (Math.round(l.h / 10) * 10).toLocaleString('fr-FR') + ' ft';
 const mesT = document.createElement('canvas').getContext('2d'), largT = (t, p) => { mesT.font = p + 'px -apple-system,sans-serif'; return mesT.measureText(t).width; };
 function trancheT(e, W, H) {
-  const k = coupeDonnees, R = k.R, mg = Math.max(.4, (e.b - e.a) * .07), x0 = Math.max(0, e.a - mg), x1 = Math.min(R.D, e.b + mg), l = zonesF(e), b = H - 19, X = d => W * (d - x0) / (x1 - x0), n1 = v => v.toFixed(1);
+  const k = coupeDonnees, R = k.R, mg = Math.max(.15, (e.b - e.a) * .03), x0 = Math.max(0, e.a - mg), x1 = Math.min(R.D, e.b + mg), l = zonesF(e), b = H - 19, X = d => W * (d - x0) / (x1 - x0), n1 = v => v.toFixed(1);
   const dd = (u, v) => [u, ...k.ech.map(q => q.d).filter(d => d > u && d < v), v], vol = (u, v) => [...new Set([...dd(u, v), ...k.vol.map(q => q.d).filter(d => d > u && d < v)])].sort((p, q) => p - q);
   const blocs = l.flatMap((q, j) => (q.z.t === 'SIV' ? [{ z: q.z, a: x0, b: x1 }] : k.an.coupe.filter(t => q.zs.includes(t.z) && t.b > x0 && t.a < x1)).map(t => ({ j, z: t.z, a: Math.max(x0, t.a), b: Math.min(x1, t.b) })));
   const hs = vol(x0, x1).map(R.alt), hM = Math.max(...hs), hm = Math.min(...hs), niv = (c, d) => TRAV.niveau(c, R.sol(d)), mil = t => (t.a + t.b) / 2;
@@ -2226,7 +2233,7 @@ function corpsT(i) {
 function ficheT(e, i) {
   const R = coupeDonnees.R, f = e.f.l, ha = ftT(R.alt(e.a)), hb = ftT(R.alt(e.b - .01));
   return `<section class="et" aria-label="${i + 1} sur ${etapesT.length}"><div class="et-c"><div class="et-h"><h4>${esc(e.t)}</h4>${f.length ? `<span class="et-q">${esc(f[0][0])}</span>` : e.z ? '<span class="et-q"><small>fréquence non trouvée</small></span>' : ''}</div>
-    <p class="et-t">${mnT(e.a)} → ${mnT(e.b)} min · ${ha === hb ? ha : ha + ' → ' + hb}</p><div class="et-d">
+    <p class="et-t">${mnT(e.a)} → ${mnT(e.b)} min · ${ha === hb ? ha : ha + ' → ' + hb}</p>${e.notes.map(x => `<p class="et-x">${esc(x[0])} : <b>${esc(x[1])}</b> ${esc(x[2])}</p>`).join('')}<div class="et-d">
     ${f.length > 1 ? `<details><summary>${f.length} fréquences selon le secteur ›</summary>${f.map(x => `<span><b>${esc(x[0])}</b> ${esc(x[1])}</span>`).join('')}</details>` : ''}
     <div class="et-zo"></div></div></div></section>`;
 }
@@ -2263,8 +2270,9 @@ function montrerT() {
   bornesT.forEach(m => m.remove()); bornesT = []; const ouv = CP.ouvert && coupeDonnees && coupeDonnees.an, c = ouv ? cibleT() : null;
   donner('travz', ouv ? traits([...new Set(groupesT.flatMap(q => q.zs))].filter(z => !c || !c.zs.includes(z))) : VIDEFC);
   donner('surb', c ? { type: 'Feature', properties: { c: coulT(c.z) }, geometry: { type: 'MultiPolygon', coordinates: c.zs.flatMap(z => multi(z.p).coordinates) } } : VIDEFC);
+  donner('trav', c ? { type: 'Feature', geometry: { type: 'LineString', coordinates: morceauT(c.a, c.b).map(ll) } } : VIDEFC);
   reperesT(ouv); if (!c) return;
-[c.a, c.b].forEach(d => { if (d < .3 || d > coupeDonnees.R.D - .3) return; const e = document.createElement('div'); e.className = 'an-m'; bornesT.push(new maplibregl.Marker({ element: e }).setLngLat(ll(coupeDonnees.R.pos(d))).addTo(map)); });   // entrée et sortie
+  [c.a, c.b].forEach(d => { if (d < .3 || d > coupeDonnees.R.D - .3) return; const e = document.createElement('div'); e.className = 'an-m'; bornesT.push(new maplibregl.Marker({ element: e }).setLngLat(ll(coupeDonnees.R.pos(d))).addTo(map)); });   // entrée et sortie
 }
 /* le long de la route : altitude de chaque palier dans une étiquette, trois traits à chaque montée ou descente */
 let reperes = [];
@@ -2298,8 +2306,8 @@ map.on('moveend', placerT);
 function cadrerT(tout) {
   if (!coupeDonnees || !coupeDonnees.R) return; const B = new maplibregl.LngLatBounds(), c = tout ? null : cibleT();
   if (!c) coupeDonnees.ech.forEach(e => B.extend(ll(e.p)));
-  else { morceauT(c.a, c.b).forEach(p => B.extend(ll(p))); c.zs.forEach(z => { const bb = z.bb; if (bb && Math.max(bb[1] - bb[0], (bb[3] - bb[2]) * .7) < 1.2) { B.extend([bb[2], bb[0]]); B.extend([bb[3], bb[1]]); } }); }
-  const H = map.getContainer().clientHeight; map.fitBounds(B, { padding: { top: 70, left: 56, right: 90, bottom: Math.min(H - 170, $('coupe').offsetHeight + 34) }, maxZoom: 11, duration: 500 });
+  else { morceauT(c.a, c.b).forEach(p => B.extend(ll(p))); if (!c.troncon) c.zs.forEach(z => { const bb = z.bb; if (bb && Math.max(bb[1] - bb[0], (bb[3] - bb[2]) * .7) < 1.2) { B.extend([bb[2], bb[0]]); B.extend([bb[3], bb[1]]); } }); }
+  const H = map.getContainer().clientHeight; map.fitBounds(B, { padding: { top: 70, left: 56, right: 90, bottom: Math.min(H - 170, $('coupe').offsetHeight + 34) }, maxZoom: 11.5, duration: 500 });
 }
 $('btn-coupe').addEventListener('click', () => { aCadrer = true; etapeI = 0; ongletT = -1; CP.ouvert = true; ecrire('eb_nav_coupe', CP); majCoupe(); });
 $('cp-x').addEventListener('click', () => { CP.ouvert = false; ecrire('eb_nav_coupe', CP); majCoupe(); });
