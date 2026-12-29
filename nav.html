@@ -105,28 +105,25 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 
 
 /* zones traversées : coupe et liste dans le même panneau */
-#coupe.liste{height:min(64%,600px)}
-#cp-corps{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px}
-#coupe.liste #cp-c{flex:none;height:168px}#coupe:not(.liste) #an{display:none}
+#coupe.liste{height:min(56%,520px)}
+#cp-corps{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+#coupe.liste #cp-c{flex:none;height:138px}#coupe:not(.liste) #an{display:none}
+#coupe.liste .cph{display:flex}#coupe.liste .cph b,#coupe.liste .cph label,#coupe.liste .cp-pl{display:none}
+#coupe.liste #cp-info{text-align:left;font-size:14px;font-weight:600;color:var(--ink);height:auto;line-height:1.3}
 #cp-li{padding:4px 9px}#cp-li svg{width:15px;height:15px;display:block;transition:transform .3s var(--doux)}#coupe:not(.liste) #cp-li svg{transform:rotate(180deg)}
-#an{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 4px 8px}
-#an-res{margin:2px 4px 6px;font-size:13.5px;color:var(--sub)}#an-res b{color:var(--ink)}
-.an-al{display:block;width:100%;text-align:left;border:0;border-radius:10px;padding:8px 11px;margin-bottom:6px;font-size:13.5px;font-weight:600;background:rgba(255,59,48,.13);color:light-dark(#a3001a,#ff9d96)}
-.chips.u2{grid-template-columns:1fr 1fr;margin-bottom:7px}.chips.u2 button{padding:8px 2px;font-size:13.5px}
-#an-fil{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;margin-bottom:7px}#an-fil[hidden]{display:none}
-#an-fil button{flex:none;border:0;border-radius:15px;padding:7px 11px;font-size:12.5px;font-weight:600;background:var(--fill);color:var(--sub)}#an-fil [aria-pressed=true]{background:var(--soft);color:var(--blue)}
+#an{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 2px 8px;position:relative}
+.chips.u2{grid-template-columns:1fr 1fr;margin-bottom:8px}.chips.u2 button{padding:7px 2px;font-size:13.5px}
 .an-ol{list-style:none;margin:0;padding:0;background:var(--card);border-radius:12px;overflow:hidden}.an-ol li+li{border-top:.5px solid var(--sep)}.an-ol li.on{background:var(--soft)}
-.an-z{display:grid;grid-template-columns:56px minmax(0,1fr) 30px;gap:8px;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:9px 10px;align-items:center;font-size:13px}.an-z.an-c{grid-template-columns:56px minmax(0,1fr) auto}
-.an-h{font-variant-numeric:tabular-nums;line-height:1.2;color:var(--sub);font-size:12px;white-space:nowrap}.an-h b{display:block;font-size:17px;color:var(--ink)}
-.an-z .tg{display:inline-block;color:#fff;font:700 11px/1 -apple-system,sans-serif;border-radius:5px;padding:3px 5px;margin-right:5px}
-.an-n{font-size:14.5px;font-weight:600;overflow-wrap:anywhere}.an-s{display:block;color:var(--sub)}.an-s.r{color:light-dark(#b0001e,#ff8a82);font-weight:600}
-.an-f{display:block;font-size:13.5px;margin-top:1px}.an-f b{font-size:15.5px;font-variant-numeric:tabular-nums}
-.an-q{text-align:right;font-size:18px;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums;line-height:1.2}.an-q small{display:block;font-size:11.5px;font-weight:500;color:var(--sub)}
-.an-j{width:30px;height:52px;display:block}
-.an-d{padding:0 10px 11px 74px;font-size:13px}.an-d dl{margin:0;display:grid;gap:7px}.an-d dt{color:var(--sub);font-size:12px}.an-d dd{margin:0}.an-d td{padding:1px 9px 1px 0;vertical-align:top}.an-d td:first-child{font-weight:700;font-variant-numeric:tabular-nums}
-#an h4{margin:13px 4px 6px;font:600 13px -apple-system,sans-serif}
+.an-z{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;width:100%;min-height:54px;text-align:left;border:0;background:none;color:var(--ink);padding:8px 12px 8px 10px;align-items:center;font-size:13px}
+.an-h{font-variant-numeric:tabular-nums;font-size:18px;font-weight:700;text-align:right}
+.an-n{display:block;font-size:15.5px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}.an-n i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px}
+.an-s{display:block;color:var(--sub);margin-top:1px}.an-s.r{color:light-dark(#b0001e,#ff8a82);font-weight:600}
+.an-q{text-align:right;font-size:16px;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums;line-height:1.2}.an-q small{display:block;font-size:11.5px;font-weight:500;color:var(--sub)}
+.an-d{padding:0 12px 12px 48px;font-size:13.5px}.an-d p{margin:0 0 7px}.an-d table{border-collapse:collapse;margin-bottom:5px}.an-d td{padding:2px 10px 2px 0;vertical-align:top;font-variant-numeric:tabular-nums}.an-d td:first-child{font-weight:700;white-space:nowrap}
+.an-d summary,.an-pr summary{color:var(--blue);font-weight:600;cursor:pointer;padding:8px 0;list-style:none}.an-d summary::-webkit-details-marker,.an-pr summary::-webkit-details-marker{display:none}.an-pr{margin-top:6px}.an-pr summary{padding:10px 8px;font-size:14px}
+.analyse .mk.leg,.analyse #btn-coupe{display:none}
 .an-m{pointer-events:none;display:flex;align-items:center;gap:5px;font:700 13px/1 -apple-system,sans-serif;color:#1d1d1f;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}.an-m i{width:13px;height:13px;border-radius:50%;background:#fff;border:3px solid var(--mag);flex:none}.an-m.g{flex-direction:row-reverse}
-@media(min-width:900px){#coupe.liste{height:min(48%,430px)}#coupe.liste #cp-corps{flex-direction:row}#coupe.liste #cp-c{flex:1;width:auto;min-width:0;height:100%}#an{flex:0 0 400px}}
+@media(min-width:900px){#coupe.liste{height:min(42%,380px)}#coupe.liste #cp-corps{flex-direction:row}#coupe.liste #cp-c{flex:1;width:auto;min-width:0;height:100%}#an{flex:0 0 380px}}
 
 /* fiche d'un point, sur le modèle du schéma d'Olivier */
 .fiche{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--card);border-radius:12px;overflow:hidden;box-shadow:inset 0 0 0 .5px var(--sep)}
@@ -400,9 +397,9 @@ label.pill input{position:absolute;inset:0;opacity:0;cursor:pointer}
   <div class="flot" id="coupe" hidden>
     <div class="cph"><b>Zones traversées</b><label>Couloir ± <input id="cp-lat" type="number" inputmode="decimal" min="0" max="100" step="1"> NM</label><div class="chips cp-pl" id="cp-pl" role="group" aria-label="Plafond de la coupe"><button type="button" data-p="0">Auto</button><button type="button" data-p="11500">FL115</button><button type="button" data-p="19500">FL195</button><button type="button" data-p="66000">FL660</button></div><span id="cp-info"></span><button type="button" class="pill" id="cp-li" aria-label="Afficher ou masquer la liste des zones" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><button type="button" class="lien" id="cp-x">Fermer</button></div>
     <div id="cp-corps"><canvas id="cp-c"></canvas>
-    <div id="an"><p id="an-res"></p><div id="an-al"></div>
+    <div id="an">
       <div class="chips u2" role="group" aria-label="Affichage"><button type="button" data-tab="z">Zones</button><button type="button" data-tab="c">Contacts radio</button></div>
-      <div id="an-fil" role="group" aria-label="Types de zones"></div><div id="an-l"></div></div></div>
+      <div id="an-l"></div></div></div></div>
   </div>
   <div class="flot feuille" id="info" hidden>
     <div class="ft"><h3 id="info-t">Infos</h3><button type="button" class="pill" id="info-x">Fermer</button></div>
@@ -701,7 +698,7 @@ function dessinerMenu() {             // liste compacte façon ForeFlight : une 
   }).join('');
 }
 const estZone = k => !!(k.t || k.id === 'sup');
-const visibilite = () => COUCHES.forEach(k => k.l.forEach(l => map.getLayer(l) && map.setLayoutProperty(l, 'visibility', k.on && (LIMITES || !estZone(k)) ? 'visible' : 'none')));
+const visibilite = () => COUCHES.forEach(k => k.l.forEach(l => map.getLayer(l) && map.setLayoutProperty(l, 'visibility', k.on && !document.body.classList.contains('analyse') && (LIMITES || !estZone(k)) ? 'visible' : 'none')));
 $('menu').addEventListener('click', e => {
   if (e.target.closest('#m-lim')) { LIMITES = !LIMITES; ecrire('eb_nav_limites', LIMITES); visibilite(); dessinerMenu(); return; }
   const b = e.target.closest('.ligne'); if (!b) return;
@@ -722,13 +719,15 @@ const ferme = r => r.length > 2 && (r[0][0] !== r[r.length - 1][0] || r[0][1] !=
 const multi = p => ({ type: 'MultiPolygon', coordinates: p.map(r => [ferme(r).map(ll)]) });
 pret.then(() => {
   const src = id => map.addSource(id, { type: 'geojson', data: VIDEFC, tolerance: 0.6 });
-  ['zones', 'supz', 'front', 'surb', 'route', 'trav', 'ads'].forEach(src);
+  ['zones', 'supz', 'front', 'surb', 'route', 'trav', 'travz', 'ads'].forEach(src);
   for (const k of COUCHES) if (k.t || k.id === 'sup') {
     const source = k.id === 'sup' ? 'supz' : 'zones', filter = ['==', ['get', 'cat'], k.id];
     map.addLayer({ id: k.id + '-f', type: 'fill', source, filter, paint: { 'fill-color': k.c, 'fill-opacity': .03 } });
     map.addLayer({ id: k.id + '-l', type: 'line', source, filter, paint: Object.assign({ 'line-color': k.c, 'line-width': k.ep || 1.1, 'line-opacity': .8 }, k.tirets ? { 'line-dasharray': [3, 2] } : {}) });
   }
   map.addLayer({ id: 'fr-l', type: 'line', source: 'front', paint: { 'line-color': '#444', 'line-width': 1.4, 'line-opacity': .7 } });
+  map.addLayer({ id: 'travz-f', type: 'fill', source: 'travz', paint: { 'fill-color': ['get', 'c'], 'fill-opacity': .1 } });   // zones traversées, seules visibles pendant l'analyse
+  map.addLayer({ id: 'travz-l', type: 'line', source: 'travz', paint: { 'line-color': ['get', 'c'], 'line-width': 1.6 } });
   map.addLayer({ id: 'surb-f', type: 'fill', source: 'surb', paint: { 'fill-color': ['get', 'c'], 'fill-opacity': .22 } });
   map.addLayer({ id: 'surb-l', type: 'line', source: 'surb', paint: { 'line-color': ['get', 'c'], 'line-width': 3.5 } });
   map.addLayer({ id: 'route-l', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': RC.couleur, 'line-width': RC.ep } });
@@ -2165,8 +2164,8 @@ function profilVol(c, ech, sol) {                          // en hauteur AGL, le
 }
 function majCoupe() {
   $('btn-coupe').hidden = pts.length < 2 || CP.ouvert;
-  if (!CP.ouvert || pts.length < 2) { $('coupe').hidden = true; curseur(null); if (choix) choisirTrav(null); return; }
-  $('coupe').hidden = false;
+  if (!CP.ouvert || pts.length < 2) { $('coupe').hidden = true; curseur(null); choix = null; montrerTrav(); modeCarte(); return; }
+  $('coupe').hidden = false; modeCarte();
   clearTimeout(coupeT); coupeT = setTimeout(async () => {
     const ech = echantillons(), c = calcul();
     coupeDonnees = { ech, c, zones: zonesCoupe(ech), vol: profilVol(c), sol: null };
@@ -2179,13 +2178,22 @@ const PAD = { g: 46, d: 12, h: 18, b: 42 };                  // en bas : altitud
 function echelles() {
   const cv = $('cp-c'), W = cv.clientWidth, H = cv.clientHeight, k = coupeDonnees, Dt = k.ech[k.ech.length - 1].d || 1;
   const hv = Math.max(...k.vol.map(q => q.h), 0), hs = k.sol ? Math.max(...k.sol) : 0;
-  const top = +CP.plaf > 0 ? Math.max(+CP.plaf, Math.ceil(Math.max(hv, hs) / 1000) * 1000) : Math.max(3000, Math.ceil((Math.max(hv, hs) * 1.25 + 1500) / 1000) * 1000);
-  return { W, H, Dt, top, x: d => PAD.g + (W - PAD.g - PAD.d) * d / Dt, y: h => H - PAD.b - (H - PAD.h - PAD.b) * Math.min(h, top) / top };
+  let top = +CP.plaf > 0 ? Math.max(+CP.plaf, Math.ceil(Math.max(hv, hs) / 1000) * 1000) : Math.max(3000, Math.ceil((Math.max(hv, hs) * 1.25 + 1500) / 1000) * 1000), d0 = 0, Dv = Dt, b = PAD.b;
+  if (CP.liste) {                                            // vue simple : toute la route, ou un gros plan sur la zone choisie
+    top = Math.max(3000, Math.ceil(Math.max(hv, hs) * 1.3 / 1000) * 1000); b = 20;
+    if (choix && choix.b != null) {
+      const m = Math.max(2, (choix.b - choix.a) * .45); d0 = Math.max(0, choix.a - m); Dv = Math.min(Dt, choix.b + m) - d0;
+      const s = k.R.sol(milieu(choix)), hi = Math.max(...choix.zs.map(z => TRAV.niveau(z.hi, s))), v = Math.max(k.R.alt(choix.a), k.R.alt(milieu(choix)), k.R.alt(choix.b));
+      top = Math.max(2000, Math.ceil(Math.min(hi * 1.25, Math.max(5000, v * 2.2 + 1000)) / 500) * 500);
+    }
+  }
+  return { W, H, Dt, d0, Dv, b, top, x: d => PAD.g + (W - PAD.g - PAD.d) * (d - d0) / Dv, y: h => H - b - (H - PAD.h - b) * Math.min(h, top) / top, d: x => Math.max(0, Math.min(Dt, d0 + (x - PAD.g) / (W - PAD.g - PAD.d) * Dv)) };
 }
 // couleur d'une zone éclaircie, pour que son nom se lise sur fond sombre
 const clair = c => { const n = parseInt(c.slice(1), 16); return /^#[0-9a-f]{6}$/i.test(c) ? `rgb(${[n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v + (255 - v) * .6)).join(',')})` : c; };
 function dessinerCoupe() {
   const cv = $('cp-c'), k = coupeDonnees; if (!k || !cv.clientWidth) return;
+  if (CP.liste) return coupeSimple(cv, k);
   const dpr = devicePixelRatio || 1; cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr;
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const E = echelles(), sombre = matchMedia('(prefers-color-scheme: dark)').matches, enc = sombre ? 'rgba(255,255,255,' : 'rgba(0,0,0,';
@@ -2197,7 +2205,7 @@ function dessinerCoupe() {
   /* zones */
   g.textAlign = 'left'; g.textBaseline = 'top';
   const poses = [], libre = (x, y, w, h) => !poses.some(r => x < r[0] + r[2] && r[0] < x + w && y < r[1] + r[3] && r[1] < y + h);
-  const AN = k.an, dessus = new Set(AN.coupe.map(q => q.z)), vues = new Set(visiblesT().map(t => t.z)), sz = choix && choix.z;
+  const AN = k.an, dessus = new Set(AN.coupe.map(q => q.z)), vues = new Set(visiblesT().map(t => t.z)), sz = choix && choix.zs;
   for (const s of k.zones) {                                // zones du couloir, à côté de la route : très pâles
     if (dessus.has(s.z)) continue;
     const x0 = E.x(s.d0), x1 = E.x(s.d1), y0 = E.y(s.haut), y1 = E.y(s.bas);
@@ -2205,8 +2213,8 @@ function dessinerCoupe() {
     g.strokeStyle = s.z.c + '40'; g.lineWidth = 1; g.strokeRect(x0 + .5, y0 + .5, x1 - x0 - 1, y1 - y0 - 1);
   }
   const noms1 = [];                                          // zones sous ou sur la route : vrai plancher et vrai plafond, relief compris
-  AN.coupe.filter(q => q.z === sz || (q.z.t !== 'SIV' && AF[groupeT(q.z)])).sort((a, b) => (a.z === sz) - (b.z === sz) || vues.has(a.z) - vues.has(b.z)).forEach(q => {
-    const dd = [q.a, ...k.ech.map(e => e.d).filter(d => d > q.a && d < q.b), q.b], sl = dd.map(k.R.sol), on = q.z === sz, tr = vues.has(q.z), c = coulT(q.z);
+  AN.coupe.filter(q => (sz && sz.includes(q.z)) || (q.z.t !== 'SIV' && !droneT(q.z))).sort((a, b) => !!sz && sz.includes(a.z) - sz.includes(b.z) || vues.has(a.z) - vues.has(b.z)).forEach(q => {
+    const dd = [q.a, ...k.ech.map(e => e.d).filter(d => d > q.a && d < q.b), q.b], sl = dd.map(k.R.sol), on = !!sz && sz.includes(q.z), tr = vues.has(q.z), c = coulT(q.z);
     g.beginPath(); dd.forEach((d, i) => g[i ? 'lineTo' : 'moveTo'](E.x(d), E.y(TRAV.niveau(q.z.hi, sl[i])))); for (let i = dd.length - 1; i >= 0; i--) g.lineTo(E.x(dd[i]), E.y(Math.max(0, TRAV.niveau(q.z.lo, sl[i])))); g.closePath();
     g.fillStyle = c + (on ? '60' : sz ? '0a' : tr ? '22' : '0a'); g.fill(); g.strokeStyle = sombre ? clair(c) : c; g.globalAlpha = on ? 1 : sz ? .3 : tr ? .9 : .35; g.lineWidth = on ? 2.5 : 1; g.setLineDash(q.z.t === 'SUP' ? [4, 3] : []); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
     if (on || (tr && !sz)) noms1.push([q, E.x(q.a) + 3, E.y(Math.min(E.top, TRAV.niveau(q.z.hi, sl[0]))) + 2, E.x(q.b) - E.x(q.a) - 5, on]);
@@ -2257,15 +2265,16 @@ function dessinerCoupe() {
     if (ecrits[i].alt != null) { g.fillStyle = enc + '.55)'; g.font = '600 9px -apple-system,sans-serif'; g.textBaseline = 'top'; g.fillText(Math.round(h / 10) * 10 + ' ft', ecrits[i].alt, E.H - PAD.b + 4); g.textBaseline = 'bottom'; }
   });
   if (!k.sol) $('cp-info').textContent = k.sol === false ? 'Relief indisponible (hors connexion)' : 'Relief en cours…';
-  else if (/^Relief/.test($('cp-info').textContent)) $('cp-info').textContent = 'Glisse le doigt sur la coupe, ou touche une zone';
+  else if (/^Relief/.test($('cp-info').textContent)) $('cp-info').textContent = '';
 }
 const nomCourt = z => /^(CTR|TMA|CTA|LTA|UTA|SIV)$/.test(z.t) ? z.t + ' ' + z.n.replace(/^(CTR|TMA|CTA|LTA|UTA|SIV)\s*/, '').replace(/\s*partie\s*/i, ' ') : z.t + ' ' + z.n.replace(/^LF\s*/, '').replace(/^[RDP]\s+/, '');
 function lireCoupe(xc) {                                     // ce qu'il y a sous le doigt ou la souris
-  const k = coupeDonnees; if (!k) return; const E = echelles(), d = Math.max(0, Math.min(E.Dt, (xc - PAD.g) / (E.W - PAD.g - PAD.d) * E.Dt));
+  const k = coupeDonnees; if (!k) return; const E = echelles(), d = E.d(xc);
   const i = k.ech.reduce((b, e, n) => Math.abs(e.d - d) < Math.abs(k.ech[b].d - d) ? n : b, 0);
   let hv = 0; for (let n = 1; n < k.vol.length; n++) if (k.vol[n].d >= d) { const a = k.vol[n - 1], b = k.vol[n]; hv = a.h + (b.h - a.h) * (d - a.d) / ((b.d - a.d) || 1); break; }
   const z = k.an.trav.filter(t => d >= t.a && d <= t.b && t.z.t !== 'SIV').map(t => nomCourt(t.z)), q = k.an.contacts.find(q => d >= q.a && d <= q.b), f = q && q.z && freqT(q.z, d);
   const x = pts.find((q, n) => { let D = 0; for (let m = 1; m <= n; m++) D += k.c.legs[m - 1].d; return Math.abs(D - d) < E.Dt / 60; });
+  if (CP.liste) { $('cp-info').textContent = `${mnT(d)} min · ${ftT(hv)}${f ? ' · ' + f.nom + (f.l[0] ? ' ' + f.l[0][0] : '') : ''}`; return; }
   $('cp-info').textContent = `${mnT(d)} min · ${ft(Math.round(hv / 10) * 10)}${f ? ' · ' + f.nom + (f.l[0] ? ' ' + f.l[0][0] : '') : ''}${z.length ? ' · ' + z.join(', ') : ''}${k.sol ? ' · sol ' + ft(k.sol[i]) : ''} · ${d.toFixed(1).replace('.', ',')} NM${x && x.cons ? ' · ' + (x.label || x.nom) + ' : ' + x.cons : ''}`;
 }
 /* curseur sur la carte : la position qu'on survole sur la coupe */
@@ -2279,12 +2288,11 @@ function curseur(d) {
   if (!curseurM) { const el = document.createElement('div'); el.className = 'curseur'; curseurM = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(p).addTo(map); }
   curseurM.getElement().hidden = false; curseurM.setLngLat(p);
 }
-const distCoupe = xc => { const E = echelles(); return Math.max(0, Math.min(E.Dt, (xc - PAD.g) / (E.W - PAD.g - PAD.d) * E.Dt)); };
+const distCoupe = xc => echelles().d(xc);
 /* ---------- Zones traversées (calcul dans traversees.js) : la route tracée, ses altitudes, ses vitesses et l'avion choisi ---------- */
-const GRT = [['ctl', 'Contrôlées', t => /^(CTR|TMA|CTA|UTA|LTA)$/.test(t)], ['rdp', 'P, R, D', t => !/^(CTR|TMA|CTA|UTA|LTA|SIV|SUP)$/.test(t)], ['sup', 'SUP AIP', t => t === 'SUP'], ['siv', 'SIV', t => t === 'SIV']];
-const AF = Object.assign({ ctl: true, rdp: true, sup: true, siv: false }, lire('eb_nav_trav', {}));   // types affichés
-const groupeT = z => GRT.find(g => g[2](z.t))[0], coulT = z => z.t === 'SIV' ? '#2b7a3d' : /^#[0-9a-f]{6}$/i.test(z.c) ? z.c : '#6b7280';
-const SIVZ = []; let annT = null, choix = null, ongletT = 'z', listeT = [];
+const SIVZ = []; let annT = null, choix = null, ongletT = 'z', listeT = [], groupesT = [], cadrerRoute = true;   // choix : { z, zs (parties allumées), a, b }
+const coulT = z => /^(CTR|TMA|CTA|LTA|UTA)$/.test(z.t) ? '#1f62d0' : z.t === 'SIV' ? '#2b7a3d' : z.t === 'SUP' ? '#a66f00' : z.t === 'D' ? '#d9600a' : /^[RP]$/.test(z.t) ? '#d12f2f' : '#7a45c9';   // une couleur par famille
+const droneT = z => TRAV.regle(z)[0] === 'Interdite aux drones seulement';
 fetch('siv.json').then(r => r.json()).then(j => { j.z.forEach(z => SIVZ.push(TRAV.preparer({ t: 'SIV', n: z.n, p: z.p, v: '' }, z))); if (CP.ouvert) majCoupe(); }).catch(() => {});
 const entre = (l, d, x, y) => { let a = 0, b = l.length - 1; if (b < 1) return b ? 0 : y(l[0]); while (b - a > 1) { const m = (a + b) >> 1; if (x(l[m]) <= d) a = m; else b = m; } const u = x(l[a]), v = x(l[b]); return y(l[a]) + (y(l[b]) - y(l[a])) * (v > u ? Math.max(0, Math.min(1, (d - u) / (v - u))) : 1); };
 /* la route vue par l'analyse : tout vient de calcul() et du profil de vol, comme le fuel log */
@@ -2294,105 +2302,150 @@ function routeT(k) {
   const E = k.ech, X = q => q.d, n = k.sol && k.sol.map((s, i) => ({ d: E[i].d, s }));
   return { D: E[E.length - 1].d, pos: d => [entre(E, d, X, q => q.p[0]), entre(E, d, X, q => q.p[1])], alt: d => entre(k.vol, d, X, q => q.h), sol: d => n ? entre(n, d, X, q => q.s) : 0, min: d => entre(tps, d, X, q => q.t) * 60 };
 }
+const mnT = d => Math.round(coupeDonnees.R.min(d)), freqT = (z, d) => TRAV.freqs(z, coupeDonnees.R.alt(d), annT || {});
+const milieu = t => t.b != null ? (t.a + t.b) / 2 : t.d, visiblesT = () => coupeDonnees.an.trav.filter(t => t.z.t !== 'SIV' && !droneT(t.z));
+const altT = ([r, v]) => r === 'U' ? 'illimité' : r === 'F' ? 'FL ' + String(v / 100).padStart(3, '0') : r === 'S' ? (v ? v.toLocaleString('fr-FR') + ' ft sol' : 'sol') : v.toLocaleString('fr-FR') + ' ft', limT = l => l.map(altT).join(' ou ');
+const ftT = v => (Math.round(v / 100) * 100).toLocaleString('fr-FR') + ' ft';
+/* « TMA POITIERS partie 1 » et « partie 2 » : une seule ligne ; R 49 A1, E2, L1 : R 49 */
+const baseT = z => /^(CTR|TMA|CTA|LTA|UTA)$/.test(z.t) ? z.t + ' ' + z.n.replace(/^(CTR|TMA|CTA|LTA|UTA)\s*/, '').replace(/\s+partie\b.*$/i, '') : /^[RD]$/.test(z.t) ? z.n.replace(/^LF\s*/, '').replace(/^([RD]\s*\d+).*$/, '$1') : nomCourt(z).replace(/^SUP /, '');
+function grouper2(l) {
+  const o = [];
+  l.forEach(t => { const n = baseT(t.z), g = o.find(g => g.n === n && t.a <= g.b + .5); if (g) { g.parts.push(t); if (!g.zs.includes(t.z)) g.zs.push(t.z); g.b = Math.max(g.b, t.b); } else o.push({ n, z: t.z, zs: [t.z], parts: [t], a: t.a, b: t.b }); });
+  return o;
+}
 function analyserRoute() {
   const k = coupeDonnees; if (!k) return;
   const pretes = Object.keys(ZI).length > 0, Z = ZD.filter(z => z.t !== 'SUP' ? pretes : true);
   Z.forEach(z => { if (!z.lo) { if (z.t === 'SUP') { const n = z.v; z.org = n; TRAV.preparer(Object.assign(z, { v: z.l }), null); z.v = n; } else TRAV.preparer(z, ZI[z.k]); } });
   if (!annT && pretes && ZD.length > 1000) annT = TRAV.annuaire(Z);
-  k.R = routeT(k); k.an = TRAV.analyser(Z.concat(SIVZ), k.R, { nm: 2, ft: 500 });
-  if (choix) { const l = [...k.an.trav, ...k.an.pres].filter(t => t.z === choix.z), pos = t => t.a != null ? t.a : t.d; l.sort((a, b) => Math.abs(pos(a) - pos(choix)) - Math.abs(pos(b) - pos(choix))); choix = l[0] || null; montrerTrav(false); }
-  dessinerTrav();
+  k.R = routeT(k); k.an = TRAV.analyser(Z.concat(SIVZ), k.R, { nm: 2, ft: 500 }); groupesT = grouper2(visiblesT());
+  if (choix) { const m = milieu(choix), l = [...groupesT, ...k.an.pres.map(presT)].filter(t => t.zs.includes(choix.z)).sort((a, b) => Math.abs(milieu(a) - m) - Math.abs(milieu(b) - m)); choix = l[0] || null; }
+  montrerTrav(); dessinerTrav(); titreT(); if (cadrerRoute && map.loaded) { cadrerRoute = false; cadrerT(); }
 }
-const mnT = d => Math.round(coupeDonnees.R.min(d)), freqT = (z, d) => TRAV.freqs(z, coupeDonnees.R.alt(d), annT || {});
-const milieu = t => t.b != null ? (t.a + t.b) / 2 : t.d, visiblesT = () => coupeDonnees.an.trav.filter(t => AF[groupeT(t.z)]);
-const limT = l => l.map(([r, v]) => r === 'U' ? 'illimité' : r === 'F' ? 'FL ' + String(v / 100).padStart(3, '0') : r === 'S' ? (v ? v.toLocaleString('fr-FR') + ' ft sol' : 'sol') : v.toLocaleString('fr-FR') + ' ft').join(' ou ');
-const nmT = d => d.toFixed(1).replace('.', ',');
-function jaugeT(t) {                                         // plancher, plafond et altitude de la route, d'un coup d'œil
-  const R = coupeDonnees.R, d = milieu(t), s = R.sol(d), h = R.alt(d), top = Math.max(h * 1.6, 3000), y = v => 51 - 49 * Math.max(0, Math.min(1, v / top)), a = y(TRAV.niveau(t.z.hi, s)), b = y(TRAV.niveau(t.z.lo, s)), c = y(h);
-  return `<svg class="an-j" viewBox="0 0 30 52" aria-hidden="true"><rect x="7" y="1" width="16" height="50" rx="4" fill="var(--fill)"/><rect x="7" y="${a}" width="16" height="${Math.max(2, b - a)}" rx="2" fill="${coulT(t.z)}" opacity=".75"/><path d="M2 ${c}H28" stroke="var(--mag)" stroke-width="3" stroke-linecap="round"/></svg>`;
-}
-function detailT(t) {
-  const z = t.z, R = coupeDonnees.R, d = milieu(t), q = freqT(z, d), tb = l => `<table>${l.map(f => `<tr><td>${esc(f[0])}</td><td>${esc(f[1])}</td></tr>`).join('')}</table>`, dd = (a, b) => b ? `<div><dt>${a}</dt><dd>${b}</dd></div>` : '';
-  let pos = '', dur = '';
-  if (t.b != null) {
-    const s = R.sol(d), h = R.alt(d), hi = TRAV.niveau(z.hi, s), r = v => (Math.round(v / 100) * 100).toLocaleString('fr-FR') + ' ft', mn = R.min(t.b) - R.min(t.a), l = [];
-    if (hi < 60000) l.push(r(hi - h) + ' sous le plafond'); if (!z.lo.every(x => x[0] === 'S' && !x[1])) l.push(r(h - TRAV.niveau(z.lo, s)) + ' au-dessus du plancher');
-    pos = `À mi-parcours, tu es à ${r(h)}${l.length ? ', ' + l.join(' et ') : ''}.`; dur = `Du NM ${nmT(t.a)} au NM ${nmT(t.b)}, soit ${nmT(t.b - t.a)} NM en ${mn < 1 ? Math.round(mn * 60) + ' s' : Math.round(mn) + ' min'}`;
+const presT = t => ({ n: nomCourt(t.z), z: t.z, zs: [t.z], parts: [], d: t.d, nm: t.nm, ft: t.ft, sens: t.sens });
+function titreT() { if (!CP.liste || !coupeDonnees || !coupeDonnees.R) return; const n = groupesT.length; $('cp-info').textContent = choix ? choix.n : `${mnT(coupeDonnees.R.D)} min · ${Math.round(coupeDonnees.R.D)} NM · ${n} zone${n > 1 ? 's' : ''}`; }
+/* vue simple : seulement les zones traversées, là où on est dedans ; une zone choisie occupe toute la largeur */
+function coupeSimple(cv, k) {
+  if (!k.an) return; const dpr = devicePixelRatio || 1; cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr;
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const E = echelles(), R = k.R, sombre = matchMedia('(prefers-color-scheme: dark)').matches, enc = sombre ? 'rgba(255,255,255,' : 'rgba(0,0,0,', F = ' -apple-system,sans-serif', x1 = E.W - PAD.d, bas = E.H - E.b, gros = choix && choix.b != null;
+  g.clearRect(0, 0, E.W, E.H); g.textBaseline = 'middle';
+  const teinte = z => sombre ? clair(coulT(z)) : coulT(z), pts1 = (a, b) => [a, ...k.ech.map(e => e.d).filter(d => d > a && d < b), b];
+  const forme = (z, a, b) => { const dd = pts1(Math.max(a, E.d0), Math.min(b, E.d0 + E.Dv)); g.beginPath(); dd.forEach((d, i) => g[i ? 'lineTo' : 'moveTo'](E.x(d), E.y(TRAV.niveau(z.hi, R.sol(d))))); for (let i = dd.length - 1; i >= 0; i--) g.lineTo(E.x(dd[i]), E.y(Math.max(0, TRAV.niveau(z.lo, R.sol(dd[i]))))); g.closePath(); };
+  if (!gros) {
+    const pas = E.top > 16000 ? 10000 : E.top > 7000 ? 4000 : 2000; g.font = '600 11px' + F; g.textAlign = 'right';
+    for (let h = 0; h <= E.top; h += pas) { g.strokeStyle = enc + '.08)'; g.beginPath(); g.moveTo(PAD.g, E.y(h)); g.lineTo(x1, E.y(h)); g.stroke(); g.fillStyle = enc + '.5)'; g.fillText(h ? h >= 11500 ? 'FL' + h / 100 : h.toLocaleString('fr-FR') : 'sol', PAD.g - 6, E.y(h)); }
+    groupesT.forEach(q => { g.fillStyle = g.strokeStyle = teinte(q.z); g.lineWidth = 1.2; q.parts.forEach(t => { forme(t.z, t.a, t.b); g.globalAlpha = .16; g.fill(); g.globalAlpha = .75; g.stroke(); }); g.globalAlpha = 1; });
+    /* nom écrit seulement s'il tient dans la zone, sans toucher un autre nom ni la route */
+    const poses = []; g.font = '700 11px' + F; g.textAlign = 'center';
+    [...groupesT].sort((a, b) => (b.b - b.a) - (a.b - a.a)).forEach(q => { const w = g.measureText(q.n).width, x = E.x((q.a + q.b) / 2), y = E.y(Math.min(E.top, Math.max(...q.parts.map(t => TRAV.niveau(t.z.hi, R.sol(t.a)))))) - 8; if (w > E.x(q.b) - E.x(q.a) + 24 || x + w / 2 > x1 || x - w / 2 < PAD.g || y < 5 || poses.some(o => Math.abs(o[0] - x) < (o[2] + w) / 2 + 6 && Math.abs(o[1] - y) < 13)) return; poses.push([x, y, w]); g.fillStyle = teinte(q.z); g.fillText(q.n, x, y); });
+  } else {
+    const c = teinte(choix.z); g.save(); g.beginPath(); g.rect(PAD.g, 0, x1 - PAD.g, bas); g.clip();
+    k.an.coupe.filter(q => choix.zs.includes(q.z) && q.b > E.d0 && q.a < E.d0 + E.Dv).forEach(q => { forme(q.z, q.a, q.b); g.globalAlpha = .28; g.fillStyle = c; g.fill(); g.globalAlpha = 1; g.strokeStyle = c; g.lineWidth = 2; g.stroke(); });
+    g.restore();
+    /* plancher et plafond écrits en face, sur l'axe */
+    const m = milieu(choix), p = choix.parts && choix.parts.find(t => m >= t.a && m <= t.b) || { z: choix.z }, s = R.sol(m), l = [[p.z.hi, 1], [p.z.lo, 0]].map(([n, h]) => { const v = TRAV.niveau(n, s); return [n.find(q => TRAV.niveau([q], s) === v), Math.min(v, E.top), v > E.top]; });
+    g.font = '700 11px' + F; g.textAlign = 'right'; g.fillStyle = c; l.forEach(([n, v, h]) => { g.fillText(n[0] === 'S' && n[1] ? n[1].toLocaleString('fr-FR') : altT(n).replace(' ft', '').replace('FL ', 'FL') + (h ? ' ↑' : ''), PAD.g - 5, Math.max(8, E.y(Math.max(0, v)))); });
   }
-  const reste = q.g ? [] : z.f.filter(f => !q.l.includes(f));
-  return `<div class="an-d"><dl>${dd('Traversée', dur)}${dd('Position dans la zone', pos)}${q.l.length ? dd('Fréquences' + (q.g ? ' du gestionnaire' : ''), tb(q.l)) : ''}${reste.length ? dd('Autres fréquences', tb(reste)) : ''}${z.fx.length ? dd('Fréquences militaires et UHF', tb(z.fx)) : ''}${dd('Horaires', esc(z.hor))}${dd('Activité', esc(z.nat))}${dd(z.ind ? 'Observations' : 'Organisme', esc(z.ind ? z.obs : z.org))}</dl></div>`;
+  if (k.sol) { g.beginPath(); g.moveTo(E.x(E.d0), bas); pts1(E.d0, E.d0 + E.Dv).forEach(d => g.lineTo(E.x(d), E.y(R.sol(d)))); g.lineTo(x1, bas); g.closePath(); g.fillStyle = sombre ? '#4b5a40' : '#a9b894'; g.fill(); }
+  const vol = (a, b) => { g.beginPath(); [a, ...k.vol.map(q => q.d).filter(d => d > a && d < b), b].forEach((d, i) => g[i ? 'lineTo' : 'moveTo'](E.x(d), E.y(R.alt(d)))); g.stroke(); };
+  g.strokeStyle = RC.couleur; g.lineCap = g.lineJoin = 'round'; g.lineWidth = 3; if (gros) g.globalAlpha = .45; vol(E.d0, E.d0 + E.Dv); g.globalAlpha = 1;
+  const encre = sombre ? '#fff' : '#1d1d1f'; g.fillStyle = encre;
+  if (gros) {
+    g.lineWidth = 5; vol(choix.a, choix.b); const xa = E.x(choix.a), xb = E.x(choix.b); let ta = `Entrée ${mnT(choix.a)} min`, tb = `Sortie ${mnT(choix.b)} min`; g.font = '700 12px' + F;
+    [choix.a, choix.b].forEach(d => { g.beginPath(); g.arc(E.x(d), E.y(R.alt(d)), 5, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = RC.couleur; g.stroke(); });
+    const wa = g.measureText(ta).width, wb = g.measureText(tb).width; let pa = Math.max(PAD.g, Math.min(xa - wa / 2, x1 - wa - wb - 14)), pb = Math.min(x1 - wb, Math.max(xb - wb / 2, pa + wa + 14)); g.textAlign = 'left'; g.fillStyle = encre; g.fillText(ta, pa, E.H - 9); g.fillText(tb, pb, E.H - 9);
+    const m = milieu(choix), t = ftT(R.alt(m)), w = g.measureText(t).width, y = E.y(R.alt(m)); g.textAlign = 'center'; const xt = Math.max(PAD.g + w / 2, Math.min(x1 - w / 2, E.x(m))); g.lineWidth = 3.5; g.strokeStyle = sombre ? 'rgba(28,28,30,.85)' : 'rgba(255,255,255,.85)'; const yt = y > 26 ? y - 13 : y + 14; g.strokeText(t, xt, yt); g.fillText(t, xt, yt);
+  } else {
+    g.font = '600 12px' + F; const n = q => q.label || q.nom; g.textAlign = 'left'; g.fillText(n(pts[0]), PAD.g, E.H - 9); g.textAlign = 'right'; g.fillText(n(pts[pts.length - 1]), x1, E.H - 9);
+  }
 }
-const clairanceT = zs => { const l = [...new Set([...zs].map(z => z.cl).filter(c => c && c !== 'E'))].sort(); return l.length ? (l.includes('A') ? 'Classe A : interdite au VFR' : 'Clairance obligatoire en classe ' + l.join(' et ')) : 'Classe E : pas de clairance en VFR'; };
+/* ligne courte : ce que la zone demande, en deux mots */
+function motT(q) { const r = TRAV.regle(q.z); if (q.parts.some(t => t.z.x)) return ['limites à vérifier', 1]; if (r[1]) return [q.z.t === 'P' ? 'interdite' : r[0], 1]; if (/^[RD]$/.test(q.z.t)) return ['si active', 0]; if (q.z.t === 'SUP') return [q.z.org, 0]; const c = q.zs.map(z => z.cl).filter(c => c && c !== 'E'); return /^(CTR|TMA|CTA|LTA|UTA)$/.test(q.z.t) ? [c.length ? 'clairance' : 'classe E', 0] : ['à vérifier', 0]; }
+function detailT(q) {
+  const R = coupeDonnees.R, d = milieu(q), tb = (l, brut) => `<table>${l.map(f => `<tr><td>${esc(f[0])}</td><td>${brut ? f[1] : esc(f[1])}</td></tr>`).join('')}</table>`;
+  let pos = '';
+  if (q.b != null && q.parts.length) { const p = (q.parts.find(t => d >= t.a && d <= t.b) || q.parts[0]), e = Math.max(p.a, Math.min(p.b, d)), s = R.sol(e), h = R.alt(e), hi = TRAV.niveau(p.z.hi, s), l = []; if (hi < 60000) l.push(ftT(hi - h) + ' sous le plafond'); if (!p.z.lo.every(x => x[0] === 'S' && !x[1])) l.push(ftT(h - TRAV.niveau(p.z.lo, s)) + ' au-dessus du plancher'); if (l.length) pos = `<p>Tu passes ${l.join(' et ')}.</p>`; }
+  const parts = q.parts.length > 1 ? tb(q.parts.map(t => [`${mnT(t.a)} → ${mnT(t.b)} min`, `${/^(CTR|TMA|CTA|LTA|UTA)$/.test(t.z.t) ? 'Partie ' + esc(nomCourt(t.z).replace(q.n, '').trim() || '1') : esc(nomCourt(t.z))}${t.z.cl ? ', classe ' + t.z.cl : ''}<br>${limT(t.z.lo)} à ${limT(t.z.hi)}`]), 1) : '';
+  const f = freqT(q.z, d), autres = [...(f.g ? [] : q.z.f.filter(x => !f.l.includes(x))), ...q.z.fx], vus = new Set(), infos = q.zs.map(z => [z.hor, z.nat, z.ind ? z.obs : z.org].filter(Boolean).map(esc).join('<br>')).filter(t => t && !vus.has(t) && vus.add(t));
+  return `<div class="an-d">${pos}${parts}${f.l.length > 1 ? tb(f.l) : ''}${infos.length || autres.length ? `<details><summary>Horaires et détails ›</summary>${infos.map((t, i) => `<p>${q.zs.length > 1 && vus.size > 1 ? '<b>' + esc(nomCourt(q.zs[i])) + '</b><br>' : ''}${t}</p>`).join('')}${autres.length ? tb(autres) : ''}</details>` : ''}</div>`;
+}
 function dessinerTrav() {
   const k = coupeDonnees; if (!k || !k.an || !CP.liste) return;
-  const A = k.an, v = visiblesT(), nz = new Set(A.trav.filter(t => t.z.t !== 'SIV').map(t => t.z)).size, nc = A.contacts.filter(c => c.z).length, s = n => n > 1 ? 's' : '';
-  $('an-res').innerHTML = !annT ? 'Lecture des zones…' : `<b>${Math.round(k.R.D)} NM, ${mnT(k.R.D)} min</b> · ${nz} zone${s(nz)} traversée${s(nz)} · ${nc} contact${s(nc)} radio`;
-  $('an-al').innerHTML = A.trav.map((t, i) => [t, i, TRAV.regle(t.z)]).filter(x => x[2][1]).slice(0, 3).map(([t, i, r]) => `<button type="button" class="an-al" data-al="${i}">${esc(nomCourt(t.z))} à ${mnT(t.a)} min. ${esc(r[0])}</button>`).join('');
   $('an').querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === ongletT)));
-  $('an-fil').hidden = ongletT !== 'z'; $('an-fil').innerHTML = GRT.map(([g, n]) => `<button type="button" data-g="${g}" aria-pressed="${!!AF[g]}">${n} ${A.trav.filter(t => groupeT(t.z) === g).length}</button>`).join('');
+  if (!annT) { $('an-l').innerHTML = '<p class="exp">Lecture des zones…</p>'; return; }
+  const fq1 = q => q.l.length ? `${esc(q.l[0][0])}${q.l.length > 1 ? `<small>+ ${q.l.length - 1} secteur${q.l.length > 2 ? 's' : ''}</small>` : ''}` : '';
   if (ongletT === 'c') {
-    $('an-l').innerHTML = `<ol class="an-ol">${A.contacts.map((c, i) => { const q = c.z ? freqT(c.z, (c.a + c.b) / 2) : { l: [], nom: '' }, zs = [...c.zones]; return `<li><button type="button" class="an-z an-c" data-c="${i}"><span class="an-h"><b>${mnT(c.a)}</b>→ ${mnT(c.b)} min</span><span><span class="an-n">${c.z ? esc(q.nom) : 'Aucun contact prévu'}</span>${c.z ? `<span class="an-s">${esc(zs.slice(0, 3).map(nomCourt).join(', '))}${zs.length > 3 ? ` et ${zs.length - 3} autre${s(zs.length - 3)}` : ''}</span>${c.z.t === 'SIV' ? '' : `<span class="an-s">${clairanceT(zs)}</span>`}` : ''}</span><span class="an-q">${q.l.length ? q.l.slice(0, q.l.length > 3 ? 2 : 3).map(f => esc(f[0])).join('<br>') + (q.l.length > 1 ? '<small>selon le secteur</small>' : '') : c.z ? '<small>non trouvée</small>' : ''}</span></button></li>`; }).join('')}</ol>`;
+    $('an-l').innerHTML = `<ol class="an-ol">${k.an.contacts.map((c, i) => { const q = c.z ? freqT(c.z, (c.a + c.b) / 2) : { l: [], nom: '' }, on = !!choix && choix.c === i; return `<li class="${on ? 'on' : ''}"><button type="button" class="an-z" data-c="${i}"><span class="an-h">${mnT(c.a)}</span><span class="an-n">${c.z ? esc(q.nom) : 'Aucun contact'}</span><span class="an-q">${fq1(q) || (c.z ? '<small>non trouvée</small>' : '')}</span></button>${on && q.l.length > 1 ? `<div class="an-d"><table>${q.l.map(f => `<tr><td>${esc(f[0])}</td><td>${esc(f[1])}</td></tr>`).join('')}</table></div>` : ''}</li>`; }).join('')}</ol>`;
     return;
   }
-  const pr = A.pres.filter(t => t.z.t !== 'SIV' && AF[groupeT(t.z)]); listeT = [...v, ...pr];
-  const li = (t, i) => {
-    const [r, al] = TRAV.regle(t.z), on = !!choix && choix.z === t.z && choix.a === t.a, q = freqT(t.z, milieu(t)), n = t.z.n.replace(/^LF\s*/, '').replace(new RegExp('^' + t.z.t + '\\s+'), '');
-    return `<li class="${on ? 'on' : ''}"><button type="button" class="an-z" data-i="${i}" aria-expanded="${on}"><span class="an-h">${t.b != null ? `<b>${mnT(t.a)}</b>→ ${mnT(t.b)} min` : `<b>${mnT(t.d)}</b>min`}</span><span><span class="tg" style="background:${coulT(t.z)}">${esc(t.z.t)}</span><span class="an-n">${esc(n)}</span><span class="an-s">${esc(limT(t.z.lo))} à ${esc(limT(t.z.hi))}</span>`
-      + (t.b != null ? `<span class="an-s${al ? ' r' : ''}">${esc(r)}</span>` : `<span class="an-s r">${t.nm != null ? 'À ' + nmT(t.nm) + ' NM sur le côté' : t.ft < 20 ? 'Limite juste à ton altitude' : 'Tu passes ' + t.ft.toLocaleString('fr-FR') + ' ft ' + (t.sens === 'sous' ? 'en dessous' : 'au-dessus')}</span>`)
-      + (q.l.length ? `<span class="an-f"><b>${esc(q.l[0][0])}</b> ${esc(q.nom)}${q.l.length > 1 ? `, ou ${q.l.length - 1} autre${s(q.l.length - 1)}` : ''}</span>` : q.nom && t.z.t !== 'P' ? `<span class="an-f">${esc(q.nom)}, fréquence non trouvée</span>` : '') + `</span>${jaugeT(t)}</button>${on ? detailT(t) : ''}</li>`;
+  const pr = k.an.pres.filter(t => t.z.t !== 'SIV' && !droneT(t.z)).map(presT), ouvertP = $('an-l').querySelector('.an-pr[open]') || (choix && choix.b == null); listeT = [...groupesT, ...pr];
+  const li = (q, i) => {
+    const on = !!choix && choix.z === q.z && choix.a === q.a, [m, al] = motT(Object.assign({}, q, { parts: q.parts })), un = q.zs.length === 1;
+    const l2 = q.b != null ? `${un ? limT(q.z.lo) + ' à ' + limT(q.z.hi) : q.zs.length + ' parties'} · ` : '';
+    return `<li class="${on ? 'on' : ''}"><button type="button" class="an-z" data-i="${i}" aria-expanded="${on}"><span class="an-h">${mnT(q.b != null ? q.a : q.d)}</span><span><span class="an-n"><i style="background:${coulT(q.z)}"></i>${esc(q.n)}</span>`
+      + (q.b != null ? `<span class="an-s${al ? ' r' : ''}">${esc(l2 + m)}</span>` : `<span class="an-s">${q.nm != null ? 'à ' + q.nm.toFixed(1).replace('.', ',') + ' NM sur le côté' : q.ft < 20 ? 'limite juste à ton altitude' : ftT(q.ft) + (q.sens === 'sous' ? ' au-dessus de toi' : ' en dessous de toi')}</span>`)
+      + `</span><span class="an-q">${q.z.t === 'P' ? '' : fq1(freqT(q.z, milieu(q)))}</span></button>${on ? detailT(q) : ''}</li>`;
   };
-  $('an-l').innerHTML = (v.length ? `<ol class="an-ol">${v.map(li).join('')}</ol>` : '<p class="exp">Aucune zone traversée parmi les types cochés.</p>') + (pr.length ? `<h4>Tout près de la route</h4><ol class="an-ol">${pr.map((t, i) => li(t, v.length + i)).join('')}</ol>` : '')
-    + `<p class="exp">Horaires publiés : l'activité réelle des zones R, D et SUP AIP n'est pas vérifiée ici. ${k.sol ? '' : 'Relief indisponible : les limites en hauteur sol sont approchées. '}FL comparés à l'altitude au QNH 1013, sans vent.</p>`;
+  $('an-l').innerHTML = (groupesT.length ? `<ol class="an-ol">${groupesT.map(li).join('')}</ol>` : '<p class="exp">Aucune zone traversée.</p>')
+    + (pr.length ? `<details class="an-pr"${ouvertP ? ' open' : ''}><summary>Tout près de la route (${pr.length}) ›</summary><ol class="an-ol">${pr.map((t, i) => li(t, groupesT.length + i)).join('')}</ol></details>` : '')
+    + `<p class="exp">Minutes après le départ, sans vent. L'activité réelle des zones R, D et SUP AIP n'est pas vérifiée ici.${k.sol ? '' : ' Relief indisponible.'}</p>`;
 }
-/* zone choisie : allumée sur la carte et sur la coupe, avec son entrée et sa sortie */
+/* pendant l'analyse, la carte ne garde que la route et les zones traversées ; une zone choisie reste seule */
+let carteT = false;
+function modeCarte() {
+  const on = CP.ouvert && CP.liste && pts.length > 1; document.body.classList.toggle('analyse', on); if (on === carteT) return; carteT = on;
+  pret.then(visibilite);
+}
 let bornesT = [];
 function morceauT(a, b) { const k = coupeDonnees; return [k.R.pos(a), ...k.ech.filter(e => e.d > a && e.d < b).map(e => e.p), k.R.pos(b)]; }
-function montrerTrav(cadre) {
-  bornesT.forEach(m => m.remove()); bornesT = [];
-  if (!choix) { donner('surb', VIDEFC); donner('trav', VIDEFC); return; }
-  donner('surb', { type: 'Feature', properties: { c: coulT(choix.z) }, geometry: multi(choix.z.p) });
-  let l = [coupeDonnees.R.pos(milieu(choix))];
-  if (choix.b != null) {
-    l = morceauT(choix.a, choix.b); donner('trav', { type: 'Feature', geometry: { type: 'LineString', coordinates: l.map(ll) } });
-    const a = l[0], b = l[l.length - 1], est = b[1] >= a[1];
-    [[a, 'Entrée', choix.a, est], [b, 'Sortie', choix.b, !est]].forEach(([p, t, d, g]) => { const e = document.createElement('div'); e.className = 'an-m' + (g ? ' g' : ''); e.innerHTML = `<i></i>${t} ${mnT(d)} min`; bornesT.push(new maplibregl.Marker({ element: e, anchor: g ? 'right' : 'left', offset: [g ? 7 : -7, 0] }).setLngLat(ll(p)).addTo(map)); });
-  } else donner('trav', VIDEFC);
-  if (!cadre) return;
-  const bb = choix.z.bb, B = new maplibregl.LngLatBounds(); l.forEach(p => B.extend(ll(p)));
-  if (bb && Math.max(bb[1] - bb[0], (bb[3] - bb[2]) * .7) < 1.2) { B.extend([bb[2], bb[0]]); B.extend([bb[3], bb[1]]); }
-  const H = map.getContainer().clientHeight, bas = Math.min(H - 170, $('coupe').offsetHeight + 24);
-  map.fitBounds(B, { padding: { top: 62, left: 34, right: 60, bottom: bas }, maxZoom: 12, duration: 500 });
+const traits = l => ({ type: 'FeatureCollection', features: l.map(z => ({ type: 'Feature', properties: { c: coulT(z) }, geometry: multi(z.p) })) });
+function montrerTrav() {
+  bornesT.forEach(m => m.remove()); bornesT = []; const ouv = CP.ouvert && CP.liste;
+  donner('travz', ouv && !choix && coupeDonnees && coupeDonnees.an ? traits([...new Set(groupesT.flatMap(q => q.zs))]) : VIDEFC);
+  donner('surb', choix ? { type: 'Feature', properties: { c: coulT(choix.z) }, geometry: { type: 'MultiPolygon', coordinates: choix.zs.flatMap(z => multi(z.p).coordinates) } } : VIDEFC);
+  if (!choix || choix.b == null) { donner('trav', VIDEFC); return; }
+  const l = morceauT(choix.a, choix.b); donner('trav', { type: 'Feature', geometry: { type: 'LineString', coordinates: l.map(ll) } });
+  const a = l[0], b = l[l.length - 1], est = b[1] >= a[1];
+  [[a, 'Entrée', choix.a, est], [b, 'Sortie', choix.b, !est]].forEach(([p, t, d, g]) => { const e = document.createElement('div'); e.className = 'an-m' + (g ? ' g' : ''); e.innerHTML = `<i></i>${t} ${mnT(d)} min`; bornesT.push(new maplibregl.Marker({ element: e, anchor: g ? 'right' : 'left', offset: [g ? 7 : -7, 0] }).setLngLat(ll(p)).addTo(map)); });
 }
-function choisirTrav(t, voir) {
-  choix = t || null; if (t && voir) { ongletT = 'z'; AF[groupeT(t.z)] = true; }
-  montrerTrav(!!t); if (!coupeDonnees) return; if (t) { const d = t.a != null ? t.a : t.d; curseur(d); const E = echelles(); lireCoupe(E.x(d)); }
-  dessinerCoupe(); dessinerTrav();
-  if (t && voir) { const e = $('an').querySelector('li.on'); if (e) e.scrollIntoView({ block: 'nearest' }); }
+/* place la zone choisie, ou toute la route, dans la partie de la carte que le panneau ne cache pas */
+function cadrerT() {
+  const B = new maplibregl.LngLatBounds(); if (!coupeDonnees) return;
+  if (!choix) coupeDonnees.ech.forEach(e => B.extend(ll(e.p)));
+  else { (choix.b != null ? morceauT(choix.a, choix.b) : [coupeDonnees.R.pos(choix.d)]).forEach(p => B.extend(ll(p))); choix.zs.forEach(z => { const bb = z.bb; if (bb && Math.max(bb[1] - bb[0], (bb[3] - bb[2]) * .7) < 1.2) { B.extend([bb[2], bb[0]]); B.extend([bb[3], bb[1]]); } }); }
+  const H = map.getContainer().clientHeight; map.fitBounds(B, { padding: { top: 66, left: 40, right: 66, bottom: Math.min(H - 170, $('coupe').offsetHeight + 24) }, maxZoom: 12, duration: 500 });
 }
-/* toucher la coupe : la zone sous le doigt, puis la suivante si on retouche ; le vide éteint */
+function choisirTrav(t) {
+  choix = t || null; curseur(null); montrerTrav(); if (!coupeDonnees || !coupeDonnees.an) return;
+  if (CP.liste) cadrerT(); dessinerCoupe(); dessinerTrav(); titreT();
+  if (!CP.liste) $('cp-info').textContent = t ? `${t.n} · ${limT(t.z.lo)} à ${limT(t.z.hi)}` : '';
+  const an = $('an'), e = an.querySelector('li.on'); if (e) { const y = e.getBoundingClientRect().top - an.getBoundingClientRect().top; an.scrollTo({ top: an.scrollTop + y - 4, behavior: 'smooth' }); }
+}
+/* toucher la coupe : la zone sous le doigt, puis la suivante si on retouche ; le vide revient à toute la route */
 function zoneCoupe(xc, yc) {
-  const k = coupeDonnees; if (!k || !k.an) return; const E = echelles(), d = distCoupe(xc), h = (E.H - PAD.b - yc) / (E.H - PAD.h - PAD.b) * E.top, s = k.R.sol(d), haut = z => TRAV.niveau(z.hi, 0) - TRAV.niveau(z.lo, 0);
-  if (yc > E.H - PAD.b) return;
-  const l = k.an.coupe.filter(q => q.z.t !== 'SIV' && AF[groupeT(q.z)] && d >= q.a && d <= q.b && h >= TRAV.niveau(q.z.lo, s) && h <= TRAV.niveau(q.z.hi, s)).sort((a, b) => haut(a.z) - haut(b.z))
-    .map(q => k.an.trav.find(t => t.z === q.z && d >= t.a && d <= t.b) || k.an.trav.find(t => t.z === q.z) || k.an.pres.find(t => t.z === q.z) || { z: q.z, d });
-  choisirTrav(l.length ? l[(l.findIndex(t => choix && t.z === choix.z) + 1) % l.length] : null, true);
+  const k = coupeDonnees; if (!k || !k.an) return; const E = echelles(), d = distCoupe(xc), h = (E.H - E.b - yc) / (E.H - PAD.h - E.b) * E.top, s = k.R.sol(d); if (yc > E.H - E.b) return;
+  if (CP.liste && choix) { choisirTrav(null); return; }       // gros plan : toucher la coupe revient à toute la route
+  const dans = z => h >= TRAV.niveau(z.lo, s) && h <= TRAV.niveau(z.hi, s), l = CP.liste ? groupesT.filter(q => q.parts.some(t => d >= t.a && d <= t.b && dans(t.z))).sort((a, b) => (a.b - a.a) - (b.b - b.a))
+    : k.an.coupe.filter(q => q.z.t !== 'SIV' && !droneT(q.z) && d >= q.a && d <= q.b && dans(q.z)).map(q => groupesT.find(t => t.zs.includes(q.z) && d >= t.a && d <= t.b) || { n: nomCourt(q.z), z: q.z, zs: [q.z], parts: [], d });
+  choisirTrav(l.length ? l[(l.findIndex(t => choix && t.z === choix.z) + 1) % l.length] : null);
 }
 $('an').addEventListener('click', e => {
-  const q = s => e.target.closest(s), tab = q('[data-tab]'), g = q('[data-g]'), al = q('[data-al]'), i = q('[data-i]'), c = q('[data-c]'); if (!coupeDonnees || !coupeDonnees.an) return;
-  if (tab) { ongletT = tab.dataset.tab; dessinerTrav(); }
-  else if (g) { AF[g.dataset.g] = !AF[g.dataset.g]; ecrire('eb_nav_trav', AF); dessinerCoupe(); dessinerTrav(); }
-  else if (al) choisirTrav(coupeDonnees.an.trav[al.dataset.al], true);
+  const q = s => e.target.closest(s), tab = q('[data-tab]'), i = q('[data-i]'), c = q('[data-c]'); if (!coupeDonnees || !coupeDonnees.an) return;
+  if (tab) { ongletT = tab.dataset.tab; if (choix) choisirTrav(null); else dessinerTrav(); $('an').scrollTop = 0; }
   else if (i) { const t = listeT[i.dataset.i]; choisirTrav(choix && choix.z === t.z && choix.a === t.a ? null : t); const b = $('an').querySelector(`[data-i="${i.dataset.i}"]`); if (b) b.focus({ preventScroll: true }); }
-  else if (c) { const t = coupeDonnees.an.contacts[c.dataset.c]; if (t.z) choisirTrav({ z: t.z, a: t.a, b: t.b }); }
+  else if (c) { const n = +c.dataset.c, t = coupeDonnees.an.contacts[n], zs = [...t.zones]; if (t.z) choisirTrav(choix && choix.c === n ? null : { n: freqT(t.z, milieu(t)).nom, z: t.z, zs, parts: zs.map(z => ({ z, a: t.a, b: t.b })), a: t.a, b: t.b, c: n }); }
 });
 if (CP.liste == null) CP.liste = true;
 const majListe = () => { $('coupe').classList.toggle('liste', CP.liste); $('cp-li').setAttribute('aria-expanded', String(CP.liste)); };
 majListe();
-$('cp-li').addEventListener('click', () => { CP.liste = !CP.liste; ecrire('eb_nav_coupe', CP); majListe(); dessinerTrav(); dessinerCoupe(); });
+$('cp-li').addEventListener('click', () => { CP.liste = !CP.liste; ecrire('eb_nav_coupe', CP); $('cp-info').textContent = ''; majListe(); modeCarte(); montrerTrav(); dessinerTrav(); dessinerCoupe(); titreT(); });
 $('cp-c').addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) { lireCoupe(e.offsetX); curseur(distCoupe(e.offsetX)); } });
-$('cp-c').addEventListener('pointerdown', e => { lireCoupe(e.offsetX); curseur(distCoupe(e.offsetX)); zoneCoupe(e.offsetX, e.offsetY); });
-$('cp-c').addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; curseur(null); if (coupeDonnees && !choix) $('cp-info').textContent = ''; });
-$('btn-coupe').addEventListener('click', () => { CP.ouvert = true; ecrire('eb_nav_coupe', CP); majCoupe(); });
+$('cp-c').addEventListener('pointerdown', e => { lireCoupe(e.offsetX); curseur(distCoupe(e.offsetX)); });
+$('cp-c').addEventListener('click', e => zoneCoupe(e.offsetX, e.offsetY));
+['pointerup', 'pointercancel'].forEach(n => $('cp-c').addEventListener(n, () => { if (CP.liste) { curseur(null); titreT(); } }));
+$('cp-c').addEventListener('pointerleave', e => { if (e.pointerType !== 'mouse') return; curseur(null); if (coupeDonnees) { if (CP.liste) titreT(); else if (!choix) $('cp-info').textContent = ''; } });
+$('btn-coupe').addEventListener('click', () => { cadrerRoute = true; CP.ouvert = true; ecrire('eb_nav_coupe', CP); majCoupe(); });
 $('cp-x').addEventListener('click', () => { CP.ouvert = false; ecrire('eb_nav_coupe', CP); majCoupe(); });
 $('cp-lat').value = CP.lat;
 const majPlaf = () => $('cp-pl').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.p === (+CP.plaf || 0))));
