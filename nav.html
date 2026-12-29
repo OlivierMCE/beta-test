@@ -104,7 +104,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 .analyse .mk.leg,.analyse #btn-coupe{display:none}
 .an-m{pointer-events:none;box-sizing:border-box;width:11px;height:11px;border-radius:50%;background:#fff;border:2.5px solid var(--mag);box-shadow:0 0 0 1.5px #fff}
 @media(max-width:600px){.analyse .maplibregl-ctrl-bottom-right{margin:0 26px 26px 0}}
-.an-p,.an-v{pointer-events:none}.an-p span{display:block;transform:translateY(-14px);background:#fff;color:#1d1d1f;border:1px solid var(--mag);border-radius:980px;padding:1px 6px;font:600 10.5px/1.25 -apple-system,sans-serif;white-space:nowrap}
+.an-p,.an-v{pointer-events:none}.an-p.hors>*,.an-v.hors>*{opacity:.4}.an-p span{display:block;transform:translateY(-14px);background:#fff;color:#1d1d1f;border:1px solid var(--mag);border-radius:980px;padding:1px 6px;font:600 10.5px/1.25 -apple-system,sans-serif;white-space:nowrap}
 .an-v{display:flex;align-items:center;gap:2.5px}.an-v i{width:1.5px;height:15px;background:#1d1d1f;box-shadow:0 0 0 .75px rgba(255,255,255,.85)}.an-v i+i{height:10.5px}.an-v i+i+i{height:6px}
 
 /* fiche d'un point, sur le modèle du schéma d'Olivier */
@@ -710,7 +710,8 @@ pret.then(() => {
   map.addLayer({ id: 'surb-f', type: 'fill', source: 'surb', paint: { 'fill-color': ['get', 'c'], 'fill-opacity': .22 } });
   map.addLayer({ id: 'surb-l', type: 'line', source: 'surb', paint: { 'line-color': ['get', 'c'], 'line-width': 3.5 } });
   map.addLayer({ id: 'route-l', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': RC.couleur, 'line-width': RC.ep } });
-  map.addLayer({ id: 'trav-l', type: 'line', source: 'trav', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': RC.couleur, 'line-width': RC.ep + 5 } });   // partie de la route dans la zone choisie
+  map.addLayer({ id: 'trav-c', type: 'line', source: 'trav', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': +RC.ep + 9 } });   // liseré blanc : la portion ressort sur tous les fonds
+  map.addLayer({ id: 'trav-l', type: 'line', source: 'trav', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': RC.couleur, 'line-width': +RC.ep + 4 } });   // partie de la route dans la zone choisie
   map.addLayer({ id: 'ad-pt', type: 'circle', source: 'ads', paint: {
     'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 3.5, 8, 6], 'circle-color': '#fff', 'circle-stroke-color': '#1f5fbf', 'circle-stroke-width': 2.5 } });
   map.addLayer({ id: 'ad-nom', type: 'symbol', source: 'ads', minzoom: 7.5, layout: {
@@ -1465,7 +1466,7 @@ function dessinerRoute() {
 }
 function sauverRC() {
   ecrire('eb_nav_routecfg', RC); document.documentElement.style.setProperty('--mag', RC.couleur);
-  if (map.getLayer('route-l')) { map.setPaintProperty('route-l', 'line-color', RC.couleur); map.setPaintProperty('route-l', 'line-width', +RC.ep); map.setPaintProperty('trav-l', 'line-color', RC.couleur); map.setPaintProperty('trav-l', 'line-width', +RC.ep + 5); }
+  if (map.getLayer('route-l')) { map.setPaintProperty('route-l', 'line-color', RC.couleur); map.setPaintProperty('route-l', 'line-width', +RC.ep); map.setPaintProperty('trav-l', 'line-color', RC.couleur); map.setPaintProperty('trav-l', 'line-width', +RC.ep + 4); map.setPaintProperty('trav-c', 'line-width', +RC.ep + 9); }
   tracer();
 }
 $('btn-route').addEventListener('click', () => { fermerMenu(); const o = $('pan-route').hidden; $('pan-route').hidden = !o; $('btn-route').setAttribute('aria-expanded', String(o)); if (o) dessinerRoute(); });
@@ -2282,7 +2283,9 @@ function montrerT() {
   donner('travz', ouv ? traits([...new Set(groupesT.flatMap(q => q.zs))].filter(z => !c || !c.zs.includes(z))) : VIDEFC);
   donner('surb', c ? { type: 'Feature', properties: { c: coulT(c.z) }, geometry: { type: 'MultiPolygon', coordinates: c.zs.flatMap(z => multi(z.p).coordinates) } } : VIDEFC);
   donner('trav', c ? { type: 'Feature', geometry: { type: 'LineString', coordinates: morceauT(c.a, c.b).map(ll) } } : VIDEFC);
+  pret.then(() => map.getLayer('route-l') && map.setPaintProperty('route-l', 'line-opacity', c ? .4 : 1));   // le reste de la route s'efface
   reperesT(ouv); if (!c) return;
+  reperes.forEach(r => r.e.classList.toggle('hors', r.b <= c.a + .2 || r.a >= c.b - .2));
   [c.a, c.b].forEach(d => { if (d < .3 || d > coupeDonnees.R.D - .3) return; const e = document.createElement('div'); e.className = 'an-m'; bornesT.push(new maplibregl.Marker({ element: e }).setLngLat(ll(coupeDonnees.R.pos(d))).addTo(map)); });   // entrée et sortie
 }
 /* le long de la route : altitude de chaque palier dans une étiquette, trois traits à chaque montée ou descente */
