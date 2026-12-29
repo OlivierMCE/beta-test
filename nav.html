@@ -92,7 +92,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 .tr{display:block;margin-top:8px;touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none}.tr [data-v]{cursor:pointer}.tr-s{fill:light-dark(#b3c09f,#4b5a40)}.tr-h{stroke:var(--sub);stroke-width:1;stroke-dasharray:3 3;opacity:.6;fill:none}.tr-r{fill:none;stroke:var(--mag);stroke-width:2.8;stroke-linejoin:round;pointer-events:none}.tr-s,.tr-h,.tr-a{pointer-events:none}
 .tr text{font:500 11.5px -apple-system,sans-serif;fill:var(--sub);font-variant-numeric:tabular-nums}.tr-n rect{fill:var(--card);stroke-width:1.2}.tr .tr-n text{font:700 12px -apple-system,sans-serif;fill:var(--ink)}.tr .tr-n text.r{fill:light-dark(#b0001e,#ff8a82)}.tr .tr-n .p{font:500 10.5px -apple-system,sans-serif;fill:var(--sub)}.tr .tr-a{font:700 11px -apple-system,sans-serif;fill:var(--mag);paint-order:stroke;stroke:var(--card);stroke-width:3px}
 .et-b{display:block;width:100%;height:26px;margin:0;padding:0;border:0;background:none;color:var(--blue);font:600 12.5px -apple-system,sans-serif}
-.tr .hors{opacity:.4}.et-ti{padding:12px 0 6px;font-size:13px;font-weight:600;color:var(--sub)}
+.tr path.hors{opacity:.35}.tr .tr-n.hors{opacity:.5}.et-ti{padding:12px 0 6px;font-size:13px;font-weight:600;color:var(--sub)}
 .tr-n{outline:none}.tr-n:focus-visible rect{stroke-width:3}
 .tr path[data-v],.tr-n{transition:opacity .2s,fill-opacity .2s}.tr.sel [data-v]{opacity:.28}.tr.sel .on{opacity:1}.tr.sel path.on{fill-opacity:.38;stroke-width:3}.tr.sel .tr-n.on rect{stroke-width:2.4}
 .et-i{margin:0 0 10px;padding-left:19px;display:grid;gap:7px;font-size:13.5px;line-height:1.35}.et-i>div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px}.et-i dt{color:var(--sub);font-size:12.5px}.et-i dd{margin:0;overflow-wrap:anywhere}.et-i dd b{font-variant-numeric:tabular-nums}
@@ -677,10 +677,11 @@ function dessinerMenu() {             // liste compacte façon ForeFlight : une 
     return h + `<button type="button" class="ligne" role="menuitemcheckbox" data-c="${k.id}" aria-checked="${k.on}"><i style="--c:${k.c}"></i><span class="t">${k.nom}</span></button>`;
   }).join('');
 }
+const fondZ = () => document.body.classList.contains('analyse') ? .34 : .22;   // fond de la zone en avant
 const estZone = k => !!(k.t || k.id === 'sup');
 const visibilite = () => { const an = document.body.classList.contains('analyse'); COUCHES.forEach(k => k.l.forEach(l => {
   if (!map.getLayer(l)) return; const z = estZone(k); map.setLayoutProperty(l, 'visibility', k.on && (z ? LIMITES : !an) ? 'visible' : 'none');
-  if (z) l.endsWith('-l') ? map.setPaintProperty(l, 'line-opacity', an ? .22 : .8) : map.setPaintProperty(l, 'fill-opacity', an ? .01 : .03);   // pendant l'analyse, toutes les zones restent, en transparence
+  if (z) l.endsWith('-l') ? map.setPaintProperty(l, 'line-opacity', an ? .16 : .8) : map.setPaintProperty(l, 'fill-opacity', an ? 0 : .03);   // pendant l'analyse, toutes les zones restent, en transparence
 })); };
 $('menu').addEventListener('click', e => {
   if (e.target.closest('#m-lim')) { LIMITES = !LIMITES; ecrire('eb_nav_limites', LIMITES); visibilite(); dessinerMenu(); if (CP.ouvert) montrerT(); return; }
@@ -709,8 +710,8 @@ pret.then(() => {
     map.addLayer({ id: k.id + '-l', type: 'line', source, filter, paint: Object.assign({ 'line-color': k.c, 'line-width': k.ep || 1.1, 'line-opacity': .8 }, k.tirets ? { 'line-dasharray': [3, 2] } : {}) });
   }
   map.addLayer({ id: 'fr-l', type: 'line', source: 'front', paint: { 'line-color': '#444', 'line-width': 1.4, 'line-opacity': .7 } });
-  map.addLayer({ id: 'travz-f', type: 'fill', source: 'travz', paint: { 'fill-color': ['get', 'c'], 'fill-opacity': ['*', .07, ['get', 'o']] } });   // zones traversées, seules visibles pendant l'analyse
-  map.addLayer({ id: 'travz-l', type: 'line', source: 'travz', paint: { 'line-color': ['get', 'c'], 'line-width': 1.6, 'line-opacity': ['get', 'o'] } });
+  map.addLayer({ id: 'travz-f', type: 'fill', source: 'travz', paint: { 'fill-color': ['get', 'c'], 'fill-opacity': ['case', ['==', ['get', 'o'], 1], .16, 0] } });   // zones traversées, seules visibles pendant l'analyse
+  map.addLayer({ id: 'travz-l', type: 'line', source: 'travz', paint: { 'line-color': ['get', 'c'], 'line-width': ['case', ['==', ['get', 'o'], 1], 2.4, 1.2], 'line-opacity': ['get', 'o'] } });
   map.addLayer({ id: 'surb-f', type: 'fill', source: 'surb', paint: { 'fill-color': ['get', 'c'], 'fill-opacity': .22 } });
   map.addLayer({ id: 'surb-l', type: 'line', source: 'surb', paint: { 'line-color': ['get', 'c'], 'line-width': 3.5 } });
   map.addLayer({ id: 'route-l', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': RC.couleur, 'line-width': RC.ep } });
@@ -853,13 +854,13 @@ function onde(x, y) { const d = document.createElement('div'); d.className = 'mt
 var respT = null;
 function respirer(on) {
   cancelAnimationFrame(respT); respT = null;
-  if (!on || matchMedia('(prefers-reduced-motion: reduce)').matches) { pret.then(() => map.getLayer('surb-f') && map.setPaintProperty('surb-f', 'fill-opacity', .22)); return; }
+  if (!on || matchMedia('(prefers-reduced-motion: reduce)').matches) { pret.then(() => map.getLayer('surb-f') && map.setPaintProperty('surb-f', 'fill-opacity', fondZ())); return; }
   // deux respirations puis on s'arrête : chaque image redessine toute la carte, trop lourd sur tablette s'il tournait en continu
   const t0 = performance.now(), pas = t => {
     const k = (t - t0) / 1800;
     if (!map.getLayer('surb-f')) { respT = null; return; }
-    if (k >= 2 || document.hidden) { map.setPaintProperty('surb-f', 'fill-opacity', .22); respT = null; return; }
-    map.setPaintProperty('surb-f', 'fill-opacity', .14 + .14 * (1 - Math.cos(k * 2 * Math.PI)) / 2); respT = requestAnimationFrame(pas); };
+    if (k >= 2 || document.hidden) { map.setPaintProperty('surb-f', 'fill-opacity', fondZ()); respT = null; return; }
+    map.setPaintProperty('surb-f', 'fill-opacity', fondZ() - .08 + .14 * (1 - Math.cos(k * 2 * Math.PI)) / 2); respT = requestAnimationFrame(pas); };
   respT = requestAnimationFrame(pas);
 }
 map.on('click', e => {
@@ -2159,7 +2160,7 @@ function analyserRoute() {
   k.R = routeT(k); k.an = TRAV.analyser(Z.concat(SIVZ), k.R, { nm: 2, ft: 500, ann: annT || {} });
   groupesT = grouperT(k.an.trav.filter(t => t.z.t !== 'SIV' && !droneT(t.z)));
   etapesT = etapesDe(k); etapeI = Math.max(0, Math.min(etapeI, etapesT.length - 1)); ongletT = -1;
-  dessinerEtapes(); montrerT(); if (aCadrer) { aCadrer = false; cadrerT(true); }
+  dessinerEtapes(); montrerT(); if (aCadrer) { aCadrer = !annT; cadrerT(); }
 }
 /* une fiche par contact, dans l'ordre ; en bas, toutes les zones où l'on se trouve pendant ce temps, celle du contact d'abord */
 let ongletT = -1;   // zone ouverte dans la fiche mise en avant (-1 : aucune, tout le tronçon)
@@ -2222,7 +2223,7 @@ function trancheT(e, W, H) {
   const Y = h => b - (b - 4) * (Math.max(bot, Math.min(top, h)) - bot) / (top - bot), ligne = (l, h) => l.map((d, i) => (i ? 'L' : 'M') + n1(X(d)) + ' ' + n1(Y(h(d)))).join('');
   const aire = t => (niv(t.z.hi, mil(t)) - niv(t.z.lo, mil(t))) * (t.b - t.a);
   const vus = blocs.filter(t => !l[t.j].hors || (niv(t.z.lo, mil(t)) < top - (top - bot) * .06 && niv(t.z.hi, mil(t)) > bot));
-  let g = vus.sort((p, q) => !!l[q.j].hors - !!l[p.j].hors || aire(q) - aire(p)).map(t => { const u = dd(t.a, t.b); return `<path data-v="${t.j}"${l[t.j].hors ? ' class="hors"' : ''} d="${ligne(u, d => niv(t.z.hi, d))}${ligne(u.reverse(), d => niv(t.z.lo, d)).replace('M', 'L')}Z" fill="${coulT(t.z)}" fill-opacity=".1" stroke="${coulT(t.z)}" stroke-width="1.5"/>`; }).join('');
+  let g = vus.sort((p, q) => !!l[q.j].hors - !!l[p.j].hors || aire(q) - aire(p)).map(t => { const u = dd(t.a, t.b); return `<path data-v="${t.j}"${l[t.j].hors ? ' class="hors"' : ''} d="${ligne(u, d => niv(t.z.hi, d))}${ligne(u.reverse(), d => niv(t.z.lo, d)).replace('M', 'L')}Z" fill="${coulT(t.z)}" fill-opacity="${l[t.j].hors ? .08 : .2}" stroke="${coulT(t.z)}" stroke-width="${l[t.j].hors ? 1 : 2.2}"/>`; }).join('');
   if (k.sol) g += `<path class="tr-s" d="${ligne(dd(x0, x1), R.sol)}L${W} ${b}L0 ${b}Z"/>`;
   g += `<path class="tr-h" d="M${n1(X(e.a))} 0V${b}M${n1(X(e.b))} 0V${b}"/><path class="tr-r" d="${ligne(vol(x0, x1), R.alt)}"/>`;
   /* noms : un par zone, dans sa zone, sans se recouvrir ni cacher la route si possible */
@@ -2289,14 +2290,14 @@ let carteT = false;
 function modeCarte() { const on = CP.ouvert && pts.length > 1; document.body.classList.toggle('analyse', on); if (on !== carteT) { carteT = on; pret.then(visibilite); } }
 let bornesT = [];
 function morceauT(a, b) { const k = coupeDonnees; return [k.R.pos(a), ...k.ech.filter(e => e.d > a && e.d < b).map(e => e.p), k.R.pos(b)]; }
-const traits = (l, net) => ({ type: 'FeatureCollection', features: l.map(z => ({ type: 'Feature', properties: { c: coulT(z), o: net.has(z) ? .9 : estOn(z.cat) ? 0 : .2 }, geometry: multi(z.p) })) });   // hors de la portion affichée : en transparence
+const traits = (l, net) => ({ type: 'FeatureCollection', features: l.map(z => ({ type: 'Feature', properties: { c: coulT(z), o: net.has(z) ? 1 : estOn(z.cat) ? 0 : .16 }, geometry: multi(z.p) })) });   // hors de la portion affichée : en transparence
 function montrerT() {
   bornesT.forEach(m => m.remove()); bornesT = []; const ouv = CP.ouvert && coupeDonnees && coupeDonnees.an, c = ouv ? cibleT() : null;
   donner('travz', ouv && LIMITES ? traits([...new Set(groupesT.flatMap(q => q.zs))].filter(z => !c || !c.zs.includes(z)), new Set(c && c.troncon ? etapesT[etapeI].gr.flatMap(q => q.zs) : [])) : VIDEFC);
   donner('surb', c && (LIMITES || !c.troncon) ? { type: 'Feature', properties: { c: coulT(c.z) }, geometry: { type: 'MultiPolygon', coordinates: c.zs.flatMap(z => multi(z.p).coordinates) } } : VIDEFC);
   donner('trav', c ? { type: 'Feature', geometry: { type: 'LineString', coordinates: morceauT(c.a, c.b).map(ll) } } : VIDEFC);
   pret.then(() => map.getLayer('route-l') && map.setPaintProperty('route-l', 'line-opacity', c ? .28 : 1));   // le reste de la route s'efface
-  pret.then(() => map.getLayer('surb-l') && map.setPaintProperty('surb-l', 'line-width', c ? 2.2 : 3.5));
+  pret.then(() => map.getLayer('surb-l') && map.setPaintProperty('surb-l', 'line-width', c ? 3 : 3.5));
   reperesT(ouv); if (!c) return;
   reperes.forEach(r => r.e.classList.toggle('hors', r.b <= c.a + .2 || r.a >= c.b - .2));
   let D = 0; pts.forEach((x, i) => { if (i) D += coupeDonnees.c.legs[i - 1].d; if (marqueurs[i]) marqueurs[i].getElement().classList.toggle('hors', D < c.a - 1 || D > c.b + 1); });
