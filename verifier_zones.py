@@ -162,7 +162,7 @@ def aip(zones):
         i = infos.get(k)
         if not i or not i['sup'] or not i['inf']:
             out.append((z['n'], ['plafond ou plancher absent de zinfo.json']))
-        elif '%s / %s' % (i['sup'], i['inf']) != z['v'] and z['t'] not in ('TMA', 'CTA', 'LTA', 'UTA', 'CTR'):
+        elif '%s / %s' % (i['sup'], i['inf']) != z.get('l', z['v']):
             out.append((z['n'], ['limites différentes entre zones.js et zinfo.json']))
     return out
 

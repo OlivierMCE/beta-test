@@ -1651,8 +1651,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
         return;
       }
       var sh = C.shapesOf(it), shapes = sh.shapes;
-      // zones de l'AIP sans limites connues (TMA : seule la classe est dans zones.js) : pas de liste, leurs noms suffisent
-      var zl = sh.zones && sh.zones.length > 1 && (sh.src === 'sup' || sh.zones.some(function (z) { return C.limitesZone(z, sh.src); })) ? sh.zones : null;
+      var zl = sh.zones && sh.zones.length > 1 ? sh.zones : null;
       if (isAd && !shapes.length && g.q && g.q.lat != null) shapes = [{ t: 'circle', lat: g.q.lat, lon: g.q.lon, r: 0 }];
       shapes.forEach(function (s) {
         var base = { res: r, key: key, done: done, tone: r.cat.tone, zn: sh.zn, zsrc: sh.src, zones: zl, warn: sh.warn };
@@ -1803,7 +1802,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
     });
     mp.lastR = null; applyView();
   }
-  function nomCourt(n) { return n.replace(/^(.*\bLF-?\s?[RDP]\s?\d+\s?[A-Z]?\d?)\s*["«“].*$/, '$1').replace(/^(?:ZRT|ZDT|ZIT|TRA|TSA)(?:\/(?:ZRT|ZDT))?\s+(?=\S{3})/, '').replace(/\s*\([^)]*\)/g, ''); }
+  function nomCourt(n) { return n.replace(/^(.*\bLF-?\s?[RDP]\s?\d+\s?[A-Z]?\d?)\s*["«“].*$/, '$1').replace(/^(?:ZRT|ZDT|ZIT|TRA|TSA)(?:\/(?:ZRT|ZDT))?\s+(?=\S{3})/, '').replace(/\s*\([^)]*\)/g, '').replace(/\s+partie\s+/i, ' '); }
   /* point bien à l'intérieur d'un contour : milieu du plus large segment intérieur, sur neuf lignes horizontales */
   function milieu(p) {
     var q = p.map(function (v) { return [px(v[1]), py(v[0])]; }), ys = q.map(function (v) { return v[1]; }), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), best = [q[0][0], q[0][1], -1];

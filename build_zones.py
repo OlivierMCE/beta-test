@@ -388,6 +388,14 @@ def frequences(base_url, fiches):
         d.pop('ads', None)
 
 
+def poser_limites(zones):
+    """TMA, CTA, CTR… : « v » ne donne que la classe ; « l » ajoute « plafond / plancher » (bulle de la carte des NOTAM)."""
+    for k, z in zones.items():
+        d = INFOS.get(k) or {}
+        if ' / ' not in z['v'] and d.get('sup') and d.get('inf'):
+            z['l'] = d['sup'] + ' / ' + d['inf']
+
+
 def main():
     nom, airac = dossier_airac()
     if os.path.exists(SORTIE) and '--force' not in sys.argv:
@@ -410,6 +418,7 @@ def main():
     zones = regrouper(zones)
     if len(zones) < 300:
         sys.exit('Résultat suspect (%d zones seulement) : zones.js n\'est pas modifié.' % len(zones))
+    poser_limites(zones)
     data = {'airac': airac, 'z': sorted(zones.values(), key=lambda z: z['k'])}
     with open(SORTIE, 'w', encoding='utf-8') as f:
         f.write('window.TRI_ZONES=' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')

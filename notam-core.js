@@ -789,11 +789,11 @@ const NotamCore = (() => {
     });
   }
 
-  /* plancher et plafond d'une zone : supzones.js écrit « plancher / plafond », zones.js « plafond / plancher » (ou seulement une classe) ; null si inconnus */
+  /* plancher et plafond d'une zone : supzones.js écrit « plancher / plafond », zones.js « plafond / plancher » (dans « l » quand « v » est une classe) ; null si inconnus */
   function limitesZone(z, src) {
-    const l = String(z.v || '').split(' / ');
+    const l = String(z.l || z.v || '').split(' / ');
     if (l.length !== 2) return null;
-    const f = l.map(function (x) { return x.replace(/(\d)ft\b/i, '$1 ft').replace(/^FL(?=\d)/, 'FL '); });
+    const f = l.map(function (x) { return x.replace(/(\d)ft\b/gi, '$1 ft').replace(/\bFL(?=\d)/g, 'FL ').replace(/(AMSL|ASFC|FL \d+)\s+(?=\d|FL)/g, '$1 / '); });
     return src === 'aip' ? { bas: f[1], haut: f[0] } : { bas: f[0], haut: f[1] };
   }
 
