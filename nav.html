@@ -2218,7 +2218,7 @@ function trancheT(e, W, H) {
 }
 /* contenu d'une fiche : la coupe du tronçon, ou les données de la zone touchée */
 function corpsT(i) {
-  const s = $('et').children[i], e = etapesT[i]; if (!s || !e) return; const n = i === etapeI ? ongletT : -1, l = zonesF(e), z = s.querySelector('.et-zo'), d = s.querySelector('.et-d'), det = d.querySelector('details'); d.scrollTop = 0;
+  const s = $('et').children[i], e = etapesT[i]; if (!s || !e || !s.querySelector('.et-zo')) return; const n = i === etapeI ? ongletT : -1, l = zonesF(e), z = s.querySelector('.et-zo'), d = s.querySelector('.et-d'), det = d.querySelector('details'); d.scrollTop = 0;
   if (l[n]) z.innerHTML = `<button type="button" class="lien et-r" data-v="${n}">‹ Coupe</button><ol class="et-o">${zoneT(e, l[n], true, n)}</ol>`;
   else if (l.length) z.innerHTML = trancheT(e, d.clientWidth - 32, Math.max(120, d.clientHeight - (det ? det.offsetHeight : 0) - 14)); else z.innerHTML = '<p class="et-a">Hors zone.</p>';
 }
