@@ -1285,11 +1285,13 @@ body.peeking .roue, html.fullmap .roue { display: none; }
     if (roue.doigt || roue.e !== roue.but || !pose) { if (!roue.n) roue.n = requestAnimationFrame(rouePas); }
   }
   function roueZoom(i) { return Math.min(1.85, Math.max(1, (innerWidth - 66) / (roue.w[i] || 1))); }       // grossissement du nom choisi
+  /* rang qui grossit. À la souris, le passage d'un nom à l'autre est resserré à mi-chemin : un seul nom ressort, sans que les noms se déplacent */
+  function roueAccent(p) { if (!roue.net) return p; var k = Math.round(p), f = p - k; return k + 4 * f * f * f; }
   function roueTrace() {
-    var e = roue.e, R = ROUE.r, bord = 15 + 19 * e, pas = (ROUE.points + (ROUE.pas - ROUE.points) * e) / R;
+    var e = roue.e, R = ROUE.r, bord = 15 + 19 * e, pas = (ROUE.points + (ROUE.pas - ROUE.points) * e) / R, accent = roueAccent(roue.pos);
     roue.arc.style.transform = roue.bord.style.transform = 'translate3d(' + (-bord).toFixed(2) + 'px,' + roue.cy.toFixed(2) + 'px,0)'; roue.arc.style.opacity = e.toFixed(3); roue.bord.style.opacity = (1 - e).toFixed(3);
     roue.b.forEach(function (b, i) {
-      var d = i - roue.pos, a = d * pas, q = Math.exp(-d * d / .8), pt = roue.i[i], loin = Math.max(0, Math.min(1, 7 - 2.4 * e - Math.abs(d)));
+      var d = i - roue.pos, a = d * pas, dq = i - accent, q = Math.exp(-dq * dq / .8), pt = roue.i[i], loin = Math.max(0, Math.min(1, 7 - 2.4 * e - Math.abs(d)));
       var x = R * (1 - Math.cos(a)) - bord, y = R * Math.sin(a) + roue.cy, rp = 8 * (1 - e);                       // point sur le cercle ; rangée, les points sont juste à l'intérieur
       pt.style.opacity = loin * (.45 + .55 * q); pt.style.transform = 'translate3d(' + (x + rp).toFixed(2) + 'px,' + y.toFixed(2) + 'px,0) scale(' + (.8 + (.25 + .6 * e) * q).toFixed(3) + ')';
       b.style.visibility = e < .02 || !loin ? 'hidden' : '';
@@ -1331,7 +1333,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
     }
     z.addEventListener('pointerdown', function (e) {
       if (e.button || roue.souris) return;
-      clearTimeout(attente); attente = 0; roue.apres = null;
+      clearTimeout(attente); attente = 0; roue.apres = null; roue.net = false;
       d = { id: e.pointerId, y: e.clientY, sortie: !!roue.but };
       try { z.setPointerCapture(e.pointerId); } catch (x) { /* ignoré */ }
       if (!d.sortie) roueSort(true);
@@ -1365,10 +1367,10 @@ body.peeking .roue, html.fullmap .roue { display: none; }
       roue.vers = rangSouris(); roue.cv = roue.sy - z.clientHeight / 2;                                  // les noms restent en place, seul le grossissement suit la souris
       roueVa();
     }
-    function prendreSouris() { roue.souris = { y: roue.sy, p: roueRang(roue.vers) }; suivreSouris(); }
+    function prendreSouris() { roue.net = true; roue.souris = { y: roue.sy, p: roueRang(roue.vers) }; suivreSouris(); }
     /* souris passée à gauche du titre grossi. En changeant de catégorie, on repart de la position de la souris : descendre d'un titre long à un titre court ne ferme pas la roue. */
     function sortie(x) {
-      var k = roueRang(roue.vers), f = k - roue.vers, g = Math.min(1 + .85 * Math.exp(-f * f / .8), roueZoom(k));
+      var k = roueRang(roue.vers), f = k - roueAccent(roue.vers), g = Math.min(1 + .85 * Math.exp(-f * f / .8), roueZoom(k));
       if (roue.sk !== k) { roue.sk = k; roue.sx = x; }
       return x < Math.min(z.clientWidth - 51 - roue.w[k] * g, roue.sx) - 10;
     }
