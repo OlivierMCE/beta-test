@@ -685,7 +685,7 @@ html.fullmap .toMap { display: none; }
 @media (prefers-reduced-motion: reduce) { .cat-l, .cat-l::before, .cat-l svg, .group > h2 .cat-neuf { transition: none; } }
 
 #status:empty { position: absolute; }
-/* Roue des catégories, au bord droit pendant la lecture : seul son bord dépasse, avec un point par catégorie. Sous le doigt, elle sort, la page se floute et les noms tournent avec elle ; celui du milieu est le plus gros. Le script (roueTrace) ne change que transform et opacity, sur des calques à part : rien n'est redessiné pendant le mouvement. */
+/* Roue des catégories, au bord droit pendant la lecture : seul son bord dépasse, avec un point par catégorie. Sous le doigt ou au passage de la souris, elle sort, la page se floute et les noms tournent avec elle ; celui du milieu est le plus gros. Le script (roueTrace) ne change que transform et opacity, sur des calques à part : rien n'est redessiné pendant le mouvement. */
 .roue { contain: strict; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 45; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .3s; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .roue.la { opacity: 1; }
 body.peeking .roue, html.fullmap .roue { display: none; }
@@ -701,10 +701,11 @@ body.peeking .roue, html.fullmap .roue { display: none; }
 .roue-prise:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 14px; }
 .roue.sortie .roue-fond { opacity: 1; pointer-events: auto; cursor: grab; }
 .roue.sortie .roue-prise { display: none; }
+@media (hover: hover) and (pointer: fine) { .roue-prise, .roue.sortie .roue-fond { cursor: pointer; } }
 .roue.sortie ~ .toMap { opacity: 0; visibility: hidden; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .roue, .roue-fond { transition: none; } }
 
-/* Carte : ses filtres sont posés dessus. Sur téléphone, il reste au moins 150 px autour d'elle, plus la barre de la flèche, pour faire défiler la page ; plus large que la liste sur ordinateur */
+/* Carte : ses filtres sont posés dessus. Sur téléphone, il reste au moins 150 px autour d'elle, plus la barre de la flèche, pour faire défiler la page */
 .mapcard:not(.full):not(.peek) .mapview { height: 66vh; height: clamp(280px, min(70svh, 100svh - 190px), 620px); margin: 0; border-radius: 0; }
 .mapfoldin { position: relative; }
 .mapview { will-change: transform; }   /* dessin gardé en mémoire : la carte s'ouvre et se ferme sans être redessinée à chaque image */
@@ -726,7 +727,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
 .mapfilters .mchip.nf[aria-pressed="true"] { background: var(--accent); }
 .mapcard:not(.peek) .mapzoom { top: 54px; }
 @media (min-width: 1100px) {
-  .mapcard:not(.full):not(.peek) { --l: min(100vw - 48px, 1400px); width: var(--l); margin-left: calc((100% - var(--l)) / 2); }
+  .shell { max-width: 1448px; padding-inline: 24px; }   /* tous les encadrés à la largeur de la carte */
   .mapcard:not(.full):not(.peek) .mapview { height: clamp(380px, 68vh, 860px); }
 }
 </style>
@@ -852,7 +853,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
 
 
   <p class="legal">Mentions légales : outil d’aide à la lecture, non officiel. Seul le briefing du site officiel (SOFIA-Briefing, SIA) fait foi. L’auteur décline toute responsabilité en cas d’erreur, d’omission ou de bug, notamment sur un vol réel ; le commandant de bord reste seul responsable de la préparation de son vol.</p>
-  <p class="ver" id="ver">EasyBrief · version 135 · 28 déc. 2026<span id="verMotion"></span></p>
+  <p class="ver" id="ver">EasyBrief · version 136 · 29 déc. 2026<span id="verMotion"></span></p>
 </div>
 
 <nav class="roue" id="roue" aria-label="Changer de catégorie" hidden>
@@ -1237,7 +1238,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
   }
   /* ---------- Roue des catégories : elle tourne sous le doigt, au lâcher on va à la catégorie du milieu. Un simple appui la sort, puis on choisit. ---------- */
   var ROUE = { r: 320, pas: 47, points: 14 };                              // rayon, écart entre deux noms, écart entre deux points quand elle est rangée (px)
-  var roue = { l: [], b: [], i: [], w: [], e: 0, ve: 0, but: 0, pos: 0, v: 0, vers: 0, n: 0, id: '', y: -1 };   // pos : rang au milieu, v : sa vitesse, vers : rang visé ; e : 0 rangée, 1 sortie
+  var roue = { l: [], b: [], i: [], w: [], e: 0, ve: 0, but: 0, pos: 0, v: 0, vers: 0, n: 0, id: '', y: -1, cy: 0, cv: 0, vc: 0, souris: null };   // pos : rang au milieu, v : sa vitesse, vers : rang visé ; e : 0 rangée, 1 sortie ; cy : hauteur du nom choisi par rapport au milieu, cv : visée (suit la souris)
   function roueRang(p) { return Math.max(0, Math.min(roue.l.length - 1, Math.round(p))); }
   function roueLue() {                                                     // rang de la catégorie en cours de lecture
     var h = hautBarre() + 60, k = 0;
@@ -1267,26 +1268,28 @@ body.peeking .roue, html.fullmap .roue { display: none; }
   function rouePas(t) {
     var dt = Math.min(.034, roue.t ? (t - roue.t) / 1000 : .016), s;
     roue.t = t; roue.n = 0;
-    if (fsCalm()) { roue.e = roue.but; roue.pos = roue.vers; roue.v = roue.ve = 0; }
+    if (fsCalm()) { roue.e = roue.but; roue.pos = roue.vers; roue.cy = roue.cv; roue.v = roue.ve = roue.vc = 0; }
     else {
       s = ressort(roue.e - roue.but, roue.ve, 15, dt); roue.e = roue.but + s[0]; roue.ve = s[1];
-      if (roue.doigt) {                                                    // suit le doigt en gommant les à-coups des événements tactiles
+      if (roue.souris) { var c = roue.cy; roue.cy += (roue.cv - c) * (1 - Math.exp(-dt / .03)); roue.vc = (roue.cy - c) / dt; }
+      else { s = ressort(roue.cy - roue.cv, roue.vc, 15, dt); roue.cy = roue.cv + s[0]; roue.vc = s[1]; }
+      if (roue.doigt || roue.souris) {                                                    // suit le doigt en gommant les à-coups des événements tactiles
         var p = roue.pos; roue.pos += (roue.vers - p) * (1 - Math.exp(-dt / .022)); roue.v += ((roue.pos - p) / dt - roue.v) * .45;
       } else { s = ressort(roue.pos - roue.vers, roue.v, 13, dt); roue.pos = roue.vers + s[0]; roue.v = s[1]; }
     }
     if (Math.abs(roue.e - roue.but) < .002 && Math.abs(roue.ve) < .02) { roue.e = roue.but; roue.ve = 0; }
-    var pose = !roue.doigt && Math.abs(roue.pos - roue.vers) < .002 && Math.abs(roue.v) < .02;
-    if (pose) { roue.pos = roue.vers; roue.v = 0; }
+    var pose = !roue.doigt && Math.abs(roue.pos - roue.vers) < .002 && Math.abs(roue.v) < .02 && Math.abs(roue.cy - roue.cv) < .2 && Math.abs(roue.vc) < 2;
+    if (pose) { roue.pos = roue.vers; roue.cy = roue.cv; roue.v = roue.vc = 0; }
     roueTrace();
     if (roue.apres && !roue.doigt && Math.abs(roue.pos - roue.vers) < .03 && Math.abs(roue.v) < .5) { var f = roue.apres; roue.apres = null; f(); }
     if (roue.doigt || roue.e !== roue.but || !pose) { if (!roue.n) roue.n = requestAnimationFrame(rouePas); }
   }
   function roueTrace() {
     var e = roue.e, R = ROUE.r, bord = 15 + 19 * e, pas = (ROUE.points + (ROUE.pas - ROUE.points) * e) / R;
-    roue.arc.style.transform = roue.bord.style.transform = 'translate3d(' + (-bord).toFixed(2) + 'px,0,0)'; roue.arc.style.opacity = e.toFixed(3); roue.bord.style.opacity = (1 - e).toFixed(3);
+    roue.arc.style.transform = roue.bord.style.transform = 'translate3d(' + (-bord).toFixed(2) + 'px,' + roue.cy.toFixed(2) + 'px,0)'; roue.arc.style.opacity = e.toFixed(3); roue.bord.style.opacity = (1 - e).toFixed(3);
     roue.b.forEach(function (b, i) {
       var d = i - roue.pos, a = d * pas, q = Math.exp(-d * d / .8), pt = roue.i[i], loin = Math.max(0, Math.min(1, 7 - 2.4 * e - Math.abs(d)));
-      var x = R * (1 - Math.cos(a)) - bord, y = R * Math.sin(a), rp = 8 * (1 - e);                       // point sur le cercle ; rangée, les points sont juste à l'intérieur
+      var x = R * (1 - Math.cos(a)) - bord, y = R * Math.sin(a) + roue.cy, rp = 8 * (1 - e);                       // point sur le cercle ; rangée, les points sont juste à l'intérieur
       pt.style.opacity = loin * (.45 + .55 * q); pt.style.transform = 'translate3d(' + (x + rp).toFixed(2) + 'px,' + y.toFixed(2) + 'px,0) scale(' + (.8 + (.25 + .6 * e) * q).toFixed(3) + ')';
       b.style.visibility = e < .02 || !loin ? 'hidden' : '';
       if (e < .02 || !loin) return;
@@ -1300,13 +1303,14 @@ body.peeking .roue, html.fullmap .roue { display: none; }
       if (!roue.w.length) roue.w = roue.b.map(function (b) { return b.offsetWidth * 15 / 28; });                             // écrits en 28 px puis réduits : toujours nets une fois grossis
       roue.vers = roueLue(); roue.pos = roue.vers; roue.v = 0;
     }
+    if (!on) { roue.souris = null; roue.cv = 0; roue.garde = true; }
     roue.but = on ? 1 : 0; $('#roue').classList.toggle('sortie', on); $('#rouePrise').setAttribute('aria-expanded', on ? 'true' : 'false'); $('#roueL').setAttribute('aria-hidden', on ? 'false' : 'true');
     roue.b.forEach(function (b) { b.tabIndex = on ? 0 : -1; });
     roueSuit(); roueVa();
   }
   function roueChoisit(k) {
     var id = roue.l[k]; if (!id) return;
-    roue.vers = k; roueVa();
+    roue.souris = null; roue.vers = k; roueVa();
     // roue arrivée : la page change derrière le flou, et seulement ensuite la roue se range, pour que l'affichage des NOTAM ne hache pas le mouvement
     roue.apres = function () {
       catAller(id);
@@ -1318,14 +1322,14 @@ body.peeking .roue, html.fullmap .roue { display: none; }
     roue.arc = $('#roueArc'); roue.bord = $('#roueBord');
     if (window.ResizeObserver) new ResizeObserver(auCalme(roueSuit)).observe($('#results'));                        // liste ouverte ou fiches mesurées : sa place à l'écran a changé
     function touche(e) {                                                                                 // rang du nom touché, ou -1 à côté
-      var y = e.clientY - z.clientHeight / 2, m = -1, min = ROUE.pas * .6;
+      var y = e.clientY - z.clientHeight / 2 - roue.cy, m = -1, min = ROUE.pas * .6;
       if (e.clientX < innerWidth - Math.max.apply(null, roue.w) - 90) return -1;
       roue.l.forEach(function (_, i) { var g = Math.abs(ROUE.r * Math.sin((i - roue.pos) * ROUE.pas / ROUE.r) - y); if (Math.abs(i - roue.pos) < 5 && g < min) { min = g; m = i; } });
       return m;
     }
     z.addEventListener('pointerdown', function (e) {
-      if (e.button) return;
-      roue.apres = null;
+      if (e.button || roue.souris) return;
+      clearTimeout(attente); attente = 0; roue.apres = null;
       d = { id: e.pointerId, y: e.clientY, sortie: !!roue.but };
       try { z.setPointerCapture(e.pointerId); } catch (x) { /* ignoré */ }
       if (!d.sortie) roueSort(true);
@@ -1339,6 +1343,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
       roueVa();
     });
     function lache(e) {
+      if (roue.souris && e.type === 'pointerup' && !e.button) { roueChoisit(roueRang(roue.vers)); return; }          // clic : la catégorie grossie
       if (!d || e.pointerId !== d.id) return;
       var q = d, tourne = roue.doigt; d = null; roue.doigt = false;
       if (e.type === 'pointercancel') { roueSort(false); return; }
@@ -1347,9 +1352,40 @@ body.peeking .roue, html.fullmap .roue { display: none; }
       var k = touche(e); if (k < 0) roueSort(false); else roueChoisit(k);
     }
     z.addEventListener('pointerup', lache); z.addEventListener('pointercancel', lache);
+    /* Souris : la roue s'ouvre à son passage au bord droit. Le nom sous le pointeur grossit, un clic y va, s'écarter la range.
+       La course au-dessus et au-dessous du point d'entrée est ajustée pour que la première et la dernière catégories restent à portée. */
+    var attente = 0;
+    function rangSouris() {
+      var s = roue.souris, m = roue.l.length - 1, dy = roue.sy - s.y, place = dy < 0 ? s.y - 40 : z.clientHeight - 40 - s.y, reste = dy < 0 ? s.p : m - s.p;
+      return Math.max(0, Math.min(m, s.p + dy / Math.max(8, Math.min(ROUE.pas, place / Math.max(reste, 1)))));
+    }
+    function suivreSouris() {
+      var p = rangSouris(), k = Math.round(p), f = p - k;
+      roue.vers = k + 4 * f * f * f; roue.cv = roue.sy - z.clientHeight / 2;                              // chaque nom retient un peu la roue : le choix est net
+      roueVa();
+    }
+    function prendreSouris() { roue.souris = { y: roue.sy, p: roueRang(roue.vers) }; suivreSouris(); }
+    document.addEventListener('pointermove', function (e) {
+      if (e.pointerType !== 'mouse' || d) return;
+      roue.sy = e.clientY;
+      if (!roue.but) {
+        if (e.target.id !== 'rouePrise') { roue.garde = false; clearTimeout(attente); attente = 0; }
+        else if (!roue.garde && !e.buttons && !attente) attente = setTimeout(function () { attente = 0; if (!roue.but) { roueSort(true); prendreSouris(); } }, 70);   // un simple passage vers la barre de défilement ne l'ouvre pas
+        return;
+      }
+      if (roue.apres) return;                                                                            // choix fait : elle se range
+      if (e.clientX < z.clientWidth - Math.max(300, Math.max.apply(null, roue.w) * 1.85 + 90)) { if (roue.souris) roueSort(false); return; }
+      if (roue.souris) suivreSouris(); else prendreSouris();
+    });
+    document.documentElement.addEventListener('pointerleave', function (e) {
+      if (e.pointerType !== 'mouse') return;
+      clearTimeout(attente); attente = 0; if (roue.souris) roueSort(false); roue.garde = false;
+    });
     z.addEventListener('wheel', function (e) {                                                          // molette, roue sortie
       if (!roue.but) return;
-      e.preventDefault(); roue.vers = Math.max(0, Math.min(roue.l.length - 1, roue.vers + e.deltaY / 100)); roueVa();
+      e.preventDefault();
+      if (roue.souris) { roue.souris = { y: roue.sy, p: Math.max(0, Math.min(roue.l.length - 1, rangSouris() + e.deltaY / 100)) }; suivreSouris(); return; }
+      roue.vers = Math.max(0, Math.min(roue.l.length - 1, roue.vers + e.deltaY / 100)); roueVa();
       clearTimeout(roue.cran); roue.cran = setTimeout(function () { roue.vers = roueRang(roue.vers); roueVa(); }, 120);
     }, { passive: false });
     function viser(k) { roue.vers = roueRang(k); roue.b[roue.vers].style.visibility = ''; roue.b[roue.vers].focus({ preventScroll: true }); roueVa(); }
