@@ -91,7 +91,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label.pill:focus
 .et-z{display:flex;align-items:flex-start;gap:9px;width:100%;min-height:44px;border:0;background:none;color:var(--ink);text-align:left;padding:7px 0}.et-z i{flex:none;width:10px;height:10px;border-radius:3px;margin-top:5px}.et-z span{flex:1;min-width:0}.et-z b{display:block;font-size:15px;font-weight:600}.et-z small{font-size:13.5px;font-variant-numeric:tabular-nums;color:var(--sub)}.et-z em{font-style:normal;font-size:13.5px;color:var(--sub);text-align:right;margin-top:1px}.et-z em.r{color:light-dark(#b0001e,#ff8a82);font-weight:600}
 .tr{display:block;margin-top:8px;touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none}.tr [data-v]{cursor:pointer}.tr-s{fill:light-dark(#b3c09f,#4b5a40)}.tr-h{stroke:var(--sub);stroke-width:1;stroke-dasharray:3 3;opacity:.6;fill:none}.tr-r{fill:none;stroke:var(--mag);stroke-width:2.8;stroke-linejoin:round;pointer-events:none}.tr-s,.tr-h,.tr-a{pointer-events:none}
 .tr text{font:500 11.5px -apple-system,sans-serif;fill:var(--sub);font-variant-numeric:tabular-nums}.tr-n rect{fill:var(--card);stroke-width:1.2}.tr .tr-n text{font:700 12px -apple-system,sans-serif;fill:var(--ink)}.tr .tr-n text.r{fill:light-dark(#b0001e,#ff8a82)}.tr .tr-n .p{font:500 10.5px -apple-system,sans-serif;fill:var(--sub)}.tr .tr-a{font:700 11px -apple-system,sans-serif;fill:var(--mag);paint-order:stroke;stroke:var(--card);stroke-width:3px}
-.et-r{display:block;padding:8px 0 0;margin:0}.et-r+.et-o{margin-top:0}
+.et-b{display:block;width:100%;height:26px;margin:0;padding:0;border:0;background:none;color:var(--blue);font:600 12.5px -apple-system,sans-serif}
+.tr-n{outline:none}.tr-n:focus-visible rect{stroke-width:3}
+.tr path[data-v],.tr-n{transition:opacity .2s,fill-opacity .2s}.tr.sel [data-v]{opacity:.28}.tr.sel .on{opacity:1}.tr.sel path.on{fill-opacity:.38;stroke-width:3}.tr.sel .tr-n.on rect{stroke-width:2.4}
 .et-i{margin:0 0 10px;padding-left:19px;display:grid;gap:7px;font-size:13.5px;line-height:1.35}.et-i>div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px}.et-i dt{color:var(--sub);font-size:12.5px}.et-i dd{margin:0;overflow-wrap:anywhere}.et-i dd b{font-variant-numeric:tabular-nums}
 .et-c details{font-size:13.5px;color:var(--sub);margin-top:4px}.et-c details span{display:block;padding:2px 0}.et-c summary{color:var(--blue);font-weight:600;cursor:pointer;padding:3px 0;list-style:none}.et-c summary::-webkit-details-marker{display:none}
 .et-a{margin:10px 0 0;color:var(--sub);font-size:14px}
@@ -2156,7 +2158,7 @@ function analyserRoute() {
   dessinerEtapes(); montrerT(); if (aCadrer) { aCadrer = false; cadrerT(true); }
 }
 /* une fiche par contact, dans l'ordre ; en bas, toutes les zones où l'on se trouve pendant ce temps, celle du contact d'abord */
-let ongletT = -1;   // zone ouverte dans la fiche (-1 : la coupe du tronçon)
+let ongletT = -1;   // zone ouverte dans la fiche mise en avant (-1 : aucune, tout le tronçon)
 /* autres contacts utiles : celui d'une zone R quand un espace de classe D passe avant, et celui à garder si la zone R n'est pas active */
 function notesT(c, f, gr) {
   const o = [], dit = new Set([f.nom]), ajoute = (t, q) => { if (!q.nom || !q.l.length || dit.has(q.nom)) return; dit.add(q.nom); o.push([t, q.l[0][0], q.nom]); };
@@ -2183,11 +2185,11 @@ function horT(z) {
   ANG.forEach(([a, b]) => { t = t.replace(a, b); }); return t;
 }
 const ftT = v => (Math.round(v / 100) * 100).toLocaleString('fr-FR') + ' ft';
-/* une zone de la fiche : une ligne ; celle qui est ouverte montre tout ce que publie le SIA */
+/* une zone de la fiche, sous la coupe : tout ce que publie le SIA */
 function zoneT(e, q, on, j) {
   const ici = q.parts.filter(t => t.a < e.b && t.b > e.a), zs = [...new Set(ici.map(t => t.z))], l = [...new Set(ici.map(t => limT(t.z.lo) + ' → ' + limT(t.z.hi)))], [m, al] = motT(q);
   const lignes = l.map(x => { const p = ici.filter(t => limT(t.z.lo) + ' → ' + limT(t.z.hi) === x); return [x, Math.max(e.a, Math.min(...p.map(t => t.a))), Math.min(e.b, Math.max(...p.map(t => t.b)))]; });   // plusieurs parties : quand chacune compte
-  return `<li class="${on ? 'on' : ''}"><button type="button" class="et-z" data-v="${j}" aria-expanded="${on}"><i style="background:${coulT(q.z)}"></i><span><b>${esc(q.n)}</b><small>${lignes.length > 1 ? on ? lignes.map(([x, a, b]) => `${esc(x)}, ${mnT(a)} → ${mnT(b)} min`).join('<br>') : lignes.length + ' parties' : esc(l[0] || '')}</small></span><em class="${al ? 'r' : ''}">${esc(m)}</em></button>${on ? siaT(q, zs, ici) : ''}</li>`;
+  return `<li data-z="${j}"><button type="button" class="et-z" data-v="${j}" aria-pressed="${on}"><i style="background:${coulT(q.z)}"></i><span><b>${esc(q.n)}</b><small>${lignes.length > 1 ? lignes.map(([x, a, b]) => `${esc(x)}, ${mnT(a)} → ${mnT(b)} min`).join('<br>') : esc(l[0] || '')}</small></span><em class="${al ? 'r' : ''}">${esc(m)}</em></button>${siaT(q, zs, ici)}</li>`;
 }
 function siaT(q, zs, ici) {
   const R = coupeDonnees.R, t = ici[ici.length - 1] || q.parts[0], d = milieu(t), s = R.sol(d), h = R.alt(d), hi = TRAV.niveau(t.z.hi, s), p = [], f = freqT(t.z, d), autres = f.g ? [] : t.z.f.filter(x => !f.l.includes(x));
@@ -2220,16 +2222,21 @@ function trancheT(e, W, H) {
   /* altitude des paliers, au-dessus ou au-dessous de la route */
   let D = 0; const dits = new Set(); k.c.legs.forEach(q => { const u = Math.max(x0, D + Math.min(q.dv || 0, q.d)), v = Math.min(x1, D + q.d); D += q.d; if (!q.atteint || v <= u) return; const t = altLeg(q), w = largT(t, '700 11'); if (dits.has(t) || X(v) - X(u) < 24) return;
     for (const f of [.5, .25, .75]) for (const s of [-7, 15]) { const d = u + (v - u) * f, x = Math.max(2, Math.min(W - w - 2, X(d) - w / 2)), y = Y(R.alt(d)) + s; if (y < 10 || y > b - 2 || bute(x, y - 10, w, 12)) continue; pris.push([x, y - 10, w, 12]); dits.add(t); g += `<text class="tr-a" x="${n1(x)}" y="${n1(y)}">${t}</text>`; return; } });
-  const ta = mnT(e.a) + ' min', tb = mnT(e.b) + ' min', wa = largT(ta, '500 11.5'), wb = largT(tb, '500 11.5'), xa = Math.max(0, X(e.a) - wa / 2), xb = Math.min(W - wb, Math.max(xa + wa + 8, X(e.b) - wb / 2));
+  const ta = mnT(e.a) + ' min', tb = mnT(e.b) + ' min', wa = largT(ta, '500 11.5'), wb = largT(tb, '500 11.5'), xa = Math.max(0, X(e.a) - wa / 2), xb = Math.min(W - wb - 3, Math.max(xa + wa + 8, X(e.b) - wb / 2));
   return `<svg class="tr" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="Coupe verticale du tronçon">${g}<text class="tr-t" x="${n1(xa)}" y="${H - 5}">${ta}</text><text class="tr-t" x="${n1(xb)}" y="${H - 5}">${tb}</text></svg>`;
 }
-/* contenu d'une fiche : la coupe du tronçon, ou les données de la zone touchée */
+/* contenu d'une fiche : la coupe du tronçon, puis en défilant les données de toutes ses zones */
 function corpsT(i) {
-  const s = $('et').children[i], e = etapesT[i]; if (!s || !e || !s.querySelector('.et-zo')) return; const n = i === etapeI ? ongletT : -1, l = zonesF(e), z = s.querySelector('.et-zo'), d = s.querySelector('.et-d'), det = d.querySelector('details'); d.scrollTop = 0;
-  if (l[n]) z.innerHTML = `<button type="button" class="lien et-r" data-v="${n}">‹ Coupe</button><ol class="et-o">${zoneT(e, l[n], true, n)}</ol>`;
-  else if (l.length) z.innerHTML = trancheT(e, d.clientWidth - 32, Math.max(120, d.clientHeight - (det ? det.offsetHeight : 0) - 14)); else z.innerHTML = '<p class="et-a">Hors zone.</p>';
+  const s = $('et').children[i], e = etapesT[i]; if (!s || !e || !s.querySelector('.et-zo')) return; const l = zonesF(e), z = s.querySelector('.et-zo'), d = s.querySelector('.et-d'), det = d.querySelector('details');
+  z.innerHTML = l.length ? trancheT(e, d.clientWidth - 32, Math.max(120, d.clientHeight - (det ? det.offsetHeight : 0) - 38)) + `<button type="button" class="et-b">Infos des zones ⌄</button><ol class="et-o">${l.map((q, j) => zoneT(e, q, false, j)).join('')}</ol>` : '<p class="et-a">Hors zone.</p>';
 }
-
+/* met une zone en avant dans la coupe, dans les infos et sur la carte ; -1 : retour au tronçon */
+function choisirZ(n, tri) {
+  ongletT = n; const s = $('et').children[etapeI], o = s && s.querySelector('.et-o'); if (!o) return;
+  s.querySelector('svg.tr').classList.toggle('sel', n >= 0); s.querySelectorAll('[data-v]').forEach(x => { x.classList.toggle('on', +x.dataset.v === n); if (x.tagName === 'BUTTON') x.setAttribute('aria-pressed', String(+x.dataset.v === n)); });
+  if (tri) [...o.children].sort((a, b) => (+b.dataset.z === n) - (+a.dataset.z === n) || a.dataset.z - b.dataset.z).forEach(x => o.append(x));   // ses infos viennent en premier sous la coupe
+  montrerT(); cadrerT();
+}
 function ficheT(e, i) {
   const R = coupeDonnees.R, f = e.f.l, ha = ftT(R.alt(e.a)), hb = ftT(R.alt(e.b - .01));
   return `<section class="et" aria-label="${i + 1} sur ${etapesT.length}"><div class="et-c"><div class="et-h"><h4>${esc(e.t)}</h4>${f.length ? `<span class="et-q">${esc(f[0][0])}</span>` : e.z ? '<span class="et-q"><small>fréquence non trouvée</small></span>' : ''}</div>
@@ -2247,7 +2254,7 @@ const boutonsT = () => { $('et-av').disabled = !etapeI; $('et-ap').disabled = et
 let defileT = 0;
 function allerEtape(i, glisse) {
   i = Math.max(0, Math.min(etapesT.length - 1, i)); if (i === etapeI) return; const avant = etapeI, loin = Math.abs(i - etapeI) > 3; etapeI = i;
-  if (ongletT >= 0) { ongletT = -1; corpsT(avant); }
+  if (ongletT >= 0) { ongletT = -1; corpsT(avant); } const quittee = $('et').children[avant]; if (quittee && quittee.querySelector('.et-d')) quittee.querySelector('.et-d').scrollTop = 0;
   if (!glisse) { defileT = Date.now() + 700; $('et').scrollTo({ left: i * $('et').clientWidth, behavior: loin || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
   boutonsT(); montrerT(); cadrerT();
 }
@@ -2255,7 +2262,11 @@ function allerEtape(i, glisse) {
   const pose = () => { const el = $('et'); if (!el.clientWidth) return; if (Date.now() < defileT) { t = setTimeout(pose, 150); return; } allerEtape(Math.round(el.scrollLeft / el.clientWidth), true); };
   $('et').addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(pose, 70); }, { passive: true });
 }
-const toucherT = e => { const v = e.target.closest('[data-v]'); if (!v) return; const n = +v.dataset.v; ongletT = n === ongletT ? -1 : n; corpsT(etapeI); montrerT(); cadrerT(); };
+const toucherT = e => {
+  const v = e.target.closest('[data-v]'), coupe = e.target.closest('svg.tr'), b = e.target.closest('.et-b'), n = v ? +v.dataset.v : -1;
+  if (b) b.closest('.et-d').scrollTo({ top: b.offsetTop - b.closest('.et-d').offsetTop, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  else if (v) choisirZ(n === ongletT ? -1 : n, !!coupe); else if (coupe && ongletT >= 0) choisirZ(-1, true);
+};
 $('et').addEventListener('click', toucherT); $('et').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('g[data-v]')) { e.preventDefault(); toucherT(e); } });
 $('et-av').addEventListener('click', () => allerEtape(etapeI - 1)); $('et-ap').addEventListener('click', () => allerEtape(etapeI + 1));
 addEventListener('keydown', e => { if ($('coupe').hidden || !$('info').hidden || !$('wp').hidden || document.querySelector('.voile:not([hidden])') || e.target.closest && e.target.closest('input,textarea')) return; const s = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (s) { e.preventDefault(); allerEtape(etapeI + s); } });
@@ -2303,12 +2314,17 @@ function placerT() {
 }
 map.on('moveend', placerT);
 /* place la fiche, ou toute la route à l'ouverture, dans la partie de la carte que le panneau ne cache pas */
+let zoomZ = 0;
 function cadrerT(tout) {
-  if (!coupeDonnees || !coupeDonnees.R) return; const B = new maplibregl.LngLatBounds(), c = tout ? null : cibleT();
-  if (!c) coupeDonnees.ech.forEach(e => B.extend(ll(e.p)));
-  else { morceauT(c.a, c.b).forEach(p => B.extend(ll(p))); if (!c.troncon) c.zs.forEach(z => { const bb = z.bb; if (bb && Math.max(bb[1] - bb[0], (bb[3] - bb[2]) * .7) < 1.2) { B.extend([bb[2], bb[0]]); B.extend([bb[3], bb[1]]); } }); }
-  const H = map.getContainer().clientHeight; map.fitBounds(B, { padding: { top: 70, left: 56, right: 90, bottom: Math.min(H - 170, $('coupe').offsetHeight + 34) }, maxZoom: 11.5, duration: 500 });
+  if (!coupeDonnees || !coupeDonnees.R) return; const c = tout ? null : cibleT(), B = new maplibregl.LngLatBounds(), boites = c && !c.troncon ? c.zs.map(z => z.bb).filter(Boolean) : [];
+  const zone = boites.length && Math.max(...boites.map(b => b[1])) - Math.min(...boites.map(b => b[0])) < 4;           // une zone immense (SIV, CTA) : on reste sur le tronçon
+  if (!c) coupeDonnees.ech.forEach(e => B.extend(ll(e.p))); else if (zone) boites.forEach(b => { B.extend([b[2], b[0]]); B.extend([b[3], b[1]]); });
+  else { morceauT(c.a, c.b).forEach(p => B.extend(ll(p))); const a = B.getSouthWest(), b = B.getNorthEast(), x = (b.lng - a.lng) * .3, y = (b.lat - a.lat) * .3; B.extend([a.lng - x, a.lat - y]); B.extend([b.lng + x, b.lat + y]); }   // un peu de carte autour du tronçon
+  const H = map.getContainer().clientHeight, o = { padding: { top: 70, left: 56, right: 90, bottom: Math.min(H - 170, $('coupe').offsetHeight + 34) }, maxZoom: zone ? 9.5 : 8.2 }, cam = map.cameraForBounds(B, o); zoomZ = cam ? cam.zoom : 0;
+  map.fitBounds(B, { ...o, duration: 500 });
 }
+/* dézoomer à la main quand une zone est en avant ramène au tronçon */
+map.on('zoomend', e => { if (e.originalEvent && ongletT >= 0 && CP.ouvert && map.getZoom() < zoomZ - .5) choisirZ(-1, true); });
 $('btn-coupe').addEventListener('click', () => { aCadrer = true; etapeI = 0; ongletT = -1; CP.ouvert = true; ecrire('eb_nav_coupe', CP); majCoupe(); });
 $('cp-x').addEventListener('click', () => { CP.ouvert = false; ecrire('eb_nav_coupe', CP); majCoupe(); });
 addEventListener('resize', () => { if (CP.ouvert && coupeDonnees) dessinerEtapes(); });
