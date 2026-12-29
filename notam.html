@@ -40,6 +40,7 @@
   --t-ink: #1D1D1F; --t-ink-bg: rgba(0,0,0,.07);
   --t-violet: #6E3FB5; --t-violet-bg: rgba(130,80,200,.12);
   --t-brown: #7A5230; --t-brown-bg: rgba(150,100,50,.13);
+  --t-olive: #5F6B00; --t-olive-bg: rgba(130,145,0,.15);
   --m-red: #FF3B30; --m-orange: #FF9500; --m-yellow: #FFCC00; --m-grey: #AEAEB2;
   --note-bg: #FFF8D6; --note-line: rgba(214,160,0,.35);
   --hl-danger: rgba(255,59,48,.16); --hl-user: rgba(52,199,89,.30);
@@ -59,6 +60,7 @@
     --t-green: #5FDB7E; --t-green-bg: rgba(48,209,88,.18); --t-grey: #A1A1A6; --t-grey-bg: rgba(160,160,170,.16);
     --t-ink: #F5F5F7; --t-ink-bg: rgba(255,255,255,.12); --t-violet: #C7A6F0; --t-violet-bg: rgba(190,130,255,.18);
     --t-brown: #E0B88F; --t-brown-bg: rgba(210,160,100,.18);
+    --t-olive: #CBD84E; --t-olive-bg: rgba(195,210,60,.18);
     --m-red: #FF453A; --m-orange: #FF9F0A; --m-yellow: #FFD60A; --m-grey: #636366;
     --note-bg: #3A3522; --note-line: rgba(255,214,10,.30);
     --hl-danger: rgba(255,69,58,.32); --hl-user: rgba(48,209,88,.34);
@@ -78,6 +80,7 @@
   --t-green: #5FDB7E; --t-green-bg: rgba(48,209,88,.18); --t-grey: #A1A1A6; --t-grey-bg: rgba(160,160,170,.16);
   --t-ink: #F5F5F7; --t-ink-bg: rgba(255,255,255,.12); --t-violet: #C7A6F0; --t-violet-bg: rgba(190,130,255,.18);
   --t-brown: #E0B88F; --t-brown-bg: rgba(210,160,100,.18);
+  --t-olive: #CBD84E; --t-olive-bg: rgba(195,210,60,.18);
   --m-red: #FF453A; --m-orange: #FF9F0A; --m-yellow: #FFD60A; --m-grey: #636366;
   --note-bg: #3A3522; --note-line: rgba(255,214,10,.30);
   --hl-danger: rgba(255,69,58,.32); --hl-user: rgba(48,209,88,.34);
@@ -173,6 +176,7 @@ input[type="search"]::placeholder { color: var(--muted); opacity: .8; }
 .group.neufs { --tone: var(--neuf); --tone-bg: var(--neuf-bg); } .tri[hidden] { display: none; }
 .group.red { --tone: var(--t-red); --tone-bg: var(--t-red-bg); } .group.amber { --tone: var(--t-amber); --tone-bg: var(--t-amber-bg); }
 .group.ink { --tone: var(--t-ink); --tone-bg: var(--t-ink-bg); } .group.violet { --tone: var(--t-violet); --tone-bg: var(--t-violet-bg); }
+.group.olive { --tone: var(--t-olive); --tone-bg: var(--t-olive-bg); }
 .group.brown { --tone: var(--t-brown); --tone-bg: var(--t-brown-bg); } .group.slate { --tone: var(--t-slate); --tone-bg: var(--t-slate-bg); }
 .group.blue { --tone: var(--t-blue); --tone-bg: var(--t-blue-bg); } .group.green { --tone: var(--t-green); --tone-bg: var(--t-green-bg); }
 .group.grey { --tone: var(--t-grey); --tone-bg: var(--t-grey-bg); }
@@ -400,7 +404,7 @@ body.peeking { padding-bottom: calc(46vh + 16px); }
 .mzn { fill: var(--ink); font-family: var(--font); font-weight: 600; font-size: 11.5px; text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; opacity: .8; }
 .mzn.on { font-weight: 750; opacity: 1; }
 .mshape.red { --c: var(--t-red); } .mshape.amber { --c: var(--t-amber); } .mshape.slate { --c: var(--t-slate); } .mshape.ink { --c: var(--t-ink); }
-.mshape.violet { --c: var(--t-violet); } .mshape.brown { --c: var(--t-brown); } .mshape.blue { --c: var(--t-blue); } .mshape.green { --c: var(--t-green); } .mshape.grey { --c: var(--t-grey); }
+.mshape.violet { --c: var(--t-violet); } .mshape.olive { --c: var(--t-olive); } .mshape.brown { --c: var(--t-brown); } .mshape.blue { --c: var(--t-blue); } .mshape.green { --c: var(--t-green); } .mshape.grey { --c: var(--t-grey); }
 .mshape.lv-red { --c: var(--m-red); } .mshape.lv-orange { --c: var(--m-orange); } .mshape.lv-yellow { --c: var(--m-yellow); } .mshape.lv-grey { --c: var(--m-grey); }
 .mshape.ad .f { fill-opacity: 1; stroke: #fff; vector-effect: non-scaling-stroke; stroke-width: 2.5px; }
 .mshape.ad.sel .f { stroke: var(--ink); }
@@ -646,7 +650,7 @@ html.fullmap .toMap { display: none; }
 .mp-go:hover { filter: brightness(.96); }
 .mp-go:active { transform: scale(.94); transition: transform .1s var(--ease); }
 .mpop.red { --c: var(--t-red); } .mpop.amber { --c: var(--t-amber); } .mpop.slate { --c: var(--t-slate); } .mpop.ink { --c: var(--t-ink); }
-.mpop.violet { --c: var(--t-violet); } .mpop.brown { --c: var(--t-brown); } .mpop.blue { --c: var(--t-blue); } .mpop.green { --c: var(--t-green); } .mpop.grey { --c: var(--t-grey); }
+.mpop.violet { --c: var(--t-violet); } .mpop.olive { --c: var(--t-olive); } .mpop.brown { --c: var(--t-brown); } .mpop.blue { --c: var(--t-blue); } .mpop.green { --c: var(--t-green); } .mpop.grey { --c: var(--t-grey); }
 /* la carte est un conteneur : la bulle s'adapte à sa taille (carte de la page, carte flottante, plein écran) */
 .mapview { container-type: size; container-name: mv; }
 /* carte basse : la bulle laisse libre la colonne de boutons (+, −, fond de carte…) */

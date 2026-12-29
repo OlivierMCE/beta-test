@@ -17,6 +17,7 @@ const NotamCore = (() => {
     { id: 'sup_off', label: 'SUP AIP inactifs', tone: 'slate' },
     { id: 'zones_on', label: 'Zones actives', tone: 'red' },
     { id: 'parachute', label: 'Zone de parachutage', tone: 'blue' },
+    { id: 'treuil', label: 'Treuillage', tone: 'olive' },
     { id: 'aeromodel', label: 'Zone aéromodélisme', tone: 'green' },
     { id: 'radio', label: 'Radiocommunications', tone: 'violet' },
     { id: 'obstacle', label: 'Obstacle', tone: 'brown' },
@@ -382,6 +383,7 @@ const NotamCore = (() => {
   const RE_ZTEMP = /ZONES? (?:REGLEMENTEES?|INTERDITES?) TEMPORAIRES?|ZONES? TEMPORAIREMENT (?:REGLEMENTEES?|INTERDITES?)|\bZ(?:RT|IT)\b/;
   const RE_ZACT = /\b(?:LF-?[RDP] ?\d+|R ?\d{1,3}[A-Z]?|RTBA|AIRFORCE)\b[^]{0,200}?\bACT(?:IVE|IVEE|IVES|IVEES)?\b/;
   const RE_PARACHUTE = /PARACHUT|\bPJE\b|LARGAGE/;
+  const RE_TREUIL = /\bTREUILLAGES?\b|\bWINCH(?:ING\b|[ -]LAUNCH)/;   // mot entier : pas « hélitreuillage »
   const RE_AEROMODEL = /AEROMODEL|MODELES? REDUITS?/;
 
   const RE_HS = /HORS SERVICE|INUTILISABLES?|\bINOP\b|INOPERANT|INDISPONIBLES?|\bU\/S\b|NON DISPONIBLES?|NON ASSURE|NON UTILISABLES?|DEGRADE|INTERROMPU|UNSERVICEABLE/;
@@ -562,6 +564,7 @@ const NotamCore = (() => {
     const cond = item.q && item.q.code ? item.q.code.slice(3, 5) : '';
     if (subj === 'RT' || RE_ZTEMP.test(x) || (subj.charAt(0) === 'R' && cond === 'CA') || RE_ZACT.test(x)) return { cat: CAT.zones_on, why: 'Zone interdite ou réglementée temporaire' };
     if (subj === 'WP' || (/^W/.test(item.id) && RE_PARACHUTE.test(x))) return { cat: CAT.parachute, why: 'Parachutage' };
+    if (RE_TREUIL.test(x) || (/^W/.test(subj) && /\bTREUILS?\b/.test(x))) return { cat: CAT.treuil, why: 'Treuillage' };
     if (subj === 'WZ' || RE_AEROMODEL.test(x)) return { cat: CAT.aeromodel, why: 'Aéromodélisme' };
     if (/^[CNG]/.test(subj) || /MODIFICATION (?:DEFINITIVE )?(?:DE )?FREQ|FREQ(?:UENCES?)? MODIFIEES?|CHANGEMENT DE FREQ/.test(x)
       || (/^S/.test(subj) && /FREQ|MHZ|VOLMET|ATIS/.test(x))) return { cat: CAT.radio, why: 'Radiocommunication, radionavigation ou fréquence' };
