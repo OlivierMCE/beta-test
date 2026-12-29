@@ -364,6 +364,7 @@ body.peeking { padding-bottom: calc(46vh + 16px); }
 .mcoast { fill: none; stroke: var(--line-strong); stroke-width: 1px; vector-effect: non-scaling-stroke; stroke-dasharray: 2px 3px; }
 .mgrid { stroke: var(--line); stroke-width: 1px; vector-effect: non-scaling-stroke; fill: none; }
 .mcity { fill: var(--muted); }
+/* Les étiquettes sont déjà ramenées à l'échelle de l'écran (applyView) : leur liseré se donne en pixels d'écran */
 .mctxt { fill: var(--muted); font-family: var(--font); font-weight: 500; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
 .basebar { position: absolute; right: 56px; top: 10px; z-index: 5; width: min(300px, calc(100% - 70px)); box-sizing: border-box; display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--glass-card); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: inset 0 0 0 1px var(--glass-edge), var(--shadow); font-size: 13px; cursor: default; transform-origin: top right; opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-6px) scale(.94); transition: opacity .22s var(--ease), transform .38s var(--spring), visibility 0s linear .38s; }
 .basebar.open { opacity: 1; visibility: visible; pointer-events: auto; transform: none; transition: opacity .2s var(--ease), transform .42s var(--spring), visibility 0s; }
@@ -381,12 +382,18 @@ body.peeking { padding-bottom: calc(46vh + 16px); }
 .mshape .f { fill: var(--c); fill-opacity: .2; stroke: var(--c); vector-effect: non-scaling-stroke; stroke-width: 2px; stroke-linejoin: round; transition: fill-opacity .2s; }
 .mshape:hover .f { fill-opacity: .38; }
 .mshape.apx .f { fill: var(--surface); fill-opacity: .85; vector-effect: non-scaling-stroke; stroke-width: 2.2px; }
-.mshape.apx .d { fill: var(--c); }
-.mshape.apx .hit { fill: transparent; stroke: none; }
+.mshape .d { fill: var(--c); }
+.mshape .hit { fill: transparent; stroke: none; }
 .mshape.apx:hover .f { fill-opacity: 1; vector-effect: non-scaling-stroke; stroke-width: 3px; }
 .mshape.pt .f { fill-opacity: .9; stroke: var(--surface); vector-effect: non-scaling-stroke; stroke-width: 2px; }
 .mshape.sel .f { vector-effect: non-scaling-stroke; stroke-width: 3.5px; fill-opacity: .45; }
+.mshape.sib .f { fill-opacity: .08; stroke-dasharray: 7 5; }
 .mshape.done { opacity: .28; }
+#msvg.isole .mshape:not(.sel):not(.sib) { opacity: .16; }
+#msvg.isole .mshape.dbl:not(.sel):not(.sib) { opacity: 0; }
+/* noms des zones d'un même SUP AIP, écrits sur la carte quand on touche l'une d'elles */
+.mzn { fill: var(--ink); font-family: var(--font); font-weight: 600; font-size: 11.5px; text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; opacity: .8; }
+.mzn.on { font-weight: 750; opacity: 1; }
 .mshape.red { --c: var(--t-red); } .mshape.amber { --c: var(--t-amber); } .mshape.slate { --c: var(--t-slate); } .mshape.ink { --c: var(--t-ink); }
 .mshape.violet { --c: var(--t-violet); } .mshape.brown { --c: var(--t-brown); } .mshape.blue { --c: var(--t-blue); } .mshape.green { --c: var(--t-green); } .mshape.grey { --c: var(--t-grey); }
 .mshape.lv-red { --c: var(--m-red); } .mshape.lv-orange { --c: var(--m-orange); } .mshape.lv-yellow { --c: var(--m-yellow); } .mshape.lv-grey { --c: var(--m-grey); }
@@ -610,6 +617,22 @@ html.fullmap .toMap { display: none; }
 .mp-body .etext { font-size: 12.5px; line-height: 1.55; }
 .mp-body .mp-note { margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
 .mp-body .mp-warn { color: var(--t-red); }
+/* zones d'un même SUP AIP : une ligne par zone, avec ses propres limites */
+.mp-zs { display: grid; gap: 4px; min-width: 0; }
+.mp-zt { margin: 0 0 2px; font-size: 13px; font-weight: 650; line-height: 1.35; }
+.mp-zt span { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+.mp-z { display: grid; grid-template-columns: 14px minmax(0, 1fr); column-gap: 10px; align-items: center; width: 100%; min-height: 44px; padding: 6px 10px; border: 0; border-radius: 12px; background: var(--fill); color: var(--ink); font: 400 13px/1.3 var(--font); text-align: left; cursor: pointer; transition: background .2s, box-shadow .2s; }
+.mp-z i { width: 14px; height: 14px; box-sizing: border-box; border-radius: 4px; border: 1.5px dashed var(--c); }
+.mp-z b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.mp-z span span { display: block; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.mp-z.on { background: color-mix(in srgb, var(--c) 14%, transparent); box-shadow: inset 0 0 0 1.5px var(--c); }
+.mp-z.on i { border-style: solid; background: color-mix(in srgb, var(--c) 45%, transparent); }
+.mp-z.on span span { color: var(--ink); }
+.mp-z:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mp-zs details { display: grid; gap: 4px; }
+.mp-zs details[open] summary { margin-bottom: 4px; }
+.mp-zs summary { padding: 8px 2px; font-size: 12.5px; font-weight: 600; color: var(--accent); cursor: pointer; }
+.mp-zs details .mp-z + .mp-z { margin-top: 4px; }
 .mp-foot { display: flex; align-items: center; gap: 8px; padding: 8px 12px 12px 18px; border-top: 1px solid var(--line); }
 .mp-dots { display: inline-flex; gap: 5px; margin-right: auto; min-width: 0; overflow: hidden; }
 .mp-dots i { flex: none; width: 6px; height: 6px; border-radius: 3px; background: var(--fill-2); transition: width .35s var(--spring), background .25s; }
@@ -623,7 +646,14 @@ html.fullmap .toMap { display: none; }
 .mapview { container-type: size; container-name: mv; }
 /* carte basse : la bulle laisse libre la colonne de boutons (+, −, fond de carte…) */
 @container mv (max-height: 620px) { .mpop { right: 58px; } }
-@container mv (min-width: 640px) { .mpop { right: auto; width: min(420px, calc(100% - 76px)); left: 12px; bottom: 12px; max-height: calc(100% - 24px); } }
+/* petite carte : la place va aux lignes des zones */
+@container mv (max-width: 639px) {
+  .mpop.zones .mp-zt span { display: none; }
+  .mpop.zones .mp-tags { flex: none; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .mpop.zones .mp-tags::-webkit-scrollbar { display: none; }
+  .mpop.zones .mp-tags span { flex: none; }
+}
+@container mv (min-width: 640px) { .mpop { right: auto; width: min(420px, calc(100% - 76px)); left: 12px; bottom: 12px; max-height: calc(100% - 68px); } }
 /* carte flottante (petite) : bulle compacte, la carte reste visible au-dessus */
 .mapcard.peek .mpop { max-height: 56%; }
 .mapcard.peek .mp-tags { display: none; }
@@ -726,6 +756,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
 .mapfilters .mchip[aria-pressed="false"], .mapfilters .mchip.nf { background: var(--surface); }
 .mapfilters .mchip.nf[aria-pressed="true"] { background: var(--accent); }
 .mapcard:not(.peek) .mapzoom { top: 54px; }
+.mapcard:not(.peek) .basebar { top: 54px; max-height: calc(100% - 64px); overflow-y: auto; }   /* sous les catégories, qui passent au-dessus de la carte */
 @media (min-width: 1100px) {
   .shell { max-width: 1448px; padding-inline: 24px; }   /* tous les encadrés à la largeur de la carte */
   .mapcard:not(.full):not(.peek) .mapview { height: clamp(380px, 68vh, 860px); }
@@ -853,7 +884,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
 
 
   <p class="legal">Mentions légales : outil d’aide à la lecture, non officiel. Seul le briefing du site officiel (SOFIA-Briefing, SIA) fait foi. L’auteur décline toute responsabilité en cas d’erreur, d’omission ou de bug, notamment sur un vol réel ; le commandant de bord reste seul responsable de la préparation de son vol.</p>
-  <p class="ver" id="ver">EasyBrief · version 137 · 29 déc. 2026<span id="verMotion"></span></p>
+  <p class="ver" id="ver">EasyBrief · version 138 · 29 déc. 2026<span id="verMotion"></span></p>
 </div>
 
 <nav class="roue" id="roue" aria-label="Changer de catégorie" hidden>
@@ -1480,9 +1511,21 @@ body.peeking .roue, html.fullmap .roue { display: none; }
     var h = v.w * s.h / s.w, k = s.w / v.w;
     $('#msvg').setAttribute('viewBox', [v.cx - v.w / 2, v.cy - h / 2, v.w, h].map(function (n) { return n * US; }).join(' '));
     if (mp.lastR !== k) { mp.lastR = k;
-    mp.shapes.forEach(function (o) { if (o.px) o.el.setAttribute('r', o.px / k * US); });
+    mp.shapes.forEach(function (o) { if (o.px) o.el.setAttribute('r', o.taille > 8 / k * US ? 0 : o.px / k * US); });
     declutter(k);
     mp.texts.forEach(function (o) { o.el.setAttribute('transform', 'translate(' + o.x * US + ' ' + o.y * US + ') scale(' + (US / k) + ')'); });
+    // noms de zones : la zone choisie d'abord, au-dessus d'elle si elle est trop petite ; les autres au milieu de leur
+    // zone, même s'ils en dépassent, tant qu'elle reste visible (24 px) et qu'aucun nom n'en touche un autre
+    var ecrits = [];
+    mp.texts.forEach(function (o) {
+      if (!o.zone) return;
+      var l = o.el.textContent.length * 6.6 + 8, tient = o.large * k >= l * .6;
+      if (o.choisie && !tient) o.el.setAttribute('transform', 'translate(' + o.x * US + ' ' + (o.haut - 12 / k) * US + ') scale(' + (US / k) + ')');
+      var c = { x: o.x * k, y: (o.choisie && !tient ? o.haut - 12 / k : o.y) * k, w: l / 2 };
+      var ok = (o.choisie || o.large * k >= 24) && !ecrits.some(function (q) { return Math.abs(q.x - c.x) < q.w + c.w && Math.abs(q.y - c.y) < 16; });
+      if (ok) ecrits.push(c);
+      o.el.style.display = ok ? '' : 'none';
+    });
     }
     bmUpdate();
   }
@@ -1540,60 +1583,11 @@ body.peeking .roue, html.fullmap .roue { display: none; }
     return b;
   }
   /* ---------- Contours des zones de l'AIP (zones.js, mis à jour automatiquement) ---------- */
-  var ZN = { by: {}, bases: [], ready: false };
-  function znNorm(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim(); }
-  function znLoad() {
-    var d = window.TRI_ZONES; if (!d || !d.z) return false;
-    ZN.by = {}; var bm = {};
-    d.z.forEach(function (z) {
-      ZN.by[z.k] = z;
-      if (!/^(R|D|P|TRA|TSA|CBA|ZIT|[A-Z]{1,4})\d/.test(z.k) || /^(TMA|CTR|CTA|CTL|SIV|ATZ|TIZ|TIA|FIZ)/.test(z.t)) {
-        var b = znNorm(z.b || z.n); if (b.length >= 7) (bm[b] = bm[b] || []).push(z.k);
-      }
-    });
-    ZN.bases = Object.keys(bm).sort(function (a, b) { return b.length - a.length; }).map(function (b) { return { b: b, keys: bm[b] }; });
-    ZN.ready = true; return true;
-  }
-  function znFor(it) {
-    if (!ZN.ready) return [];
-    var text = (it.text || '').toUpperCase().replace(/\s+/g, ' '), found = {}, out = [];
-    function add(k) { if (ZN.by[k] && !found[k]) { found[k] = 1; out.push(ZN.by[k]); } }
-    function resolve(head, tail) {
-      var lm = /^((?:\s*(?:[\/,&-]|ET|AND|OU)?\s*[A-Z]\d?(?![A-Z0-9]))+)/.exec(tail), letters = lm ? lm[1].match(/[A-Z]\d?/g).filter(function (x) { return x !== 'ET' && x !== 'OU'; }) : [];
-      letters = letters.filter(function (x) { return ZN.by[head + x]; });
-      var mot = /^[\s-]*([A-Z]{1,3}\d?)(?![A-Z0-9])/.exec(tail);   // suffixe de plusieurs lettres : « CBA1 HZ », « TRA200 AZ1 »
-      if (letters.length) letters.forEach(function (x) { add(head + x); });
-      else if (mot && ZN.by[head + mot[1]]) add(head + mot[1]);
-      else if (ZN.by[head]) add(head);
-      else Object.keys(ZN.by).forEach(function (k) { if (k.indexOf(head) === 0 && /^[A-Z]\d?$/.test(k.slice(head.length))) add(k); });
-    }
-    var re = /(?:LF[\s-]*|\bEU[\s-]*|\bZONES?\s+|\b(?=CBA|TSA|TRA))(R|D|P|TRA|TSA|CBA|ZIT)[\s-]*(\d{1,4}(?:\.\d)?)(?![\d])/g, m;
-    while ((m = re.exec(text))) {
-      resolve(m[1] + m[2], text.slice(re.lastIndex));
-      // zones citées à la suite : « LF-R65-R66 ET D67 »
-      var more = /^(?:\s*[A-Z]\d?(?![A-Z0-9]))*((?:\s*(?:[-\/,&]|ET|AND|OU)\s*(?:R|D|P)\s*\d{1,4}(?:\s*[A-Z]\d?(?![A-Z0-9]))*)+)/.exec(text.slice(re.lastIndex));
-      if (more) {
-        var rr = /(R|D|P)\s*(\d{1,4})((?:\s*[A-Z]\d?(?![A-Z0-9]))*)/g, q;
-        while ((q = rr.exec(more[1]))) resolve(q[1] + q[2], q[3] || '');
-      }
-    }
-    // CBA transfrontalières à lettre : « EU-C 25 SL », « CBA C25 FC »
-    var rc = /(?:\bEU[\s-]*|\bCBA[\s-]*)C[\s-]*(\d{1,3})[\s-]*([A-Z]{1,4})(?![A-Z0-9])/g;
-    while ((m = rc.exec(text))) { add('CBAC' + m[1] + m[2]); add('C' + m[1] + m[2]); }
-        var tn = ' ' + znNorm(text) + ' ';
-    ZN.bases.forEach(function (o) { if (tn.indexOf(' ' + o.b + ' ') >= 0) o.keys.forEach(add); });
-    return out;
-  }
-  function szFor(it) {
-    var z = window.TRI_SUPZ; if (!z) return [];
-    var out = [];
-    C.supRefs(it).forEach(function (k) { (z[k] || []).forEach(function (o) { out.push(o); }); });
-    return out;
-  }
+  /* le choix des zones d'un NOTAM est dans notam-core.js (shapesOf) ; ici, seulement le chargement des fichiers */
   function szInit() {
-    if (window.TRI_SUPZ) return;
+    if (window.TRI_SUPZ) { C.setSupz(window.TRI_SUPZ); return; }
     var sc = document.createElement('script'); sc.src = 'supzones.js';
-    sc.onload = function () { render(); };
+    sc.onload = function () { C.setSupz(window.TRI_SUPZ); render(); };
     sc.onerror = function () { sc.remove(); };
     document.head.appendChild(sc);
   }
@@ -1607,9 +1601,9 @@ body.peeking .roue, html.fullmap .roue { display: none; }
   function znInit() {
     adInit();
     szInit();
-    if (window.TRI_ZONES) { znLoad(); return; }
+    if (window.TRI_ZONES) { C.setZones(window.TRI_ZONES); return; }
     var sc = document.createElement('script'); sc.src = 'zones.js';
-    sc.onload = function () { if (znLoad()) render(); };
+    sc.onload = function () { if (C.setZones(window.TRI_ZONES)) render(); };
     sc.onerror = function () { sc.remove(); };
     document.head.appendChild(sc);
   }
@@ -1639,23 +1633,25 @@ body.peeking .roue, html.fullmap .roue { display: none; }
         if (!done && rk < o.rank) o.rank = rk;
         return;
       }
-      var shapes = g.shapes, zl = g.exact ? [] : znFor(it), zn = zl.map(function (z) { return z.n; }).join(' · ');
-      if (zl.length) { shapes = []; zl.forEach(function (z) { z.p.forEach(function (p) { shapes.push({ t: 'poly', p: p }); }); }); }
-      if (!zl.length && !g.exact) {
-        var sl = szFor(it);
-        if (sl.length) { shapes = []; sl.forEach(function (z) { z.p.forEach(function (p) { shapes.push({ t: 'poly', p: p }); }); }); zn = sl.map(function (z) { return z.n; }).filter(Boolean).join(' · '); }
-      }
-      var warn = '', ck = window.TRI_SUPZ && window.TRI_SUPZ._chk;
-      if (ck) C.supRefs(it).forEach(function (rf) { if (ck[rf]) warn = 'Contours incomplets dans ce SUP AIP : ' + ck[rf][0] + ' zone' + (ck[rf][0] > 1 ? 's' : '') + ' lue' + (ck[rf][0] > 1 ? 's' : '') + ' sur ' + ck[rf][1] + '. Vérifie sur le SUP.'; });
+      var sh = C.shapesOf(it), shapes = sh.shapes;
+      // zones de l'AIP sans limites connues (TMA : seule la classe est dans zones.js) : pas de liste, leurs noms suffisent
+      var zl = sh.zones && sh.zones.length > 1 && (sh.src === 'sup' || sh.zones.some(function (z) { return C.limitesZone(z, sh.src); })) ? sh.zones : null;
       if (isAd && !shapes.length && g.q && g.q.lat != null) shapes = [{ t: 'circle', lat: g.q.lat, lon: g.q.lon, r: 0 }];
       shapes.forEach(function (s) {
-        var base = { res: r, key: key, done: done, tone: r.cat.tone, zn: zn, warn: warn };
-        if (s.t === 'poly') out.push(Object.assign({ t: 'poly', p: s.p }, base));
+        var base = { res: r, key: key, done: done, tone: r.cat.tone, zn: sh.zn, zsrc: sh.src, zones: zl, warn: sh.warn };
+        if (s.t === 'poly') out.push(Object.assign({ t: 'poly', p: s.p, zi: s.z }, base));
         else out.push(Object.assign({ t: 'circle', lat: s.lat, lon: s.lon, r: s.r || 5, apx: !s.r }, base));
       });
     });
     Object.keys(ads).forEach(function (k) { var o = ads[k]; if (o.rank === 9) o.rank = 3; o.done = o.rows.every(function (x) { return x.done; }); out.push(o); });
     return out;
+  }
+  /* centre et demi-étendue d'un contour, en unités du dessin */
+  function shapeBox(o) {
+    if (o.t === 'circle') return { x: ux(o.lon), y: uy(o.lat), r: o.r / 60 * sec(o.lat) * US };
+    var xs = o.p.map(function (p) { return ux(p[1]); }), ys = o.p.map(function (p) { return uy(p[0]); });
+    var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+    return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, r: Math.max(x1 - x0, y1 - y0) / 2 };
   }
   function renderMap(vis) {
     var card = $('#mapcard'), a = state.last;
@@ -1708,6 +1704,13 @@ body.peeking .roue, html.fullmap .roue { display: none; }
         if (o.rows.length > 1) { var n = svgEl('text', { x: 0, y: 4, 'font-size': 11, class: 'madn' }, g); n.textContent = o.rows.length; mp.texts.push({ el: n, x: px(o.lon), y: py(o.lat) }); }
         var t = svgEl('text', { x: 13, y: 4, 'font-size': 11.5, class: 'madt' }, g); t.textContent = o.code; o.lab = t; mp.texts.push({ el: t, x: px(o.lon), y: py(o.lat) });
       }
+      // zone plus petite que 8 px à l'écran (cercle de 100 m, vue dézoomée) : un point de taille fixe la garde visible et cliquable
+      if (!o.apx && (o.t === 'circle' || o.t === 'poly')) {
+        var bx = shapeBox(o); if (bx.r < .05 * US) {
+          var h2 = svgEl('circle', { cx: bx.x, cy: bx.y, r: 0, class: 'hit' }, g); mp.shapes.push({ el: h2, px: 13, taille: bx.r });
+          var d2 = svgEl('circle', { cx: bx.x, cy: bx.y, r: 0, class: 'd' }, g); mp.shapes.push({ el: d2, px: 4, taille: bx.r });
+        }
+      }
       o.g.__o = o;
       o.rows ? o.rows.forEach(function (x) { (mp.byKey[x.key] = mp.byKey[x.key] || []).push(o); }) : (mp.byKey[o.key] = mp.byKey[o.key] || []).push(o);
     });
@@ -1743,12 +1746,111 @@ body.peeking .roue, html.fullmap .roue { display: none; }
   var POP = { list: [], i: 0 };
   function popEntries(o) {
     if (o.t === 'ad') return o.rows.map(function (x) { return { r: x.r, key: x.key, done: x.done, tone: x.r.cat.tone, code: o.code, name: o.name }; });
-    return [{ r: o.res, key: o.key, done: o.done, tone: o.tone, zn: o.zn, warn: o.warn, apx: o.apx }];
+    return [{ r: o.res, key: o.key, done: o.done, tone: o.tone, zn: o.zn, zsrc: o.zsrc, zones: o.zones, zt: o.zi == null ? [] : [o.zi], warn: o.warn, apx: o.apx }];
   }
-  function popHl(key) {
-    (mp.hl || []).forEach(function (o) { if (o.g) o.g.classList.remove('sel'); });
+  /* z : zone choisie parmi celles du NOTAM ; les autres zones du même SUP AIP restent repérées en pointillé. Sans z, toutes ressortent. */
+  function popHl(key, z) {
+    (mp.hl || []).forEach(function (o) { if (o.g) o.g.classList.remove('sel', 'sib'); });
     mp.hl = key && mp.byKey ? (mp.byKey[key] || []) : [];
-    mp.hl.forEach(function (o) { if (o.g) o.g.classList.add('sel'); });
+    mp.hl.forEach(function (o) { if (o.g) o.g.classList.add(z == null || o.zi === z ? 'sel' : 'sib'); });
+    // une zone est choisie (SUP AIP, zone active…) : le reste de la carte s'estompe tant que la bulle est ouverte ; pas pour une simple position
+    var iso = mp.hl.some(function (o) { return o.t === 'poly' || o.t === 'circle' && !o.apx; });
+    $('#msvg').classList.toggle('isole', iso);
+    // un même contour redessiné par plusieurs NOTAM (qui citent le même SUP AIP) ne reste qu'une fois : empilés, ils ne seraient plus transparents
+    (mp.dbl || []).forEach(function (o) { if (o.g) o.g.classList.remove('dbl'); });
+    var vus = new Set(mp.hl.map(function (o) { return o.p; }));
+    mp.dbl = iso ? mp.items.filter(function (o) {
+      if (o.t !== 'poly' || mp.hl.indexOf(o) >= 0) return false;
+      if (vus.has(o.p)) return true;
+      vus.add(o.p); return false;
+    }) : [];
+    mp.dbl.forEach(function (o) { if (o.g) o.g.classList.add('dbl'); });
+    nomsZones(z);
+  }
+  /* noms écrits au milieu de la zone choisie et de ses voisines (jusqu'à 8 zones) */
+  function nomsZones(z) {
+    if (mp.zn) { mp.zn.remove(); mp.zn = null; mp.texts = mp.texts.filter(function (o) { return !o.zone; }); }
+    var l = mp.hl.filter(function (o) { return o.t === 'poly' && o.zones && o.zones.length > 1; });
+    if (!l.length) return;
+    if (l.length > 8) l = l.filter(function (o) { return o.zi === z; });
+    l = l.slice().sort(function (a, b) { return (b.zi === z) - (a.zi === z); });
+    var pris = [];
+    mp.zn = svgEl('g', {}, $('#msvg'));
+    l.forEach(function (o) {
+      var c = milieu(o.p), b = shapeBox(o), n = o.zones[o.zi].n; if (!n) return;
+      // deux zones superposées (LOW et HIGH) : seul le nom de la zone choisie est écrit
+      if (pris.some(function (q) { return Math.hypot(q[0] - c[0], q[1] - c[1]) < b.r / US * .3; })) return;
+      pris.push(c);
+      var t = svgEl('text', { x: 0, y: 4, class: 'mzn' + (o.zi === z ? ' on' : '') }, mp.zn); t.textContent = nomCourt(n);
+      mp.texts.push({ el: t, x: c[0], y: c[1], zone: true, choisie: o.zi === z, large: c[2], haut: Math.min.apply(null, o.p.map(function (v) { return py(v[0]); })) });
+    });
+    mp.lastR = null; applyView();
+  }
+  function nomCourt(n) { return n.replace(/^(.*\bLF-?\s?[RDP]\s?\d+\s?[A-Z]?\d?)\s*["«“].*$/, '$1').replace(/^(?:ZRT|ZDT|ZIT|TRA|TSA)(?:\/(?:ZRT|ZDT))?\s+(?=\S{3})/, '').replace(/\s*\([^)]*\)/g, ''); }
+  /* point bien à l'intérieur d'un contour : milieu du plus large segment intérieur, sur neuf lignes horizontales */
+  function milieu(p) {
+    var q = p.map(function (v) { return [px(v[1]), py(v[0])]; }), ys = q.map(function (v) { return v[1]; }), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), best = [q[0][0], q[0][1], -1];
+    for (var n = 2; n <= 8; n++) {
+      var y = y0 + (y1 - y0) * n / 10, xs = [];
+      for (var i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i][1] > y) !== (q[j][1] > y)) xs.push(q[i][0] + (y - q[i][1]) / (q[j][1] - q[i][1]) * (q[j][0] - q[i][0]));
+      xs.sort(function (a, b) { return a - b; });
+      for (var m = 0; m + 1 < xs.length; m += 2) { var w = (xs[m + 1] - xs[m]) * (n === 5 ? 1.15 : 1); if (w > best[2]) best = [(xs[m] + xs[m + 1]) / 2, y, w]; }
+    }
+    return best;
+  }
+  /* zones du NOTAM affiché : celles sous le doigt d'abord, puis les autres ; repliées au-delà de six */
+  function zonesHtml(e) {
+    var zs = e.zones || [], n = zs.length; if (n < 2) return '';
+    var refs = C.supRefs(e.r.item), sup = refs.length === 1 ? ' ' + refs[0].replace(/\/20(\d\d)$/, '/$1') : '';
+    var titre = n + (e.zsrc === 'sup' ? ' zones du même SUP AIP' + sup : ' zones de l’AIP citées par ce NOTAM');
+    var ligne = function (i) {
+      var l = C.limitesZone(zs[i], e.zsrc), on = i === e.z;
+      return '<button type="button" class="mp-z' + (on ? ' on' : '') + '" data-pz="' + i + '" aria-pressed="' + on + '"><i aria-hidden="true"></i><span><b>' + esc(zs[i].n || 'Zone ' + (i + 1)) + '</b><span>' +
+        (l ? esc(l.bas) + ' → ' + esc(l.haut) : e.zsrc === 'sup' ? 'Limites verticales : voir le SUP AIP' : 'Limites verticales : voir l’AIP') + '</span></span></button>';
+    };
+    var reste = zs.map(function (z, i) { return i; }).filter(function (i) { return e.zt.indexOf(i) < 0; });
+    var tete = e.zt.slice(); if (n <= 6) { tete = tete.concat(reste); reste = []; }
+    return '<section class="mp-zs"><p class="mp-zt">' + esc(titre) + '<span>' + (e.zt.length > 1 ? e.zt.length + ' zones se superposent ici. ' : '') + 'Touche une zone pour la faire ressortir.</span></p>' + tete.map(ligne).join('') +
+      (reste.length ? '<details><summary>' + (tete.length ? 'Les ' + reste.length + ' autres zones' : 'Voir les ' + n + ' zones') + '</summary>' + reste.map(ligne).join('') + '</details>' : '') + '</section>';
+  }
+  /* zone choisie dans la bulle ; la même touchée une seconde fois : toutes les zones ressortent de nouveau */
+  function popZone(i) {
+    var e = POP.list[POP.i], box = $('#mpop'); if (!e) return;
+    e.z = e.z === i ? null : i;
+    Array.prototype.forEach.call(box.querySelectorAll('[data-pz]'), function (b) { var on = +b.getAttribute('data-pz') === e.z; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    popHl(e.key, e.z);
+    popCadre();
+  }
+  /* la zone choisie, ou toutes celles du NOTAM quand aucune ne l'est */
+  function popCadre(vite) {
+    var e = POP.list[POP.i]; if (!e || !mp.hl) return;
+    montrerZone(mp.hl.filter(function (o) { return o.t !== 'ad' && (e.z == null || o.zi === e.z); }), vite);
+  }
+  /* La bulle cache une partie de la carte : les zones l viennent au milieu de la partie libre ; la carte recule seulement si elles n'y tiennent pas. */
+  function montrerZone(l, vite) {
+    if (!l.length || !mp.view) return;
+    var s = mapSize(), v = mp.view, m = $('#mapview').getBoundingClientRect(), p = $('#mpop'), k = s.w / v.w, g = 14;
+    var x0 = g, x1 = s.w - 66, y0 = 54, y1 = s.h - g;                 // colonne de boutons à droite, catégories en haut
+    if (!p.hidden) {
+      var haut = m.height - p.offsetHeight - 10;
+      if (p.offsetWidth > s.w * .6) y1 = haut - g; else x0 = p.offsetWidth + 12 + g;
+    }
+    if (x1 - x0 < 60 || y1 - y0 < 50) return;
+    var b = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
+    var add = function (x, y, r) { b.x0 = Math.min(b.x0, x - r); b.x1 = Math.max(b.x1, x + r); b.y0 = Math.min(b.y0, y - r); b.y1 = Math.max(b.y1, y + r); };
+    l.forEach(function (o) { if (o.t === 'poly') o.p.forEach(function (q) { add(px(q[1]), py(q[0]), 0); }); else add(px(o.lon), py(o.lat), o.apx ? 0 : o.r / 60 * sec(o.lat)); });
+    var k2 = Math.min(k, (x1 - x0) / (b.x1 - b.x0 || 1e-6), (y1 - y0) / (b.y1 - b.y0 || 1e-6));
+    var but = { cx: (b.x0 + b.x1) / 2 - ((x0 + x1) / 2 - s.w / 2) / k2, cy: (b.y0 + b.y1) / 2 - ((y0 + y1) / 2 - s.h / 2) / k2, w: s.w / k2 };
+    mp.cadre = but;
+    if (vite || fsCalm()) { mp.view = Object.assign({}, but); applyView(); return; }
+    var d = { cx: v.cx, cy: v.cy, w: v.w }, t0 = 0, mien = mp.view;
+    var pas = function (t) {
+      if (mp.view !== mien || mp.ptrs.size) return;                   // la carte a été prise en main : on n'insiste pas
+      t0 = t0 || t; var a = Math.min(1, (t - t0) / 320), q = 1 - Math.pow(1 - a, 3);
+      mien.cx = d.cx + (but.cx - d.cx) * q; mien.cy = d.cy + (but.cy - d.cy) * q; mien.w = d.w + (but.w - d.w) * q; applyView();
+      if (a < 1) requestAnimationFrame(pas); else Object.assign(mien, but);
+    };
+    requestAnimationFrame(pas);
   }
   function popPage(dir) {
     var box = $('#mpop'), n = POP.list.length, e = POP.list[POP.i]; if (!e) return;
@@ -1758,25 +1860,35 @@ body.peeking .roue, html.fullmap .roue { display: none; }
     var end = it.perm ? 'PERM' : C.fmtDate(it.end) + (it.est ? ' EST' : '');
     var h = it.text ? horaires(it) : null, notes = [];
     if (it.schedule) notes.push('<p class="mp-note sched">' + schedHtml(it, h) + '</p>');
-    if (it.lowerTxt || it.upperTxt) notes.push('<p class="mp-note">Limites : ' + esc(it.lowerTxt || '—') + ' → ' + esc(it.upperTxt || '—') + '</p>');
+    if (it.lowerTxt || it.upperTxt) notes.push('<p class="mp-note">' + (e.zones && e.zones.length > 1 ? 'Limites de l’ensemble : ' : 'Limites : ') + esc(it.lowerTxt || '—') + ' → ' + esc(it.upperTxt || '—') + '</p>');
     if (h) notes.push(horoHtml(h));
-    if (e.zn) notes.push('<p class="mp-note">Contour de l’AIP : ' + esc(e.zn) + '</p>');
+    if (e.zn && !(e.zones && e.zones.length > 1)) notes.push('<p class="mp-note">Contour ' + (e.zsrc === 'sup' ? 'du SUP AIP' : 'de l’AIP') + ' : ' + esc(e.zn) + '</p>');
     if (e.apx) notes.push('<p class="mp-note">Position seule : repère au centre de la zone, sans contour.</p>');
     if (e.warn) notes.push('<p class="mp-note mp-warn">' + esc(e.warn) + '</p>');
-    box.className = 'mpop ' + (e.tone || 'grey');
+    box.className = 'mpop ' + (e.tone || 'grey') + (e.zones && e.zones.length > 1 ? ' zones' : '');
     box.innerHTML = '<div class="mp-page' + (dir ? ' go' + dir : '') + '">' +
       '<div class="mp-head"><span class="mp-dot" aria-hidden="true"></span><div class="mp-t"><b>' + esc(e.key) + '</b><span>' + esc(sub) + '</span></div>' +
       (n > 1 ? '<div class="mp-nav"><button type="button" data-pp="-1" aria-label="NOTAM précédent">‹</button><span>' + (POP.i + 1) + '/' + n + '</span><button type="button" data-pp="1" aria-label="NOTAM suivant">›</button></div>' : '') +
       '<button type="button" class="mp-x" data-pp="x" aria-label="Fermer">✕</button></div>' +
       '<div class="mp-tags">' + (estNeuf(e.r) ? '<span class="mp-neuf">Nouveau</span>' : '') + (estAjout(e.r) ? '<span class="mp-ajout">Apparu dans la journée</span>' : '') + (cat.label ? '<span class="mp-cat">' + esc(cat.label) + '</span>' : '') + '<span>' + esc(C.fmtDate(it.start)) + ' → ' + esc(end) + '</span>' + (e.done ? '<span class="mp-nf">✓ non facteur</span>' : '') + '</div>' +
-      '<div class="mp-body"><pre class="etext">' + (it.text ? texteHoraires(it, h, kw) : esc(it.raw || '(texte vide)')) + '</pre>' + notes.join('') + '</div>' +
+      '<div class="mp-body">' + zonesHtml(e) + '<pre class="etext">' + (it.text ? texteHoraires(it, h, kw) : esc(it.raw || '(texte vide)')) + '</pre>' + notes.join('') + '</div>' +
       '<div class="mp-foot">' + (n > 1 ? '<span class="mp-dots" aria-hidden="true">' + POP.list.map(function (x, i) { return '<i' + (i === POP.i ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '') +
       '<button type="button" class="mp-go" data-pp="go">Voir dans la liste ›</button></div></div>';
-    popHl(e.key);
+    popHl(e.key, e.z);
+  }
+  /* la carte change de taille (plein écran, rotation) : la zone choisie revient au milieu, sauf si la carte a été déplacée depuis */
+  function recadre() {
+    var c = mp.cadre, v = mp.view;
+    if (!$('#mpop').hidden && c && v.cx === c.cx && v.cy === c.cy && v.w === c.w) popCadre(true);
   }
   function popShow(list, at) {
     var box = $('#mpop'), seen = {};
-    POP.list = list.filter(function (e) { if (seen[e.key]) return false; seen[e.key] = 1; return true; });
+    POP.list = list.filter(function (e) {
+      var d = seen[e.key]; if (!d) { seen[e.key] = e; return true; }
+      (e.zt || []).forEach(function (z) { if (d.zt.indexOf(z) < 0) d.zt.push(z); });     // autre zone du même SUP AIP au même endroit
+      return false;
+    });
+    POP.list.forEach(function (e) { e.zt = e.zt || []; e.z = e.zones && e.zones.length > 1 && e.zt.length ? e.zt[0] : null; });
     POP.i = 0;
     if (!POP.list.length) { popClose(); return; }
     var was = !box.hidden && !box.classList.contains('out');
@@ -1795,7 +1907,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
   }
   function popStep(d) {
     var n = POP.list.length; if (n < 2) return;
-    POP.i = (POP.i + d + n) % n; popPage(d > 0 ? 1 : -1);
+    POP.i = (POP.i + d + n) % n; popPage(d > 0 ? 1 : -1); popCadre();
   }
   function mapTap(e) {
     // toutes les zones sous le doigt, de la plus haute à la plus basse
@@ -1807,6 +1919,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
     setTimeout(function () { dot.remove(); }, 650);
     objs.forEach(function (o) { list = list.concat(popEntries(o)); });
     mp.sel = objs[0]; popShow(list, at);
+    popCadre();
   }
 
   /* Plein écran : la carte prend tout l'écran (et la barre du haut de l'appli s'efface), le même bouton la réduit */
@@ -1932,7 +2045,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
       var sr = st.getBoundingClientRect();
       if (sr.top > hautListe() + 10 || sr.top < 0) setTimeout(function () { window.scrollBy({ top: sr.top - hautListe(), behavior: 'smooth' }); }, 60);
     }
-    mp.sel = list[0]; popShow(popEntries(list[0]).filter(function (x) { return x.key === key; }));
+    mp.sel = list[0]; popShow(popEntries(list[0]).filter(function (x) { return x.key === key; }).map(function (x) { return Object.assign(x, { zt: [] }); }));      // depuis la liste : aucune zone n'est choisie
     var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     function add(x, y, rx, ry) { x0 = Math.min(x0, x - rx); x1 = Math.max(x1, x + rx); y0 = Math.min(y0, y - ry); y1 = Math.max(y1, y + ry); }
     list.forEach(function (o) {
@@ -1943,7 +2056,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
     var go = function () {
       var s = mapSize(), pad = 0.35, w = Math.max(x1 - x0, 0.5) * (1 + pad * 2), h = Math.max(y1 - y0, 0.5) * (1 + pad * 2);
       mp.view = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: Math.max(w, h * s.w / s.h) };
-      applyView();
+      applyView(); popCadre(true);
     };
     requestAnimationFrame(function () { requestAnimationFrame(go); });
   }
@@ -2283,6 +2396,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
     });
     $('#mpop').addEventListener('click', function (e) {
       var l = e.target.closest('.supl'); if (l) { e.preventDefault(); supOpen(l.getAttribute('data-sup')); return; }
+      var z = e.target.closest('[data-pz]'); if (z) { popZone(+z.getAttribute('data-pz')); return; }
       var b = e.target.closest('[data-pp]'); if (!b) return;
       var a = b.getAttribute('data-pp');
       if (a === 'x') popClose();
@@ -2301,7 +2415,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
       if (e.key !== 'Escape') return;
       if (!$('#mpop').hidden) popClose(); else if (FS.on) fullSet(false);
     });
-    if (window.ResizeObserver) new ResizeObserver(auCalme(function () { if (mp.view && !$('#mapcard').hidden) applyView(); })).observe(v);
+    if (window.ResizeObserver) new ResizeObserver(auCalme(function () { if (!mp.view || $('#mapcard').hidden) return; applyView(); recadre(); })).observe(v);
   }
 
   /* ---------- Dossier SUP AIP : fichiers gardés dans l'appareil (IndexedDB), liens cliquables dans les NOTAM ---------- */
