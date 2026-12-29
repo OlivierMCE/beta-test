@@ -853,7 +853,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
 
 
   <p class="legal">Mentions légales : outil d’aide à la lecture, non officiel. Seul le briefing du site officiel (SOFIA-Briefing, SIA) fait foi. L’auteur décline toute responsabilité en cas d’erreur, d’omission ou de bug, notamment sur un vol réel ; le commandant de bord reste seul responsable de la préparation de son vol.</p>
-  <p class="ver" id="ver">EasyBrief · version 137 · 29 déc. 2026<span id="verMotion"></span></p>
+  <p class="ver" id="ver">EasyBrief · version 138 · 29 déc. 2026<span id="verMotion"></span></p>
 </div>
 
 <nav class="roue" id="roue" aria-label="Changer de catégorie" hidden>
@@ -1357,14 +1357,15 @@ body.peeking .roue, html.fullmap .roue { display: none; }
     }
     z.addEventListener('pointerup', lache); z.addEventListener('pointercancel', lache);
     /* Souris : la roue s'ouvre à son passage au bord droit. Le nom sous le pointeur grossit, un clic y va, s'écarter la range.
-       La course au-dessus et au-dessous du point d'entrée est ajustée pour que la première et la dernière catégories restent à portée. */
+       La course au-dessus et au-dessous du point d'entrée est ajustée pour que la première et la dernière catégories tiennent dans la partie centrale de l'écran. */
     var attente = 0;
+    function bande() { return z.clientHeight * .24; }                                                    // hauteur laissée libre en haut et en bas
     function rangSouris() {
-      var s = roue.souris, m = roue.l.length - 1, dy = roue.sy - s.y, place = dy < 0 ? s.y - 40 : z.clientHeight - 40 - s.y, reste = dy < 0 ? s.p : m - s.p;
-      return Math.max(0, Math.min(m, s.p + dy / Math.max(8, Math.min(ROUE.pas, place / Math.max(reste, 1)))));
+      var s = roue.souris, m = roue.l.length - 1, dy = roue.sy - s.y, place = dy < 0 ? s.y - bande() : z.clientHeight - bande() - s.y, reste = dy < 0 ? s.p : m - s.p;
+      return Math.max(0, Math.min(m, s.p + dy / Math.max(14, Math.min(ROUE.pas, place / Math.max(reste, 1)))));
     }
     function suivreSouris() {
-      roue.vers = rangSouris(); roue.cv = roue.sy - z.clientHeight / 2;                                  // les noms restent en place, seul le grossissement suit la souris
+      roue.vers = rangSouris(); roue.cv = Math.max(Math.min(bande(), roue.souris.y), Math.min(Math.max(z.clientHeight - bande(), roue.souris.y), roue.sy)) - z.clientHeight / 2;                                  // les noms restent en place, seul le grossissement suit la souris
       roueVa();
     }
     function prendreSouris() { roue.net = true; roue.souris = { y: roue.sy, p: roueRang(roue.vers) }; suivreSouris(); }
