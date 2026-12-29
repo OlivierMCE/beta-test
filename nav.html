@@ -2142,7 +2142,7 @@ function routeT(k) {
   const E = k.ech, X = q => q.d, n = k.sol && k.sol.map((s, i) => ({ d: E[i].d, s }));
   return { D: E[E.length - 1].d, pos: d => [entre(E, d, X, q => q.p[0]), entre(E, d, X, q => q.p[1])], alt: d => entre(k.vol, d, X, q => q.h), sol: d => n ? entre(n, d, X, q => q.s) : 0, min: d => entre(tps, d, X, q => q.t) * 60 };
 }
-const mnT = d => Math.round(coupeDonnees.R.min(d)), freqT = (z, d) => TRAV.freqs(z, coupeDonnees.R.alt(d), annT || {}), milieu = t => t.b != null ? (t.a + t.b) / 2 : t.d;
+const freqT = (z, d) => TRAV.freqs(z, coupeDonnees.R.alt(d), annT || {}), milieu = t => t.b != null ? (t.a + t.b) / 2 : t.d;
 const altT = ([r, v]) => r === 'U' ? 'illimité' : r === 'F' ? 'FL ' + String(v / 100).padStart(3, '0') : r === 'S' ? (v ? v.toLocaleString('fr-FR') + ' ft AGL' : 'SFC') : v.toLocaleString('fr-FR') + ' ft', limT = l => l.map(altT).join(' ou ');
 const espT = t => /^(CTR|TMA|CTA|LTA|UTA)$/.test(t);
 /* « TMA POITIERS partie 1 » et « partie 2 » : une seule ligne ; R 49 A1, E2, L1 : R 49 */
@@ -2168,7 +2168,7 @@ let ongletT = -1;   // zone ouverte dans la fiche mise en avant (-1 : aucune, to
 function notesT(c, f, gr) {
   const o = [], dit = new Set([f.nom]), ajoute = (t, q) => { if (!q.nom || !q.l.length || dit.has(q.nom)) return; dit.add(q.nom); o.push([t, q.l[0][0], q.nom]); };
   if (!c.z || c.z.t !== 'CTR') gr.filter(q => q.z.t === 'R').forEach(q => ajoute(q.n + ' active', freqT(q.z, Math.max(q.a, Math.min(q.b, milieu(c))))));
-  const r = [...new Set(gr.filter(q => q.z.t === 'R' && q.zs.some(z => c.zones.has(z))).map(q => q.n))].join(', '); if (c.sans) ajoute(r + ' non active' + (c.sans.d - c.a > 1 ? `, dès ${mnT(c.sans.d)} min` : ''), freqT(c.sans.z, c.sans.d + .3));
+  const r = [...new Set(gr.filter(q => q.z.t === 'R' && q.zs.some(z => c.zones.has(z))).map(q => q.n))].join(', '); if (c.sans) ajoute(r + ' non active' + (c.sans.d - c.a > 1 && c.z.t !== 'R' ? ', après la ' + baseT(c.z) : ''), freqT(c.sans.z, c.sans.d + .3));
   return o;
 }
 function etapesDe(k) {
@@ -2199,22 +2199,20 @@ const ftT = v => (Math.round(v / 100) * 100).toLocaleString('fr-FR') + ' ft';
 /* une zone de la fiche, sous la coupe : tout ce que publie le SIA */
 function zoneT(e, q, on, j) {
   const ici = q.parts.filter(t => t.a < e.b && t.b > e.a), zs = [...new Set(ici.map(t => t.z))], l = [...new Set(ici.map(t => limT(t.z.lo) + ' → ' + limT(t.z.hi)))], [m, al] = motT(q);
-  const lignes = l.map(x => { const p = ici.filter(t => limT(t.z.lo) + ' → ' + limT(t.z.hi) === x); return [x, Math.max(e.a, Math.min(...p.map(t => t.a))), Math.min(e.b, Math.max(...p.map(t => t.b)))]; });   // plusieurs parties : quand chacune compte
-  return `<li data-z="${j}"><button type="button" class="et-z" data-v="${j}" aria-pressed="${on}"><i style="background:${coulT(q.z)}"></i><span><b>${esc(q.n)}</b><small>${lignes.length > 1 ? lignes.map(([x, a, b]) => `${esc(x)}, ${mnT(a)} → ${mnT(b)} min`).join('<br>') : esc(l[0] || '')}</small></span><em class="${al ? 'r' : ''}">${esc(m)}</em></button>${siaT(q, zs, ici)}</li>`;
+
+  return `<li data-z="${j}"><button type="button" class="et-z" data-v="${j}" aria-pressed="${on}"><i style="background:${coulT(q.z)}"></i><span><b>${esc(q.n)}</b><small>${l.map(esc).join('<br>')}</small></span><em class="${al ? 'r' : ''}">${esc(m)}</em></button>${siaT(q, zs, ici)}</li>`;
 }
 function siaT(q, zs, ici) {
-  const R = coupeDonnees.R, t = ici[ici.length - 1] || q.parts[0], d = milieu(t), s = R.sol(d), h = R.alt(d), hi = TRAV.niveau(t.z.hi, s), p = [], f = freqT(t.z, d), autres = f.g ? [] : t.z.f.filter(x => !f.l.includes(x));
-  const lo = TRAV.niveau(t.z.lo, s);
-  if (h > hi) p.push(ftT(h - hi) + ' au-dessus du plafond'); else if (h < lo) p.push(ftT(lo - h) + ' sous le plancher'); else { if (hi < 60000) p.push(ftT(hi - h) + ' sous le plafond'); if (!t.z.lo.every(x => x[0] === 'S' && !x[1])) p.push(ftT(h - lo) + ' au-dessus du plancher'); }
+  const t = ici[ici.length - 1] || q.parts[0], f = freqT(t.z, milieu(t)), autres = f.g ? [] : t.z.f.filter(x => !f.l.includes(x));
   const uniq = l => { const vus = new Set(); return l.filter(x => { const c = (x || '').replace(/[\W_]+/g, ''); return c && !vus.has(c) && vus.add(c); }).map(esc).join('<br>'); }, tb = l => l.map(x => `<b>${esc(x[0])}</b> ${esc(x[1].replace(/ · Air$/, ''))}`).join('<br>'), dd = (a, b) => b ? `<div><dt>${a}</dt><dd>${b}</dd></div>` : '';
   const cl = [...new Set(zs.map(z => z.cl).filter(Boolean))].sort();
-  return `<dl class="et-i">${dd(q.hors ? 'À la verticale' : 'Traversée', `${mnT(q.a)} → ${mnT(q.b)} min`)}${dd('Ta position', p.length ? p.join('<br>') : '')}${dd('Classe', cl.join(' et '))}${dd('Fréquences' + (f.g ? ' du gestionnaire' : ''), tb(f.l))}${dd('Horaires', uniq(zs.map(horT)))}${dd('Activité', uniq(zs.map(z => z.nat)))}${dd('Publication', q.z.t === 'SUP' ? esc(q.z.org) : '')}${dd('Observations', uniq(zs.map(z => z.ind ? z.obs : '')))}${dd('Organisme', q.z.t === 'SUP' ? '' : uniq(zs.map(z => z.org)))}${dd('Autres fréquences', tb(autres))}${dd('Militaires et UHF', tb(t.z.fx || []))}</dl>`;
+  return `<dl class="et-i">${dd('Classe', cl.join(' et '))}${dd('Fréquences' + (f.g ? ' du gestionnaire' : ''), tb(f.l))}${dd('Horaires', uniq(zs.map(horT)))}${dd('Activité', uniq(zs.map(z => z.nat)))}${dd('Publication', q.z.t === 'SUP' ? esc(q.z.org) : '')}${dd('Observations', uniq(zs.map(z => z.ind ? z.obs : '')))}${dd('Organisme', q.z.t === 'SUP' ? '' : uniq(zs.map(z => z.org)))}${dd('Autres fréquences', tb(autres))}${dd('Militaires et UHF', tb(t.z.fx || []))}</dl>`;
 }
 /* coupe verticale du seul tronçon de la fiche : zones, relief et route ; toucher une zone ouvre ses données */
 const altLeg = l => l.agl != null ? l.agl.toLocaleString('fr-FR') + ' ft AGL' : pts.some(x => x.unite === 'FL' && x.alt != null && Math.abs(altFt(x) - l.h) < 1) ? 'FL ' + String(Math.round(l.h / 100)).padStart(3, '0') : (Math.round(l.h / 10) * 10).toLocaleString('fr-FR') + ' ft';
 const mesT = document.createElement('canvas').getContext('2d'), largT = (t, p) => { mesT.font = p + 'px -apple-system,sans-serif'; return mesT.measureText(t).width; };
 function trancheT(e, W, H) {
-  const k = coupeDonnees, R = k.R, mg = Math.max(.15, (e.b - e.a) * .03), x0 = Math.max(0, e.a - mg), x1 = Math.min(R.D, e.b + mg), l = toutesF(e), b = H - 19, X = d => W * (d - x0) / (x1 - x0), n1 = v => v.toFixed(1);
+  const k = coupeDonnees, R = k.R, mg = Math.max(.15, (e.b - e.a) * .03), x0 = Math.max(0, e.a - mg), x1 = Math.min(R.D, e.b + mg), l = toutesF(e), b = H - 4, X = d => W * (d - x0) / (x1 - x0), n1 = v => v.toFixed(1);
   const dd = (u, v) => [u, ...k.ech.map(q => q.d).filter(d => d > u && d < v), v], vol = (u, v) => [...new Set([...dd(u, v), ...k.vol.map(q => q.d).filter(d => d > u && d < v)])].sort((p, q) => p - q);
   const blocs = l.flatMap((q, j) => (q.z.t === 'SIV' ? [{ z: q.z, a: x0, b: x1 }] : k.an.coupe.filter(t => q.zs.includes(t.z) && t.b > x0 && t.a < x1)).map(t => ({ j, z: t.z, a: Math.max(x0, t.a), b: Math.min(x1, t.b) })));
   const hs = vol(x0, x1).map(R.alt), hM = Math.max(...hs), hm = Math.min(...hs), niv = (c, d) => TRAV.niveau(c, R.sol(d)), mil = t => (t.a + t.b) / 2;
@@ -2236,8 +2234,7 @@ function trancheT(e, W, H) {
   /* altitude des paliers, au-dessus ou au-dessous de la route */
   let D = 0; const dits = new Set(); k.c.legs.forEach(q => { const u = Math.max(x0, D + Math.min(q.dv || 0, q.d)), v = Math.min(x1, D + q.d); D += q.d; if (!q.atteint || v <= u) return; const t = altLeg(q), w = largT(t, '700 11'); if (dits.has(t) || X(v) - X(u) < 24) return;
     for (const f of [.5, .25, .75]) for (const s of [-7, 15]) { const d = u + (v - u) * f, x = Math.max(2, Math.min(W - w - 2, X(d) - w / 2)), y = Y(R.alt(d)) + s; if (y < 10 || y > b - 2 || bute(x, y - 10, w, 12)) continue; pris.push([x, y - 10, w, 12]); dits.add(t); g += `<text class="tr-a" x="${n1(x)}" y="${n1(y)}">${t}</text>`; return; } });
-  const ta = mnT(e.a) + ' min', tb = mnT(e.b) + ' min', wa = largT(ta, '500 11.5'), wb = largT(tb, '500 11.5'), xa = Math.max(0, X(e.a) - wa / 2), xb = Math.min(W - wb - 3, Math.max(xa + wa + 8, X(e.b) - wb / 2));
-  return `<svg class="tr" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="Coupe verticale du tronçon">${g}<text class="tr-t" x="${n1(xa)}" y="${H - 5}">${ta}</text><text class="tr-t" x="${n1(xb)}" y="${H - 5}">${tb}</text></svg>`;
+  return `<svg class="tr" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="Coupe verticale du tronçon">${g}</svg>`;
 }
 /* contenu d'une fiche : la coupe du tronçon, puis en défilant les données de toutes ses zones */
 function corpsT(i) {
@@ -2254,7 +2251,7 @@ function choisirZ(n, tri) {
 function ficheT(e, i) {
   const R = coupeDonnees.R, f = e.f.l, ha = ftT(R.alt(e.a)), hb = ftT(R.alt(e.b - .01));
   return `<section class="et" aria-label="${i + 1} sur ${etapesT.length}"><div class="et-c"><div class="et-h"><h4>${esc(e.t)}</h4>${f.length ? `<span class="et-q">${esc(f[0][0])}</span>` : e.z ? '<span class="et-q"><small>fréquence non trouvée</small></span>' : ''}</div>
-    <p class="et-t">${mnT(e.a)} → ${mnT(e.b)} min · ${ha === hb ? ha : ha + ' → ' + hb}</p>${e.notes.map(x => `<p class="et-x">${esc(x[0])} : <b>${esc(x[1])}</b> ${esc(x[2])}</p>`).join('')}<div class="et-d">
+    <p class="et-t">${ha === hb ? ha : ha + ' → ' + hb}</p>${e.notes.map(x => `<p class="et-x">${esc(x[0])} : <b>${esc(x[1])}</b> ${esc(x[2])}</p>`).join('')}<div class="et-d">
     ${f.length > 1 ? `<details><summary>${f.length} fréquences selon le secteur ›</summary>${f.map(x => `<span><b>${esc(x[0])}</b> ${esc(x[1])}</span>`).join('')}</details>` : ''}
     <div class="et-zo"></div></div></div></section>`;
 }
