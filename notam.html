@@ -890,7 +890,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
 
 
   <p class="legal">Mentions légales : outil d’aide à la lecture, non officiel. Seul le briefing du site officiel (SOFIA-Briefing, SIA) fait foi. L’auteur décline toute responsabilité en cas d’erreur, d’omission ou de bug, notamment sur un vol réel ; le commandant de bord reste seul responsable de la préparation de son vol.</p>
-  <p class="ver" id="ver">EasyBrief · version 140 · 29 déc. 2026<span id="verMotion"></span></p>
+  <p class="ver" id="ver">EasyBrief · version 141 · 31 déc. 2026<span id="verMotion"></span></p>
 </div>
 
 <nav class="roue" id="roue" aria-label="Changer de catégorie" hidden>
@@ -1303,7 +1303,7 @@ body.peeking .roue, html.fullmap .roue { display: none; }
   /* ressort sans rebond : il part de la vitesse en cours, donc le mouvement ne se casse jamais, même au lâcher du doigt */
   function ressort(x, v, w, dt) { var b = v + w * x, k = Math.exp(-w * dt); return [(x + b * dt) * k, (v - w * dt * b) * k]; }
   function rouePas(t) {
-    var dt = Math.min(.034, roue.t ? (t - roue.t) / 1000 : .016), s;
+    var vrai = roue.t ? (t - roue.t) / 1000 : .016, dt = Math.min(.034, vrai), dp = Math.min(.12, vrai), s;   // dp : temps réel entre deux images, pour que le nom affiché ne prenne pas de retard sur un grand écran, plus lent à dessiner
     roue.t = t; roue.n = 0;
     if (fsCalm()) { roue.e = roue.but; roue.pos = roue.vers; roue.cy = roue.cv; roue.v = roue.ve = roue.vc = 0; }
     else {
@@ -1311,8 +1311,8 @@ body.peeking .roue, html.fullmap .roue { display: none; }
       if (roue.souris) { var c = roue.cy; roue.cy += (roue.cv - c) * (1 - Math.exp(-dt / .022)); roue.vc = (roue.cy - c) / dt; }
       else { s = ressort(roue.cy - roue.cv, roue.vc, 13, dt); roue.cy = roue.cv + s[0]; roue.vc = s[1]; }
       if (roue.doigt || roue.souris) {                                                    // suit le doigt en gommant les à-coups des événements tactiles
-        var p = roue.pos; roue.pos += (roue.vers - p) * (1 - Math.exp(-dt / .022)); roue.v += ((roue.pos - p) / dt - roue.v) * .45;
-      } else { s = ressort(roue.pos - roue.vers, roue.v, 13, dt); roue.pos = roue.vers + s[0]; roue.v = s[1]; }
+        var p = roue.pos; roue.pos += (roue.vers - p) * (1 - Math.exp(-dp / .022)); roue.v += ((roue.pos - p) / dp - roue.v) * .45;
+      } else { s = ressort(roue.pos - roue.vers, roue.v, 13, dp); roue.pos = roue.vers + s[0]; roue.v = s[1]; }
     }
     if (Math.abs(roue.e - roue.but) < .002 && Math.abs(roue.ve) < .02) { roue.e = roue.but; roue.ve = 0; }
     var pose = !roue.doigt && Math.abs(roue.pos - roue.vers) < .002 && Math.abs(roue.v) < .02 && Math.abs(roue.cy - roue.cv) < .2 && Math.abs(roue.vc) < 2;
@@ -1376,9 +1376,10 @@ body.peeking .roue, html.fullmap .roue { display: none; }
       return m;
     }
     z.addEventListener('pointerdown', function (e) {
-      if (e.button || roue.souris) return;
+      if (e.button || (roue.souris && e.pointerType === 'mouse')) return;
+      if (roue.souris) { roue.souris = null; roue.cv = roue.cy; roue.vc = 0; }                           // tablette avec trackpad : le doigt prend la main sur le pointeur
       clearTimeout(attente); attente = 0; roue.apres = null; roue.net = false;
-      d = { id: e.pointerId, y: e.clientY, sortie: !!roue.but };
+      d = { id: e.pointerId, y: e.clientY, sortie: !!roue.but, h: [] };
       try { z.setPointerCapture(e.pointerId); } catch (x) { /* ignoré */ }
       if (!d.sortie) roueSort(true);
       roue.vers = d.p = roue.pos; roue.v = 0;                                                             // un doigt posé arrête la roue
@@ -1386,16 +1387,23 @@ body.peeking .roue, html.fullmap .roue { display: none; }
     z.addEventListener('pointermove', function (e) {
       if (!d || e.pointerId !== d.id) return;
       if (!roue.doigt) { if (Math.abs(e.clientY - d.y) < 6) return; roue.doigt = true; d.y = e.clientY; }
+      d.h.push({ t: e.timeStamp, y: e.clientY }); while (d.h.length > 2 && e.timeStamp - d.h[0].t > 90) d.h.shift();
       var p = d.p - (e.clientY - d.y) / 40, m = roue.l.length - 1;
       roue.vers = p < 0 ? p * .3 : p > m ? m + (p - m) * .3 : p;                                         // résiste au-delà des bouts
       roueVa();
     });
+    /* vitesse du doigt au lâcher (rangs par seconde), tirée de ses derniers déplacements et non des images affichées : sur un grand écran elles
+       sont trop espacées, la roue gardait l'élan d'un doigt déjà arrêté et partait plusieurs catégories plus loin */
+    function elan(h, t) {
+      var a = h[0], b = h[h.length - 1];
+      return h.length < 2 || t - b.t > 60 || b.t - a.t < 8 || b.t - a.t > 200 ? 0 : Math.max(-28, Math.min(28, (a.y - b.y) / 40 / (b.t - a.t) * 1000));
+    }
     function lache(e) {
-      if (roue.souris && e.type === 'pointerup' && !e.button) { roueChoisit(roueRang(roue.vers)); return; }          // clic : la catégorie grossie
+      if (roue.souris && e.pointerType === 'mouse' && e.type === 'pointerup' && !e.button) { roueChoisit(roueRang(roue.vers)); return; }          // clic : la catégorie grossie
       if (!d || e.pointerId !== d.id) return;
       var q = d, tourne = roue.doigt; d = null; roue.doigt = false;
       if (e.type === 'pointercancel') { roueSort(false); return; }
-      if (tourne) { roue.v = Math.max(-28, Math.min(28, roue.v)); roueChoisit(roueRang(roue.vers + (Math.abs(roue.v) < 1.5 ? 0 : roue.v * .11))); return; }   // élan du doigt
+      if (tourne) { roue.v = elan(q.h, e.timeStamp); roueChoisit(roueRang(roue.vers + (Math.abs(roue.v) < 1.5 ? 0 : roue.v * .11))); return; }   // élan du doigt
       if (!q.sortie) { roue.vers = roueRang(roue.pos); return; }
       var k = touche(e); if (k < 0) roueSort(false); else roueChoisit(k);
     }
