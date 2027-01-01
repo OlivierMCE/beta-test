@@ -269,7 +269,8 @@ input,textarea{font:16px -apple-system,sans-serif;color:var(--ink);background:va
 .adr a{color:var(--blue);text-decoration:none;font-weight:600;font-size:13px}
 .znav{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:4px;border-radius:12px;background:var(--fill)}.znav>span{flex:1;text-align:center;line-height:1.2}
 .znav b{display:block;font-size:13px}.znav small{display:block;color:var(--sub);font-size:12px}.znav .pill{min-width:44px;min-height:32px;background:var(--card)}.znav .pill:disabled{opacity:.35}
-.zl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;font-size:14px;padding:3px 0}.zl>span:first-child{color:var(--sub)}
+.zt{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;font-size:14px;padding:3px 0}.zt>span:first-child{color:var(--sub)}
+.pts{position:relative;margin-left:4px;padding:0 9px;border:0;border-radius:9px;background:var(--soft);color:var(--blue);font-family:inherit;font-size:14px;font-weight:600;line-height:18px;cursor:pointer}.pts[hidden]{display:none}.pts::after{content:"";position:absolute;inset:-13px -14px -3px}.moins{font-size:13px}
 .zf{padding:1px 0}.zf b{font:700 15px ui-monospace,Menlo,monospace}.zf small{color:var(--sub);font-size:12px}
 .zd:not(:empty){margin-top:6px}
 
@@ -963,6 +964,18 @@ function montrerInfo(p, ad) {
   if (ad) vueAd(ad); else { $('info-ad').hidden = true; $('info-ret').hidden = true; $('info-add').hidden = false; choisirZone(0, ''); }
   const y = ecran(p).y, h = map.getContainer().clientHeight; if (y > h * 0.45) map.panBy([0, y - h * 0.28]);
 }
+/* texte long de l'AIP : le début, puis « … » qui se touche pour lire la suite */
+function repli(t) {
+  t = String(t || ''); if (t.length <= 300) return esc(t);
+  const n = t.lastIndexOf(' ', 250), k = n > 150 ? n : 250;
+  return `${esc(t.slice(0, k))}<button type="button" class="pts" aria-expanded="false" aria-label="Lire la suite">…</button><span class="suite" hidden>${esc(t.slice(k))} <button type="button" class="pts moins">Réduire</button></span>`;
+}
+$('info-l').addEventListener('click', e => {
+  const b = e.target.closest('.pts'); if (!b) return;
+  const v = b.closest('.zt'), s = v.querySelector('.suite'), o = v.querySelector('.pts'), ouvrir = s.hidden;
+  s.hidden = !ouvrir; o.hidden = ouvrir;
+  if (!ouvrir) { o.focus({ preventScroll: true }); v.scrollIntoView({ block: 'nearest' }); }
+});
 function choisirZone(i, sens) {
   const n = infoZ.length;
   $('info-nav').hidden = n < 2;
@@ -970,11 +983,11 @@ function choisirZone(i, sens) {
   zoneI = Math.max(0, Math.min(n - 1, i));
   const z = infoZ[zoneI], d = (z.k && ZI[z.k]) || {};
   donner('surb', { type: 'Feature', properties: { c: z.c }, geometry: multi(z.p) });
-  const l = (t, v) => v ? `<div class="zl"><span>${t}</span><span>${v}</span></div>` : '';
+  const l = (t, v) => v ? `<div class="zt"><span>${t}</span><span>${v}</span></div>` : '';
   const fr = (d.fr || []).map(f => `<div class="zf"><b>${esc(f.f)}</b>${f.o ? ' <small>' + esc(f.o) + '</small>' : ''}</div>`).join('');
   $('info-l').innerHTML = `<div class="zc ${sens}"><b class="zn"><span class="tg" style="background:${z.c}">${esc(z.t)}</span>${esc(z.n)}</b><small class="zr">${esc(resume(z))}</small>`
-    + l('Contact', esc(d.ind || '')) + (fr ? l('Fréquences', fr) : '') + l('Horaires', esc(d.hor || '')) + l('Nature', esc(d.nat || ''))
-    + l(d.ind ? 'Observations' : 'Organisme', esc((d.ind ? d.obs : d.org) || '')) + '</div>';
+    + l('Contact', esc(d.ind || '')) + (fr ? l('Fréquences', fr) : '') + l('Horaires', repli(d.hor)) + l('Nature', repli(d.nat))
+    + l(d.ind ? 'Observations' : 'Organisme', repli(d.ind ? d.obs : d.org)) + '</div>';
   $('info-pos').textContent = `Zone ${zoneI + 1} sur ${n}`;
   $('info-haut').disabled = zoneI === n - 1; $('info-bas').disabled = zoneI === 0;
   $('info-aide').textContent = zoneI < n - 1 ? 'Glisse vers la gauche : zone au-dessus' : 'Zone la plus haute';

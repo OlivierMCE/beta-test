@@ -282,6 +282,7 @@ RE_UNITE = re.compile(r'^([A-Z]{4})\s+(.*?)\s+(APP|ACC|TWR|CTL|FIS|AFIS|INFO)\s+
 
 
 def court(t, n=260):
+    """Début d'un texte, pour y chercher les fréquences. zinfo.json garde les textes entiers : la fiche de zone les replie elle-même."""
     return t if len(t) <= n else t[:n - 3].rsplit(' ', 1)[0] + '…'
 
 
@@ -290,18 +291,18 @@ def infos_zone(c, enr21):
     if SECTION_EN_COURS[0] == 'AD-2.17' and len(c) >= 5:      # mêmes colonnes que l'ENR 2.1, mais organismes sans code OACI
         sup, _, inf = re.sub(r'\s*-{3,}\s*', '|', separer_limites(c[2])).partition('|')
         l = indicatifs(c[3])
-        return {'cl': c[1], 'sup': sup.strip(), 'inf': inf.strip(), 'org': court(c[3]), 'obs': court(c[4]), 'ind': l[0] if l else '', 'inds': l}
+        return {'cl': c[1], 'sup': sup.strip(), 'inf': inf.strip(), 'org': c[3], 'obs': c[4], 'ind': l[0] if l else '', 'inds': l}
     if enr21 and len(c) >= 5:            # ENR 2.1 : limites latérales | classe | limites verticales | organisme et indicatif | observations
         sup, _, inf = re.sub(r'\s*-{3,}\s*', '|', separer_limites(c[2])).partition('|')
         m = RE_UNITE.match(c[3])
-        d = {'cl': c[1], 'sup': sup.strip(), 'inf': inf.strip(), 'org': court(c[3]), 'obs': court(c[4])}
+        d = {'cl': c[1], 'sup': sup.strip(), 'inf': inf.strip(), 'org': c[3], 'obs': c[4]}
         if m:
             d['ad'] = m.group(1)
             d['ind'] = re.sub(r'\s*\((FR|EN)\).*$', '', m.group(4)).strip()
         return d
     sup, _, inf = re.sub(r'\s*-{3,}\s*', '|', separer_limites(c[1]) if len(c) > 1 else '').partition('|')   # ENR 5.x : limites | horaires | nature | organisme
-    return {'sup': sup.strip(), 'inf': inf.strip(), 'hor': court(c[2], 200) if len(c) > 2 else '',
-            'nat': court(c[3]) if len(c) > 3 else '', 'org': court(c[4]) if len(c) > 4 else ''}
+    return {'sup': sup.strip(), 'inf': inf.strip(), 'hor': c[2] if len(c) > 2 else '',
+            'nat': c[3] if len(c) > 3 else '', 'org': c[4] if len(c) > 4 else ''}
 
 
 def pages_ad(base_url):
@@ -379,7 +380,7 @@ def frequences(base_url, fiches):
             if fr:
                 d['fr'] = fr
                 continue
-        t = ' '.join(d.get(k, '') for k in ('org', 'obs', 'nat'))
+        t = ' '.join(court(d.get(k, '')) for k in ('org', 'obs', 'nat'))      # début du texte : la suite répète les mêmes en anglais
         fs = re.findall(r'([A-Z][A-Za-zÉé ]{2,40}?)\s*(?::|sur)?\s*(1[1-3]\d[.,]\d{2,3})\s*MHz', t)
         if fs:
             d['fr'] = [{'f': f.replace(',', '.'), 'o': o.strip()} for o, f in fs[:3]]
